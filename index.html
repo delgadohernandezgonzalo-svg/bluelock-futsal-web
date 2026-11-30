@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema Táctico Ego - Blue Lock Futsal</title>
-
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -19,9 +17,7 @@
             }
         }
     </script>
-    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-
     <style>
         body { background-color: #060911; color: #f1f5f9; font-family: 'Rajdhani', sans-serif; overflow-x: hidden; touch-action: manipulation; }
         .font-orbitron { font-family: 'Orbitron', sans-serif; }
@@ -34,29 +30,107 @@
         ::-webkit-scrollbar-track { background: #0a0e17; }
         ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #00f3ff; }
+        body:not(.authenticated) > header,
+        body:not(.authenticated) > nav,
+        body:not(.authenticated) > main { display: none !important; }
+        #auth-gate { display: none; }
+        body:not(.authenticated) #auth-gate { display: flex; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <style>
-      body:not(.authenticated) > header, body:not(.authenticated) > nav, body:not(.authenticated) > main { display:none !important; }
-      #auth-gate { display:none; } body:not(.authenticated) #auth-gate { display:flex; }
-    </style>
+    <!-- PANTALLA DE ACCESO / REGISTRO -->
     <section id="auth-gate" class="min-h-screen w-full items-center justify-center p-5 bg-[#060911]">
       <div class="w-full max-w-md bg-slate-900 border border-cyan-500/40 rounded-2xl p-7 shadow-2xl">
-        <div class="text-center mb-7"><div class="mx-auto mb-4 w-14 h-14 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-slate-950 font-orbitron font-black text-2xl">EGO</div>
-        <h1 class="font-orbitron text-xl font-black text-white">BLUE LOCK <span class="text-cyan-400">FUTSAL</span></h1><p class="text-slate-400 text-sm mt-2">Acceso privado · Neo Makakos FC</p></div>
-        <form id="auth-form" class="space-y-4">
-          <label class="block text-xs text-slate-300 font-bold">CORREO ELECTRÓNICO<input id="auth-email" type="email" required autocomplete="username" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-white outline-none focus:border-cyan-400"></label>
-          <label class="block text-xs text-slate-300 font-bold">CONTRASEÑA<input id="auth-password" type="password" required autocomplete="current-password" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-white outline-none focus:border-cyan-400"></label>
-          <p id="auth-error" class="hidden text-sm text-rose-400"></p>
-          <button id="auth-submit" type="submit" class="w-full rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-orbitron font-black py-3 transition">INICIAR SESIÓN</button>
-          <button type="button" onclick="sendRecoveryEmail()" class="w-full text-xs text-cyan-300 hover:text-cyan-200 underline underline-offset-4 py-2">¿HAS OLVIDADO TU CONTRASEÑA?</button>
-        </form>
-        <p class="text-[11px] text-slate-500 text-center mt-5">Las cuentas son creadas y autorizadas por el administrador del equipo.</p>
+        <div class="text-center mb-7">
+          <div class="mx-auto mb-4 w-14 h-14 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-slate-950 font-orbitron font-black text-2xl">EGO</div>
+          <h1 class="font-orbitron text-xl font-black text-white">BLUE LOCK <span class="text-cyan-400">FUTSAL</span></h1>
+          <p class="text-slate-400 text-sm mt-2">Acceso privado · Neo Makakos FC</p>
+        </div>
+
+        <!-- VISTA INICIO DE SESIÓN -->
+        <div id="login-view">
+            <form id="auth-form" class="space-y-4">
+                <label class="block text-xs text-slate-300 font-bold">
+                    CORREO ELECTRÓNICO
+                    <input id="auth-email" type="email" required autocomplete="username"
+                        class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-white outline-none focus:border-cyan-400">
+                </label>
+
+                <label class="block text-xs text-slate-300 font-bold">
+                    CONTRASEÑA
+                    <input id="auth-password" type="password" required autocomplete="current-password"
+                        class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-white outline-none focus:border-cyan-400">
+                </label>
+
+                <p id="auth-error" class="hidden text-sm text-rose-400"></p>
+
+                <button id="auth-submit" type="submit"
+                    class="w-full rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-orbitron font-black py-3 transition">
+                    INICIAR SESIÓN
+                </button>
+
+                <button id="recovery-btn" type="button" onclick="sendRecoveryEmail()"
+                    class="w-full text-xs text-cyan-300 hover:text-cyan-200 underline underline-offset-4 py-2">
+                    ¿HAS OLVIDADO TU CONTRASEÑA?
+                </button>
+
+                <button type="button" onclick="showSignUp()"
+                    class="w-full rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-orbitron font-bold py-3 transition">
+                    CREAR CUENTA
+                </button>
+            </form>
+        </div>
+
+        <!-- VISTA CREAR CUENTA -->
+        <div id="signup-view" class="hidden">
+            <form id="signup-form" class="space-y-4">
+                <h2 class="font-orbitron text-lg text-cyan-400 font-bold text-center">
+                    NUEVO JUGADOR
+                </h2>
+
+                <label class="block text-xs text-slate-300 font-bold">
+                    NOMBRE
+                    <input id="signup-name" type="text" required maxlength="60" autocomplete="name"
+                        class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-white outline-none focus:border-cyan-400">
+                </label>
+
+                <label class="block text-xs text-slate-300 font-bold">
+                    CORREO ELECTRÓNICO
+                    <input id="signup-email" type="email" required autocomplete="email"
+                        class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-white outline-none focus:border-cyan-400">
+                </label>
+
+                <label class="block text-xs text-slate-300 font-bold">
+                    CONTRASEÑA (mínimo 6 caracteres)
+                    <input id="signup-password" type="password" required minlength="6" autocomplete="new-password"
+                        class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-white outline-none focus:border-cyan-400">
+                </label>
+
+                <label class="block text-xs text-slate-300 font-bold">
+                    REPETIR CONTRASEÑA
+                    <input id="signup-confirm" type="password" required minlength="6" autocomplete="new-password"
+                        class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-3 text-white outline-none focus:border-cyan-400">
+                </label>
+
+                <p id="signup-error" class="hidden text-sm text-rose-400"></p>
+                <p id="signup-success" class="hidden text-sm text-emerald-400"></p>
+
+                <button id="signup-submit" type="submit"
+                    class="w-full rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-orbitron font-black py-3 transition">
+                    REGISTRARME
+                </button>
+
+                <button type="button" onclick="showLogin()"
+                    class="w-full text-xs text-cyan-300 hover:text-cyan-200 underline underline-offset-4 py-2">
+                    VOLVER AL INICIO DE SESIÓN
+                </button>
+            </form>
+        </div>
+
+        <p class="text-[11px] text-slate-500 text-center mt-5">Las cuentas nuevas necesitan autorización del administrador para acceder a Neo Makakos FC.</p>
       </div>
     </section>
-
 
     <!-- TOP CONTROL BAR -->
     <header class="bg-slate-950/95 border-b border-cyan-500/30 sticky top-0 z-40 backdrop-blur-md px-4 py-3">
@@ -174,7 +248,6 @@
                 <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 p-5 rounded-2xl space-y-4">
                     <h3 class="font-orbitron font-bold text-sm text-white">1. SELECCIONA JUGADOR</h3>
                     <select id="train-player-select" onchange="analyzePlayerForTraining()" class="w-full bg-slate-950 border border-amber-500/40 rounded-lg px-3 py-3 text-sm font-orbitron text-amber-300 focus:outline-none shadow-lg"></select>
-                    
                     <div id="train-player-info" class="hidden mt-4 bg-slate-950 p-4 rounded-xl border border-slate-800 text-center space-y-2">
                         <div class="text-4xl font-orbitron font-black text-white" id="train-player-ovr">80</div>
                         <div class="text-xs font-orbitron text-slate-400 uppercase" id="train-player-name">Nombre</div>
@@ -184,7 +257,6 @@
 
                 <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 p-5 rounded-2xl space-y-4">
                     <h3 class="font-orbitron font-bold text-sm text-white">2. DIAGNÓSTICO Y ENTRENAMIENTO</h3>
-                    
                     <div id="train-diagnostic-box" class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 hidden">
                         <div class="flex items-start gap-3">
                             <div class="text-2xl">⚠️</div>
@@ -214,7 +286,7 @@
                             <button onclick="applyTraining()" class="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-orbitron font-bold text-xs shadow-lg shadow-amber-500/20">COMPLETAR SESIÓN</button>
                         </div>
                     </div>
-                    
+
                     <div id="train-empty-state" class="text-center py-10 text-slate-500 text-xs font-orbitron">
                         Selecciona un jugador para comenzar el diagnóstico.
                     </div>
@@ -410,12 +482,10 @@
             </div>
             <div class="p-5 overflow-y-auto space-y-4">
                 <input type="hidden" id="edit-player-id">
-                
                 <div class="bg-amber-950/30 border border-amber-500/40 rounded-xl p-3 flex justify-between items-center">
                     <span class="text-[11px] font-orbitron text-slate-300">SALARIO CALCULADO (NEL):</span>
                     <span id="edit-calculated-salary" class="font-orbitron font-bold text-amber-400 text-sm">0 €</span>
                 </div>
-
                 <div>
                     <label class="block text-[11px] font-orbitron text-slate-400 mb-1">POSICIÓN PRINCIPAL (Afecta al OVR y Valor):</label>
                     <select id="edit-position" onchange="liveRecalculateOVR()" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-xs font-orbitron text-cyan-300 focus:outline-none">
@@ -426,14 +496,12 @@
                         <option value="DC">DC / PIV (Pívot/Finalizador)</option>
                     </select>
                 </div>
-                
                 <div><label class="block text-[11px] font-orbitron text-slate-400 mb-1">URL IMAGEN:</label><input type="url" id="edit-img" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-white"></div>
                 <div class="grid grid-cols-3 gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800">
                     <div><label class="block text-[10px] font-orbitron text-slate-400 mb-1">GOLES:</label><input type="number" id="edit-goals" class="w-full bg-slate-900 border border-slate-700 rounded px-2 text-xs text-white"></div>
                     <div><label class="block text-[10px] font-orbitron text-slate-400 mb-1">ASISTS:</label><input type="number" id="edit-assists" class="w-full bg-slate-900 border border-slate-700 rounded px-2 text-xs text-white"></div>
                     <div><label class="block text-[10px] font-orbitron text-slate-400 mb-1">TITULAR:</label><input type="number" id="edit-starts" class="w-full bg-slate-900 border border-slate-700 rounded px-2 text-xs text-emerald-400 font-bold" readonly title="Auto-calculado"></div>
                 </div>
-                
                 <div class="space-y-3 pt-2">
                     <p class="text-[10px] text-slate-500 font-orbitron mb-2">MODIFICAR ESTADÍSTICAS BASE (Los buffs de armas se suman a esto):</p>
                     <div><div class="flex justify-between text-xs font-orbitron mb-1"><span class="text-slate-300">RITMO (PAC):</span><span id="val-pac" class="text-cyan-400 font-bold">80</span></div><input type="range" id="slider-pac" min="30" max="99" oninput="liveRecalculateOVR()" class="w-full accent-cyan-400 bg-slate-950 h-2 rounded-lg cursor-pointer"></div>
@@ -446,11 +514,8 @@
                 </div>
             </div>
             <div class="bg-slate-950 px-5 py-3 border-t border-slate-800 flex justify-between gap-2">
-                <button onclick="deletePlayer()" class="px-4 py-2 rounded-lg bg-rose-950/50 text-rose-300 font-orbitron text-xs font-bold">ELIMINAR</button>
-                <div class="flex gap-2">
-                    <button onclick="closePlayerModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-orbitron text-xs font-bold">CANCELAR</button>
-                    <button onclick="savePlayerEdit()" class="px-5 py-2 rounded-lg bg-cyan-500 text-slate-950 font-orbitron font-bold text-xs glow-cyan">GUARDAR</button>
-                </div>
+                <button onclick="closePlayerModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-orbitron text-xs font-bold">CANCELAR</button>
+                <button onclick="savePlayerEdit()" class="px-5 py-2 rounded-lg bg-cyan-500 text-slate-950 font-orbitron font-bold text-xs glow-cyan">GUARDAR</button>
             </div>
         </div>
     </div>
@@ -497,21 +562,19 @@
 
     <!-- Supabase JavaScript client v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.0"></script>
-    <!-- SCRIPT PRINCIPAL -->
     <script>
-        // Funciones Centrales de Lógica NEL
         const formatMoney = (num) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(num);
 
         function calculatePlayerValue(p) {
-            let val = (p.ovr * 100000); 
+            let val = (p.ovr * 100000);
             val += (p.goals || 0) * 150000;
             val += (p.assists || 0) * 100000;
             val += (p.starts || 0) * 50000;
-            if(p.weapons && Array.isArray(p.weapons)) {
+            if (p.weapons && Array.isArray(p.weapons)) {
                 p.weapons.forEach(w => {
-                    val += 75000; // Base por tener un arma registrada
+                    val += 75000;
                     if (w.amount && parseInt(w.amount)) {
-                        val += parseInt(w.amount) * 20000; // Extra por buff
+                        val += parseInt(w.amount) * 20000;
                     }
                 });
             }
@@ -520,7 +583,7 @@
 
         function getEffectiveStats(p) {
             let eff = { ...p.stats };
-            if(p.weapons && Array.isArray(p.weapons)) {
+            if (p.weapons && Array.isArray(p.weapons)) {
                 p.weapons.forEach(w => {
                     if (w.stat && w.stat !== 'none' && eff[w.stat] !== undefined) {
                         eff[w.stat] = Math.min(99, eff[w.stat] + (parseInt(w.amount) || 0));
@@ -530,7 +593,6 @@
             return eff;
         }
 
-        // Datos por Defecto
         const DEFAULT_ROSTER = [
             { id: "llama", name: "Llama", title: "Jugador", ovr: 91, pos: "MC", height: 172, weight: 62, role: "Creador de juego", stats: { pac: 93, dri: 85, sho: 90, def: 84, pas: 96, phy: 86, con: 92 }, weapons: [{name: "Metavision", stat: "pas", amount: 3}, {name: "Amagues", stat: "dri", amount: 2}, {name: "Righty Shoot", stat: "sho", amount: 3}, {name: "Efecto Camaleon", stat: "none", amount: 0}, {name: "Juego ninja off-ball", stat: "none", amount: 0}, {name: "pase al primer toque", stat: "pas", amount: 2}, {name: "Ojo del depredador", stat: "sho", amount: 3}], img: "", goals: 0, assists: 0, starts: 0 },
             { id: "alejandro", name: "Alejandro", title: "Chigiri", ovr: 92, pos: "EI", height: 175, weight: 65, role: "Ala derecho", stats: { pac: 99, dri: 88, sho: 91, def: 90, pas: 87, phy: 95, con: 92 }, weapons: [{name: "Velocidad Explosiva", stat: "pac", amount: 3}, {name: "Ojo del depredador", stat: "sho", amount: 3}, {name: "Retencion de balon", stat: "con", amount: 2}, {name: "Cambio de Ritmo", stat: "dri", amount: 2}], img: "", goals: 0, assists: 0, starts: 0 },
@@ -545,7 +607,6 @@
             { id: "julian", name: "Julian", title: "Original Makako", ovr: 82, pos: "MC", height: 175, weight: 70, role: "Creador de juego", stats: { pac: 80, dri: 82, sho: 80, def: 75, pas: 85, phy: 78, con: 82 }, weapons: [{name: "Visión de Juego", stat: "pas", amount: 3}], img: "", goals: 0, assists: 0, starts: 0 }
         ];
 
-        // Recalcular el OVR inicial usando la fórmula posicional
         DEFAULT_ROSTER.forEach(p => p.ovr = _calcOvr(p.stats, p.pos));
 
         const DEFAULT_SYNERGIES = [
@@ -567,38 +628,144 @@
 
         let roster = [], synergies = [], matches = [], pitchLineup = { slot0: "enzo", slot1: "david", slot2: "llama", slot3: "santi", slot4: "alejandro" };
         let generation = 1, rebirthHistory = [];
-        
-        const STORAGE_KEY = 'EGO_BLUE_LOCK_FUTSAL_DATA_V7'; // Respaldo local original: no se modifica durante el modo online.
-        const REMOTE_CACHE_KEY = 'EGO_BLUE_LOCK_FUTSAL_REMOTE_CACHE_V1'; 
+
+        const STORAGE_KEY = 'EGO_BLUE_LOCK_FUTSAL_DATA_V7';
+        const REMOTE_CACHE_KEY = 'EGO_BLUE_LOCK_FUTSAL_REMOTE_CACHE_V1';
 
         const SUPABASE_URL = 'https://acjchkcugpehnanmvnnl.supabase.co';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjamNoa2N1Z3BlaG5hbm12bm5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjQyMDAsImV4cCI6MjExMTU0MDIwMH0.oV-GmNT7Xetw_7enVwZkVOtu9yDsDHrXDkNKuV9VyUo';
         const TEAM_ID = '440097f1-7b62-44b8-9624-104fd440415f';
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const registrationClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+            auth: {
+                persistSession: false,
+                autoRefreshToken: false,
+                detectSessionInUrl: false
+            }
+        });
+
         let currentUser = null, currentRole = null, currentPlayerId = null, realtimeChannel = null;
         let syncTimer = null, syncRunning = false, syncQueued = false, applyingRemote = false;
 
         window.onload = async function() {
             document.getElementById('auth-form').addEventListener('submit', handleSignIn);
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session) await enterApp(session.user);
-            supabaseClient.auth.onAuthStateChange(async (_event, sessionNow) => {
-                if (sessionNow && (!currentUser || currentUser.id !== sessionNow.user.id)) await enterApp(sessionNow.user);
-                else if (!sessionNow && currentUser) leaveApp();
-            });
+            document.getElementById('signup-form').addEventListener('submit', handleSignUp);
+
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session) await enterApp(session.user);
+
+                supabaseClient.auth.onAuthStateChange(async (_event, sessionNow) => {
+                    if (sessionNow && (!currentUser || currentUser.id !== sessionNow.user.id)) {
+                        await enterApp(sessionNow.user);
+                    } else if (!sessionNow && currentUser) {
+                        leaveApp();
+                    }
+                });
+            } catch (err) {
+                console.error('Error iniciando sesión:', err);
+            }
         };
+
+        function showSignUp() {
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('signup-view').classList.remove('hidden');
+            document.getElementById('auth-error').classList.add('hidden');
+            document.getElementById('signup-error').classList.add('hidden');
+            document.getElementById('signup-success').classList.add('hidden');
+        }
+
+        function showLogin() {
+            document.getElementById('signup-view').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('signup-error').classList.add('hidden');
+            document.getElementById('signup-success').classList.add('hidden');
+        }
+
+        async function handleSignUp(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('signup-name').value.trim();
+            const email = document.getElementById('signup-email').value.trim();
+            const password = document.getElementById('signup-password').value;
+            const confirm = document.getElementById('signup-confirm').value;
+
+            const errorBox = document.getElementById('signup-error');
+            const successBox = document.getElementById('signup-success');
+            const button = document.getElementById('signup-submit');
+
+            errorBox.classList.add('hidden');
+            successBox.classList.add('hidden');
+
+            if (!name) {
+                errorBox.textContent = 'Introduce tu nombre.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            if (password.length < 6) {
+                errorBox.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            if (password !== confirm) {
+                errorBox.textContent = 'Las contraseñas no coinciden.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'CREANDO CUENTA...';
+
+            try {
+                const { data, error } = await registrationClient.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        data: {
+                            display_name: name
+                        }
+                    }
+                });
+
+                if (error) throw error;
+
+                if (data?.user?.identities && data.user.identities.length === 0) {
+                    errorBox.textContent = 'Este correo ya está registrado. Vuelve al inicio de sesión o recupera tu contraseña.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+
+                document.getElementById('auth-email').value = email;
+                document.getElementById('signup-form').reset();
+
+                successBox.textContent = data.session
+                    ? 'Cuenta creada correctamente. Comunica tu correo al administrador para que te dé acceso al equipo y ya podrás iniciar sesión.'
+                    : 'Cuenta creada. Revisa tu correo electrónico para confirmar el registro si Supabase lo solicita y comunica tu correo al administrador para que te autorice.';
+
+                successBox.classList.remove('hidden');
+            } catch (error) {
+                errorBox.textContent = error.message || 'No se pudo crear la cuenta.';
+                errorBox.classList.remove('hidden');
+            } finally {
+                button.disabled = false;
+                button.textContent = 'REGISTRARME';
+            }
+        }
 
         async function sendRecoveryEmail() {
             const email = document.getElementById('auth-email').value.trim();
             const errorBox = document.getElementById('auth-error');
             if (!email) {
-                errorBox.textContent = 'Escribe tu correo electrónico y vuelve a pulsar «¿Has olvidado tu contraseña?».  ';
+                errorBox.textContent = 'Escribe tu correo electrónico y vuelve a pulsar «¿Has olvidado tu contraseña?».';
                 errorBox.classList.remove('hidden');
                 document.getElementById('auth-email').focus();
                 return;
             }
             errorBox.classList.add('hidden');
-            const recoveryButton = document.querySelector('#auth-form button[type="button"]');
+            const recoveryButton = document.getElementById('recovery-btn');
             recoveryButton.disabled = true;
             recoveryButton.textContent = 'ENVIANDO CORREO...';
             const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
@@ -631,7 +798,11 @@
                 currentUser = user;
                 const { data: membership, error: memberError } = await supabaseClient.from('team_members').select('role').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
                 if (memberError) throw memberError;
-                if (!membership) { await supabaseClient.auth.signOut(); currentUser = null; throw new Error('Tu cuenta todavía no tiene acceso a Neo Makakos FC. Pide al administrador que te añada al equipo.'); }
+                if (!membership) {
+                    await supabaseClient.auth.signOut();
+                    currentUser = null;
+                    throw new Error('Tu cuenta todavía no tiene acceso a Neo Makakos FC. Pide al administrador que te añada al equipo.');
+                }
                 currentRole = membership.role;
                 const { data: playerLink, error: playerError } = await supabaseClient.from('players').select('id').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
                 if (playerError) throw playerError;
@@ -643,7 +814,9 @@
                 subscribeRealtime();
             } catch (err) {
                 document.body.classList.remove('authenticated');
-                const box = document.getElementById('auth-error'); box.textContent = err.message || 'No se pudo cargar el equipo.'; box.classList.remove('hidden');
+                const box = document.getElementById('auth-error');
+                box.textContent = err.message || 'No se pudo cargar el equipo.';
+                box.classList.remove('hidden');
             }
         }
 
@@ -670,7 +843,6 @@
             generation = Number(settings.generation)||1;
             rebirthHistory = data.rebirth_history.map(r=>({id:r.id,date:new Date(r.created_at).toLocaleString('es-ES'),generation:r.generation,players:r.snapshot?.players||0,elite:r.snapshot?.elite||[],snapshot:r.snapshot?.snapshot||r.snapshot}));
             roster.forEach(player=>{player.starts=Number(player.starts)||0;player.appearances=Number(player.appearances)||player.starts;player.goals=Number(player.goals)||0;player.assists=Number(player.assists)||0;player.mvpCount=Number(player.mvpCount)||0;player.ratingHistory=Array.isArray(player.ratingHistory)?player.ratingHistory:[];});
-            // Copia local de seguridad; nunca se usa para sobrescribir el estado remoto al iniciar sesión.
             localStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify({roster,synergies,matches,pitchLineup,generation,rebirthHistory}));
         }
 
@@ -701,14 +873,12 @@
                 const linkRows=synergies.flatMap(s=>(s.playerIds||[]).map(pid=>({synergy_id:s.id,player_id:pid})));
                 const matchRows=matches.map(m=>({id:m.id,team_id:TEAM_ID,opponent:m.rival,match_date:parseLocalDate(m.date),home_score:m.gf,away_score:m.ga,mvp_player_id:roster.find(p=>p.name.toLowerCase()===String(m.mvp||'').toLowerCase())?.id||null,extra_data:{scorers:m.scorers||'',assists:m.assists||''},created_by:currentUser.id}));
                 const contributionRows=matches.flatMap(m=>Object.entries(m.contribution||{}).map(([pid,c])=>({id:`${m.id}-${pid}`,team_id:TEAM_ID,match_id:m.id,player_id:pid,goals:c.goals||0,assists:c.assists||0,started:(c.starts||0)>0,appearances:true,mvp:(c.mvp||0)>0,extra_data:{starts:c.starts||0}})));
-                // Limpieza diferencial: elimina solo IDs que ya no existen en el estado cargado del equipo.
                 const desired={players:playerRows.map(x=>x.id),weapons:weaponRows.map(x=>x.id),synergies:synergyRows.map(x=>x.id),matches:matchRows.map(x=>x.id),match_contributions:contributionRows.map(x=>x.id)};
                 {const {data:oldSynergies,error}=await supabaseClient.from('synergies').select('id').eq('team_id',TEAM_ID);if(error)throw error; const oldIds=(oldSynergies||[]).map(x=>x.id); if(oldIds.length){const {error:delLinks}=await supabaseClient.from('synergy_players').delete().in('synergy_id',oldIds);if(delLinks)throw delLinks;}}
                 const deleteOrder=['match_contributions','weapons','synergies','matches','players'];
                 for (const table of deleteOrder) { const {data:existing,error}=await supabaseClient.from(table).select('id').eq('team_id',TEAM_ID); if(error)throw error; const stale=(existing||[]).map(x=>x.id).filter(id=>!desired[table].includes(id)); if(stale.length){const {error:delError}=await supabaseClient.from(table).delete().in('id',stale);if(delError)throw delError;} }
                 const operations=[['players',playerRows,'id'],['weapons',weaponRows,'id'],['synergies',synergyRows,'id'],['matches',matchRows,'id'],['match_contributions',contributionRows,'id']];
                 for (const [table,rows,key] of operations) { if(rows.length){const {error}=await supabaseClient.from(table).upsert(rows,{onConflict:key});if(error)throw error;} }
-                // Reemplaza las relaciones de sinergia para reflejar exactamente la plantilla actual.
                 if(linkRows.length){const {error}=await supabaseClient.from('synergy_players').insert(linkRows);if(error)throw error;}
                 const {error:lineErr}=await supabaseClient.from('lineups').upsert({id:'current-lineup',team_id:TEAM_ID,name:'Alineación actual',player_ids:['slot0','slot1','slot2','slot3','slot4'].map(k=>pitchLineup[k]).filter(Boolean),extra_data:{pitchLineup}},{onConflict:'id'});if(lineErr)throw lineErr;
                 for(const [key,value] of [['generation',generation],['pitchLineup',pitchLineup]]){const {error}=await supabaseClient.from('app_settings').upsert({team_id:TEAM_ID,setting_key:key,setting_value:value},{onConflict:'team_id,setting_key'});if(error)throw error;}
@@ -718,6 +888,7 @@
             } catch(e) { console.error('Supabase sync:',e); showToast('Error al sincronizar: '+(e.message||'revisa permisos'), 'error'); }
             finally { syncRunning=false; if(syncQueued){syncQueued=false;syncDatabase();} }
         }
+
         async function syncOwnWeapons() {
             const player=roster.find(p=>p.id===currentPlayerId); if(!player || currentRole!=='player') return;
             const rows=(player.weapons||[]).map(w=>({id:(w._dbId||(w._dbId=crypto.randomUUID())),team_id:TEAM_ID,player_id:currentPlayerId,name:w.name,stat:w.stat||'none',amount:Number(w.amount)||0,description:w.description||null,extra_data:{}}));
@@ -731,7 +902,6 @@
         }
 
         function parseLocalDate(value){ if(!value) return new Date().toISOString(); const p=String(value).split('/'); if(p.length===3) return new Date(Number(p[2]),Number(p[1])-1,Number(p[0]),12).toISOString(); const d=new Date(value); return isNaN(d)?new Date().toISOString():d.toISOString(); }
-
 
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
@@ -748,7 +918,6 @@
         function saveToLocalStorage(showFeedback = true) {
             try {
                 const snapshot={roster,synergies,matches,pitchLineup,generation,rebirthHistory};
-                // El respaldo local anterior se conserva intacto; el estado online usa otra clave.
                 localStorage.setItem(currentUser ? REMOTE_CACHE_KEY : STORAGE_KEY, JSON.stringify(snapshot));
                 if (currentUser && currentRole === 'admin') { clearTimeout(syncTimer); syncTimer=setTimeout(syncDatabase,650); } else if (currentUser && currentRole === 'player' && currentPlayerId) { clearTimeout(syncTimer); syncTimer=setTimeout(syncOwnWeapons,500); }
                 if(showFeedback) showToast(currentUser ? (currentRole==='admin'?'GUARDADO · SINCRONIZANDO':'COPIA LOCAL GUARDADA') : "COPIA LOCAL GUARDADA", "success");
@@ -761,10 +930,8 @@
                 if (saved) {
                     const p = JSON.parse(saved);
                     roster = p.roster || JSON.parse(JSON.stringify(DEFAULT_ROSTER));
-                    // Migration mapping for old weapons format to object format
                     roster.forEach(player => {
                         player.starts = player.starts || 0;
-                        // Normalizar datos antiguos para evitar errores al dibujar las fichas.
                         if (!Array.isArray(player.weapons)) player.weapons = [];
                         if (player.weapons.length > 0 && typeof player.weapons[0] === 'string') {
                             player.weapons = player.weapons.map(w => ({ name: w, stat: 'none', amount: 0 }));
@@ -810,7 +977,7 @@
             setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2500);
         }
 
-        // --- SISTEMA DE OVR POR POSICIÓN RESTAURADO --- //
+        // --- SISTEMA DE OVR POR POSICIÓN --- //
         function _calcOvr(stats, pos) {
             const { pac, dri, sho, def, pas, phy, con } = stats;
             let ovr = 0;
@@ -837,14 +1004,11 @@
             document.getElementById('dash-total-players').innerText = roster.length;
             const avgOvr = roster.length ? (roster.reduce((s, p) => s + p.ovr, 0) / roster.length).toFixed(1) : 0;
             document.getElementById('dash-avg-ovr').innerText = avgOvr;
-
             const totalM = matches.length;
             const wins = matches.filter(m => m.gf > m.ga).length;
             const draws = matches.filter(m => m.gf === m.ga).length;
             const losses = matches.filter(m => m.gf < m.ga).length;
-
             document.getElementById('dash-match-record').innerText = `${totalM} (${wins}-${draws}-${losses})`;
-
             const totalClubValue = roster.reduce((s, p) => s + calculatePlayerValue(p), 0);
             document.getElementById('dash-club-value').innerText = formatMoney(totalClubValue);
 
@@ -856,8 +1020,6 @@
             }).join('');
 
             updateDashboardLineupVisuals();
-
-            // Salarios TOP
             const sortedBySalary = [...roster].sort((a, b) => calculatePlayerValue(b) - calculatePlayerValue(a)).slice(0, 5);
             document.getElementById('dash-top-players').innerHTML = sortedBySalary.map((p, i) => `
                 <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-xs">
@@ -891,7 +1053,6 @@
             const activeP = [pitchLineup.slot0, pitchLineup.slot1, pitchLineup.slot2, pitchLineup.slot3, pitchLineup.slot4].map(id => roster.find(r => r.id === id)).filter(Boolean);
             const startingOvr = activeP.length ? Math.round(activeP.reduce((s, p) => s + p.ovr, 0) / activeP.length) : 0;
             document.getElementById('dash-starting-ovr').innerText = `OVR ${startingOvr}`;
-            
             document.getElementById('dash-starting-visual').innerHTML = activeP.length ? activeP.map(p => `
                 <div class="flex flex-col items-center text-center gap-1">
                     <div class="w-10 h-10 rounded-full bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center font-orbitron font-bold text-cyan-300 text-sm">${p.ovr}</div>
@@ -915,9 +1076,8 @@
 
             document.getElementById('train-empty-state').classList.add('hidden'); document.getElementById('train-player-info').classList.remove('hidden'); document.getElementById('train-diagnostic-box').classList.remove('hidden'); document.getElementById('train-action-box').classList.remove('hidden');
             document.getElementById('train-player-name').innerText = p.name; document.getElementById('train-player-ovr').innerText = p.ovr;
-            
             const effStats = getEffectiveStats(p);
-            
+
             document.getElementById('train-player-stats-mini').innerHTML = `
                 <div><span class="text-slate-500 block">PAC</span><span class="${effStats.pac > p.stats.pac ? 'text-green-400' : 'text-white'}">${effStats.pac}</span></div>
                 <div><span class="text-slate-500 block">DRI</span><span class="${effStats.dri > p.stats.dri ? 'text-green-400' : 'text-white'}">${effStats.dri}</span></div>
@@ -931,11 +1091,12 @@
             const statsKeys = ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'];
             let lowestStat = statsKeys[0];
             for(let key of statsKeys) { if(effStats[key] < effStats[lowestStat]) lowestStat = key; }
-
             document.getElementById('train-stat-select').value = lowestStat;
+
             const diagMsg = { pac: "Lento en transiciones, tarda en recuperar su posición defensiva o ganar la espalda al rival.", dri: "Falta de agilidad en el 1vs1, le cuesta zafarse de la presión en espacios reducidos.", sho: "Finalización errática, falla ocasiones claras frente al portero.", def: "Pierde marcas con facilidad, es rebasado en el uno contra uno estático.", pas: "Inseguro en la distribución, tiende a fallar pases bajo presión rompiendo la jugada.", phy: "Bajo aguante físico, pierde balones por choque y se fatiga rápido en la pista.", con: "Mala recepción, el balón se le escapa en los controles orientados." };
             const trainMsg = { pac: "🏃‍♂️ Sprints cortos y ejercicios de reacción explosiva sin balón.", dri: "🤹‍♂️ Rondos en espacios hiperreducidos y circuitos de conos.", sho: "🥅 Sesión intensiva de tiro al primer toque y finalización bajo presión.", def: "🛡️ Simulaciones de 1vs1 defensivo y ejercicios de basculación táctica.", pas: "🎯 Pases filtrados en movimiento y rondos a un toque.", phy: "🏋️‍♂️ Sesión de gimnasio (fuerza base) y ejercicios de resistencia anaeróbica.", con: "⚽ Paredes rápidas y control de balones aéreos y pases rasos fuertes." };
-            document.getElementById('train-weakness-text').innerText = diagMsg[lowestStat]; document.getElementById('train-recom-text').innerText = trainMsg[lowestStat];
+            document.getElementById('train-weakness-text').innerText = diagMsg[lowestStat];
+            document.getElementById('train-recom-text').innerText = trainMsg[lowestStat];
         }
 
         function applyTraining() {
@@ -944,15 +1105,12 @@
             if(!p) return;
             const statKey = document.getElementById('train-stat-select').value;
             if(p.stats[statKey] >= 99) return showToast("Esta estadística base ya está al máximo (99)", "error");
-
             p.stats[statKey] += 1;
             p.ovr = calculateOVR(p.stats, p.pos);
             p.peakOvr = Math.max(p.peakOvr || 0, p.ovr);
-            
             saveToLocalStorage(false); analyzePlayerForTraining(); renderDashboard(); renderRosterCards();
             showToast(`¡Entrenamiento completado! ${statKey.toUpperCase()} +1`, "success");
         }
-
 
         // --- PLANTILLA & EVOLUCIÓN --- //
         function renderRosterCards() {
@@ -960,16 +1118,13 @@
             roster.forEach(p => {
                 const card = document.createElement('div');
                 card.className = "bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 rounded-2xl p-4 flex flex-col justify-between transition-all duration-300";
-                
                 const playerWeapons = Array.isArray(p.weapons) ? p.weapons : [];
                 const wMarkup = playerWeapons.map(w => {
                     const weapon = typeof w === 'string' ? { name: w, stat: 'none', amount: 0 } : w;
                     const buffText = (weapon.stat && weapon.stat !== 'none' && Number(weapon.amount) > 0) ? ` (+${weapon.amount} ${String(weapon.stat).toUpperCase()})` : '';
                     return `<span class="px-2 py-0.5 rounded bg-cyan-950/80 border ${weapon.stat && weapon.stat !== 'none' ? 'border-green-500/50 text-green-400' : 'border-cyan-800/50 text-cyan-300'} text-[9px] font-rajdhani font-semibold">${weapon.name || 'Arma'}${buffText}</span>`;
                 }).join(' ');
-                
                 const avatarHtml = p.img ? `<img src="${p.img}" class="w-12 h-12 rounded-full border border-cyan-500/50 object-cover">` : `<div class="w-12 h-12 rounded-full border border-slate-700 bg-slate-800 flex items-center justify-center text-slate-500">👤</div>`;
-                
                 const effStats = getEffectiveStats(p);
                 const renderStat = (key, label) => {
                     const isBuffed = effStats[key] > p.stats[key];
@@ -1009,6 +1164,7 @@
 
         function openAddPlayerModal() { document.getElementById('modal-add-player').classList.remove('hidden'); }
         function closeAddPlayerModal() { document.getElementById('modal-add-player').classList.add('hidden'); }
+
         function saveNewPlayer() {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede añadir jugadores.', 'error');
             const nameInput = document.getElementById('add-name');
@@ -1020,7 +1176,6 @@
             }
 
             try {
-                // Evita IDs duplicados incluso si se añaden varios jugadores muy rápido.
                 const id = 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
                 const stats = { pac: 75, dri: 75, sho: 75, def: 75, pas: 75, phy: 75, con: 75 };
                 const p = {
@@ -1045,30 +1200,20 @@
                 p.ovr = calculateOVR(p.stats, p.pos);
                 p.peakOvr = p.ovr;
                 roster.push(p);
-
                 saveToLocalStorage(false);
                 closeAddPlayerModal();
 
-                // Limpiar el formulario para la próxima alta.
                 document.getElementById('add-name').value = '';
                 document.getElementById('add-title').value = '';
                 document.getElementById('add-img').value = '';
                 document.getElementById('add-height').value = '175';
                 document.getElementById('add-weight').value = '70';
 
-                // Actualizar todas las vistas y selectores que dependen de la plantilla.
                 const refreshers = [
-                    renderRosterCards,
-                    renderDashboard,
-                    renderSynergiesTab,
-                    renderRolesManager,
-                    renderMatchesTab,
-                    renderWeaponsTab,
-                    renderWeaknessesTab,
-                    renderRadarTab,
-                    renderSimulatorTab,
-                    renderTrainingTab,
-                    renderLegacyTab
+                    renderRosterCards, renderDashboard, renderSynergiesTab,
+                    renderRolesManager, renderMatchesTab, renderWeaponsTab,
+                    renderWeaknessesTab, renderRadarTab, renderSimulatorTab,
+                    renderTrainingTab, renderLegacyTab
                 ];
                 refreshers.forEach(fn => {
                     try { fn(); } catch (renderError) { console.error('Error actualizando vista tras añadir jugador:', renderError); }
@@ -1076,7 +1221,7 @@
 
                 showToast("Jugador añadido correctamente", "success");
             } catch (error) {
-                console.error("Error al añadir jugador:", error);
+                console.error("Error al añadir el jugador:", error);
                 showToast("No se pudo añadir el jugador. Revisa la consola (F12).", "error");
             }
         }
@@ -1091,71 +1236,84 @@
             document.getElementById('edit-goals').value = p.goals || 0;
             document.getElementById('edit-assists').value = p.assists || 0;
             document.getElementById('edit-starts').value = p.starts || 0;
-            
+
             const posSelect = document.getElementById('edit-position');
             let foundPos = Array.from(posSelect.options).find(opt => opt.value === p.pos);
             if(foundPos) posSelect.value = p.pos;
-            else posSelect.value = "MC"; 
+            else posSelect.value = "MC";
 
             ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => {
-                document.getElementById(`slider-${s}`).value = p.stats[s]; document.getElementById(`val-${s}`).innerText = p.stats[s];
+                document.getElementById(`slider-${s}`).value = p.stats[s];
+                document.getElementById(`val-${s}`).innerText = p.stats[s];
             });
-            liveRecalculateOVR(); document.getElementById('modal-player-editor').classList.remove('hidden');
+            liveRecalculateOVR();
+            document.getElementById('modal-player-editor').classList.remove('hidden');
         }
 
         function closePlayerModal() { document.getElementById('modal-player-editor').classList.add('hidden'); }
-        
+
         function liveRecalculateOVR() {
             const stats = {};
             ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => {
                 const val = parseInt(document.getElementById(`slider-${s}`).value);
-                stats[s] = val; document.getElementById(`val-${s}`).innerText = val;
+                stats[s] = val;
+                document.getElementById(`val-${s}`).innerText = val;
             });
             const pos = document.getElementById('edit-position').value;
             const tempOvr = calculateOVR(stats, pos);
             document.getElementById('modal-player-ovr-badge').innerText = `OVR ${tempOvr}`;
-            
-            // Recalcular salario temporal para mostrar
             const p = roster.find(r => r.id === document.getElementById('edit-player-id').value);
             if(p) {
                 const tempP = {...p, stats: stats, ovr: tempOvr, goals: parseInt(document.getElementById('edit-goals').value)||0, assists: parseInt(document.getElementById('edit-assists').value)||0 };
                 document.getElementById('edit-calculated-salary').innerText = formatMoney(calculatePlayerValue(tempP));
             }
         }
-        
+
         function savePlayerEdit() {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede editar fichas.', 'error');
             const p = roster.find(r => r.id === document.getElementById('edit-player-id').value);
             if (!p) return;
-            p.img = document.getElementById('edit-img').value.trim(); p.pos = document.getElementById('edit-position').value; 
-            p.goals = parseInt(document.getElementById('edit-goals').value) || 0; 
+            p.img = document.getElementById('edit-img').value.trim();
+            p.pos = document.getElementById('edit-position').value;
+            p.goals = parseInt(document.getElementById('edit-goals').value) || 0;
             p.assists = parseInt(document.getElementById('edit-assists').value) || 0;
             ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => p.stats[s] = parseInt(document.getElementById(`slider-${s}`).value));
             p.ovr = calculateOVR(p.stats, p.pos);
-            saveToLocalStorage(false); closePlayerModal(); renderRosterCards(); renderDashboard(); showToast("Cambios guardados correctamente", "success");
+            saveToLocalStorage(false);
+            closePlayerModal();
+            renderRosterCards();
+            renderDashboard();
+            showToast("Cambios guardados correctamente", "success");
         }
 
         function deletePlayer() {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede eliminar jugadores.', 'error');
             if (confirm("¿Eliminar jugador?")) {
-                roster = roster.filter(p => p.id !== document.getElementById('edit-player-id').value); saveToLocalStorage(false); closePlayerModal(); renderRosterCards(); renderDashboard(); showToast("Jugador eliminado", "success");
+                roster = roster.filter(p => p.id !== document.getElementById('edit-player-id').value);
+                saveToLocalStorage(false);
+                closePlayerModal();
+                renderRosterCards();
+                renderDashboard();
+                showToast("Jugador eliminado", "success");
             }
         }
 
-
         // --- RADAR TÁCTICO --- //
         function renderRadarTab() {
-            document.getElementById('radar-player-select').innerHTML = roster.map(p => `<option value="${p.id}">${p.name} - OVR ${p.ovr}</option>`).join(''); drawRadar();
+            document.getElementById('radar-player-select').innerHTML = roster.map(p => `<option value="${p.id}">${p.name} - OVR ${p.ovr}</option>`).join('');
+            drawRadar();
         }
 
         function drawRadar() {
-            const p = roster.find(r => r.id === document.getElementById('radar-player-select').value); if (!p) return;
-            document.getElementById('radar-player-name').innerText = p.name.toUpperCase(); document.getElementById('radar-player-pos').innerText = `${p.pos} | ${p.height}cm / ${p.weight}kg`;
+            const p = roster.find(r => r.id === document.getElementById('radar-player-select').value);
+            if (!p) return;
+            document.getElementById('radar-player-name').innerText = p.name.toUpperCase();
+            document.getElementById('radar-player-pos').innerText = `${p.pos} | ${p.height}cm / ${p.weight}kg`;
             const imgEl = document.getElementById('radar-player-img'), fallbackEl = document.getElementById('radar-player-fallback');
-            if (p.img) { imgEl.src = p.img; imgEl.classList.remove('hidden'); fallbackEl.classList.add('hidden'); } else { imgEl.src = ""; imgEl.classList.add('hidden'); fallbackEl.classList.remove('hidden'); }
+            if (p.img) { imgEl.src = p.img; imgEl.classList.remove('hidden'); fallbackEl.classList.add('hidden'); }
+            else { imgEl.src = ""; imgEl.classList.add('hidden'); fallbackEl.classList.remove('hidden'); }
 
             const effStats = getEffectiveStats(p);
-
             document.getElementById('radar-stats-summary').innerHTML = `
                 <div class="bg-slate-950 p-2 rounded border border-slate-800 flex justify-between"><span class="text-slate-500">PAC:</span><span class="${effStats.pac > p.stats.pac ? 'text-green-400' : 'text-white'} font-bold">${effStats.pac}</span></div>
                 <div class="bg-slate-950 p-2 rounded border border-slate-800 flex justify-between"><span class="text-slate-500">DRI:</span><span class="${effStats.dri > p.stats.dri ? 'text-green-400' : 'text-white'} font-bold">${effStats.dri}</span></div>
@@ -1166,33 +1324,59 @@
                 <div class="bg-slate-950 p-2 rounded border border-cyan-500/40 flex justify-between col-span-2"><span class="text-cyan-400 font-bold">CONTROL (CON):</span><span class="${effStats.con > p.stats.con ? 'text-green-400' : 'text-cyan-300'} font-bold">${effStats.con}</span></div>
             `;
 
-            const canvas = document.getElementById('ego-radar-chart'), ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const canvas = document.getElementById('ego-radar-chart'), ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             const statsList = ['PAC', 'DRI', 'CON', 'PHY', 'DEF', 'PAS', 'SHO'], vals = [effStats.pac, effStats.dri, effStats.con, effStats.phy, effStats.def, effStats.pas, effStats.sho];
             const SIDES = 7, CX = canvas.width / 2, CY = canvas.height / 2, R = (Math.min(CX, CY) - 40);
 
-            ctx.strokeStyle = 'rgba(0, 243, 255, 0.1)'; ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.1)';
+            ctx.lineWidth = 1;
             for(let i=1; i<=5; i++) {
                 ctx.beginPath();
-                for(let j=0; j<SIDES; j++) { const ang = (Math.PI*2 * j) / SIDES - Math.PI/2, x = CX + Math.cos(ang) * (R * (i/5)), y = CY + Math.sin(ang) * (R * (i/5)); if(j===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
-                ctx.closePath(); ctx.stroke();
+                for(let j=0; j<SIDES; j++) {
+                    const ang = (Math.PI*2 * j) / SIDES - Math.PI/2;
+                    const x = CX + Math.cos(ang) * (R * (i/5)), y = CY + Math.sin(ang) * (R * (i/5));
+                    if(j===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+                }
+                ctx.closePath();
+                ctx.stroke();
             }
-            ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)'; ctx.font = 'bold 12px Orbitron'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)';
+            ctx.font = 'bold 12px Orbitron';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
             for(let j=0; j<SIDES; j++) {
-                const ang = (Math.PI*2 * j) / SIDES - Math.PI/2; ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(CX + Math.cos(ang) * R, CY + Math.sin(ang) * R); ctx.stroke();
-                const lx = CX + Math.cos(ang) * (R + 25), ly = CY + Math.sin(ang) * (R + 20); ctx.fillStyle = '#00f3ff'; ctx.fillText(statsList[j], lx, ly);
+                const ang = (Math.PI*2 * j) / SIDES - Math.PI/2;
+                ctx.beginPath();
+                ctx.moveTo(CX, CY);
+                ctx.lineTo(CX + Math.cos(ang) * R, CY + Math.sin(ang) * R);
+                ctx.stroke();
+                const lx = CX + Math.cos(ang) * (R + 25), ly = CY + Math.sin(ang) * (R + 20);
+                ctx.fillStyle = '#00f3ff';
+                ctx.fillText(statsList[j], lx, ly);
             }
+
             ctx.beginPath();
             for(let j=0; j<SIDES; j++) {
-                const ang = (Math.PI*2 * j) / SIDES - Math.PI/2, rad = R * (vals[j] / 100), x = CX + Math.cos(ang) * rad, y = CY + Math.sin(ang) * rad; if(j===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+                const ang = (Math.PI*2 * j) / SIDES - Math.PI/2, rad = R * (vals[j] / 100);
+                const x = CX + Math.cos(ang) * rad, y = CY + Math.sin(ang) * rad;
+                if(j===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
             }
-            ctx.closePath(); ctx.fillStyle = 'rgba(0, 243, 255, 0.25)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#00f3ff'; ctx.stroke();
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(0, 243, 255, 0.25)';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#00f3ff';
+            ctx.stroke();
         }
 
         // --- SIMULADOR & DUELOS --- //
         function renderSimulatorTab() {
             const simContainer = document.getElementById('sim-player-selectors');
             simContainer.innerHTML = [0,1,2,3,4].map(i => `<div><label class="text-[9px] font-orbitron text-slate-400 block mb-1">JUGADOR ${i+1}</label><select id="sim-slot-${i}" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-xs font-orbitron text-cyan-300"><option value="">-- SELECCIONAR --</option>${roster.map(r => `<option value="${r.id}">${r.name} (${r.ovr})</option>`).join('')}</select></div>`).join('');
-            document.getElementById('duel-p1').innerHTML = roster.map(r => `<option value="${r.id}">${r.name}</option>`).join(''); document.getElementById('duel-p2').innerHTML = roster.map(r => `<option value="${r.id}" ${roster[1] ? (roster[1].id === r.id ? 'selected':'') : ''}>${r.name}</option>`).join('');
+            document.getElementById('duel-p1').innerHTML = roster.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+            document.getElementById('duel-p2').innerHTML = roster.map(r => `<option value="${r.id}" ${roster[1] ? (roster[1].id === r.id ? 'selected':'') : ''}>${r.name}</option>`).join('');
             renderDuel();
         }
 
@@ -1200,24 +1384,28 @@
             const selectedIds = [0,1,2,3,4].map(i => document.getElementById(`sim-slot-${i}`).value).filter(Boolean);
             if(selectedIds.length !== 5) return showToast("Selecciona exactamente 5 jugadores", "error");
             const players = selectedIds.map(id => roster.find(r => r.id === id));
-            
-            const avgOvr = Math.round(players.reduce((s, p) => s + p.ovr, 0) / 5); 
-            // Usamos las stats efectivas para la simulación
-            const att = players.reduce((s, p) => s + getEffectiveStats(p).sho, 0) / 5; 
+
+            const avgOvr = Math.round(players.reduce((s, p) => s + p.ovr, 0) / 5);
+            const att = players.reduce((s, p) => s + getEffectiveStats(p).sho, 0) / 5;
             const def = players.reduce((s, p) => s + getEffectiveStats(p).def, 0) / 5;
             const balance = Math.abs(att - def) < 10 ? "Muy Equilibrado" : att > def ? "Ofensivo / Desequilibrado" : "Sólido Defensivamente";
-            
+
             const selectedSet = new Set(selectedIds);
             const activeSynergies = synergies.filter(s => Array.isArray(s.playerIds) && s.playerIds.length >= 2 && s.playerIds.every(id => selectedSet.has(id)));
             const roles = new Set(players.map(p => p.role).filter(Boolean));
             const chemistry = Math.min(100, 50 + Math.min(35, activeSynergies.length * 12) + Math.min(15, Math.max(0, roles.size - 1) * 3));
-            document.getElementById('sim-ovr').innerText = avgOvr; document.getElementById('sim-chem').innerText = `${chemistry}%`; document.getElementById('sim-balance').innerText = balance;
+
+            document.getElementById('sim-ovr').innerText = avgOvr;
+            document.getElementById('sim-chem').innerText = `${chemistry}%`;
+            document.getElementById('sim-balance').innerText = balance;
             document.getElementById('sim-interpretation').innerText = `Índice ofensivo ${Math.round(att)} y defensivo ${Math.round(def)}. Se han detectado ${activeSynergies.length} reacción(es) química(s) activa(s) y ${roles.size} roles distintos. ${activeSynergies.length ? 'Reacciones: ' + activeSynergies.map(x => x.name).join(', ') + '.' : 'No hay reacciones registradas entre estos cinco jugadores.'} Perfil táctico: '${balance}'.`;
             document.getElementById('sim-results').classList.remove('hidden');
         }
 
         function renderDuel() {
-            const p1 = roster.find(r => r.id === document.getElementById('duel-p1').value), p2 = roster.find(r => r.id === document.getElementById('duel-p2').value), container = document.getElementById('duel-table-container');
+            const p1 = roster.find(r => r.id === document.getElementById('duel-p1').value);
+            const p2 = roster.find(r => r.id === document.getElementById('duel-p2').value);
+            const container = document.getElementById('duel-table-container');
             if(!p1 || !p2) return;
             const statsKeys = ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'];
             const e1 = getEffectiveStats(p1);
@@ -1249,13 +1437,19 @@
             const sIds = Array.from(document.querySelectorAll('.syn-checkbox:checked')).map(cb => cb.value);
             if (sIds.length < 2) return showToast("Selecciona mínimo 2 jugadores", "error");
             synergies.push({ id: 'syn-' + Date.now(), name: document.getElementById('syn-name-input').value, playerIds: sIds, description: document.getElementById('syn-desc-input').value });
-            saveToLocalStorage(false); renderSynergiesTab(); showToast("Reacción química registrada", "success");
-            document.getElementById('syn-name-input').value = ''; document.getElementById('syn-desc-input').value = '';
+            saveToLocalStorage(false);
+            renderSynergiesTab();
+            showToast("Reacción química registrada", "success");
+            document.getElementById('syn-name-input').value = '';
+            document.getElementById('syn-desc-input').value = '';
         }
 
         function deleteReaction(id) {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede gestionar sinergias.', 'error');
-            synergies = synergies.filter(s => s.id !== id); saveToLocalStorage(false); renderSynergiesTab(); showToast("Reacción eliminada", "success");
+            synergies = synergies.filter(s => s.id !== id);
+            saveToLocalStorage(false);
+            renderSynergiesTab();
+            showToast("Reacción eliminada", "success");
         }
 
         function renderRolesManager() {
@@ -1270,7 +1464,16 @@
             `).join('');
         }
 
-        function updatePlayerRole(pid, role) { if (currentRole !== 'admin') return showToast('Solo el administrador puede cambiar roles.', 'error'); const p = roster.find(r => r.id === pid); if(p) { p.role = role; saveToLocalStorage(false); showToast("Rol actualizado", "success"); renderDashboard(); } }
+        function updatePlayerRole(pid, role) {
+            if (currentRole !== 'admin') return showToast('Solo el administrador puede cambiar roles.', 'error');
+            const p = roster.find(r => r.id === pid);
+            if(p) {
+                p.role = role;
+                saveToLocalStorage(false);
+                showToast("Rol actualizado", "success");
+                renderDashboard();
+            }
+        }
 
         // --- PARTIDOS Y AUTO-SUBIDA DE SALARIOS --- //
         function handleRegisterMatch(e) {
@@ -1283,25 +1486,40 @@
             const assistsInput = document.getElementById('match-assists').value.trim();
             const mvpInput = document.getElementById('match-mvp').value.trim();
             const contribution = {};
-            const add = (player, field, amount=1) => { if(!player) return; contribution[player.id] ||= { starts:0, goals:0, assists:0, mvp:0 }; contribution[player.id][field] += amount; };
-            ['slot0','slot1','slot2','slot3','slot4'].forEach(slot => { const player = roster.find(r => r.id === pitchLineup[slot]); if(player) add(player, 'starts'); });
+            const add = (player, field, amount=1) => {
+                if(!player) return;
+                contribution[player.id] ||= { starts:0, goals:0, assists:0, mvp:0 };
+                contribution[player.id][field] += amount;
+            };
+            ['slot0','slot1','slot2','slot3','slot4'].forEach(slot => {
+                const player = roster.find(r => r.id === pitchLineup[slot]);
+                if(player) add(player, 'starts');
+            });
             if(scorersInput) scorersInput.split(',').map(n=>n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n || (r.title && r.title.toLowerCase() === n)), 'goals'));
             if(assistsInput) assistsInput.split(',').map(n=>n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n || (r.title && r.title.toLowerCase() === n)), 'assists'));
             const mvp = roster.find(r => r.name.toLowerCase() === mvpInput.toLowerCase() || (r.title && r.title.toLowerCase() === mvpInput.toLowerCase()));
             if(mvp) add(mvp, 'mvp');
+
             Object.entries(contribution).forEach(([id, stats]) => {
-                const player = roster.find(r => r.id === id); if(!player) return;
+                const player = roster.find(r => r.id === id);
+                if(!player) return;
                 player.starts = (player.starts || 0) + stats.starts;
                 player.appearances = (player.appearances || 0) + stats.starts;
                 player.goals = (player.goals || 0) + stats.goals;
                 player.assists = (player.assists || 0) + stats.assists;
                 player.mvpCount = (player.mvpCount || 0) + stats.mvp;
             });
+
             matches.push({ id:'m-'+Date.now(), date:new Date().toLocaleDateString(), rival, gf, ga, scorers:scorersInput, assists:assistsInput, mvp:mvpInput, contribution });
-            saveToLocalStorage(false); renderMatchesTab(); renderDashboard(); renderRosterCards(); renderLegacyTab();
+            saveToLocalStorage(false);
+            renderMatchesTab();
+            renderDashboard();
+            renderRosterCards();
+            renderLegacyTab();
             showToast('Partido registrado. Estadísticas individuales actualizadas.', 'success');
             ['match-rival','match-scorers','match-assists','match-mvp'].forEach(id=>document.getElementById(id).value='');
-            document.getElementById('match-gf').value='0'; document.getElementById('match-ga').value='0';
+            document.getElementById('match-gf').value='0';
+            document.getElementById('match-ga').value='0';
         }
 
         function renderMatchesTab() {
@@ -1321,16 +1539,32 @@
         function deleteMatch(id) {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede eliminar partidos.', 'error');
             const match = matches.find(m => m.id === id);
-            if(match && match.contribution) Object.entries(match.contribution).forEach(([pid, stats]) => { const p=roster.find(x=>x.id===pid); if(!p) return; p.starts=Math.max(0,(p.starts||0)-(stats.starts||0)); p.appearances=Math.max(0,(p.appearances||0)-(stats.starts||0)); p.goals=Math.max(0,(p.goals||0)-(stats.goals||0)); p.assists=Math.max(0,(p.assists||0)-(stats.assists||0)); p.mvpCount=Math.max(0,(p.mvpCount||0)-(stats.mvp||0)); });
-            matches = matches.filter(m => m.id !== id); saveToLocalStorage(false); renderMatchesTab(); renderDashboard(); renderRosterCards(); renderLegacyTab(); showToast('Partido eliminado y estadísticas revertidas cuando había registro asociado.', 'success');
+            if(match && match.contribution) Object.entries(match.contribution).forEach(([pid, stats]) => {
+                const p=roster.find(x=>x.id===pid);
+                if(!p) return;
+                p.starts=Math.max(0,(p.starts||0)-(stats.starts||0));
+                p.appearances=Math.max(0,(p.appearances||0)-(stats.starts||0));
+                p.goals=Math.max(0,(p.goals||0)-(stats.goals||0));
+                p.assists=Math.max(0,(p.assists||0)-(stats.assists||0));
+                p.mvpCount=Math.max(0,(p.mvpCount||0)-(stats.mvp||0));
+            });
+            matches = matches.filter(m => m.id !== id);
+            saveToLocalStorage(false);
+            renderMatchesTab();
+            renderDashboard();
+            renderRosterCards();
+            renderLegacyTab();
+            showToast('Partido eliminado y estadísticas revertidas cuando había registro asociado.', 'success');
         }
 
         // --- ARMAS DINÁMICAS --- //
         function renderWeaponsTab(preserve = false) {
             const sel = document.getElementById('weapon-player-select'), val = sel.value;
             sel.innerHTML = roster.map(p => `<option value="${p.id}">${p.name} (${p.weapons.length} Armas)</option>`).join('');
-            if(preserve && roster.find(p => p.id === val)) sel.value = val; renderPlayerWeaponsManager();
+            if(preserve && roster.find(p => p.id === val)) sel.value = val;
+            renderPlayerWeaponsManager();
         }
+
         function renderPlayerWeaponsManager() {
             const p = roster.find(r => r.id === document.getElementById('weapon-player-select').value);
             document.getElementById('current-player-weapons-tags').innerHTML = p ? (p.weapons.length === 0 ? `<span class="text-xs text-slate-600">Sin armas.</span>` : p.weapons.map((w, i) => {
@@ -1338,38 +1572,52 @@
                 return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-xs shadow-lg">${w.name}${buffInfo} <button onclick="removeWeapon('${p.id}', ${i})" class="text-rose-400 pl-1 hover:text-rose-300 font-bold">✕</button></span>`;
             }).join('')) : '';
         }
+
         function addWeaponToSelectedPlayer() {
-            const selectedId=document.getElementById('weapon-player-select').value; if(currentRole!=='admin' && selectedId!==currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
+            const selectedId=document.getElementById('weapon-player-select').value;
+            if(currentRole!=='admin' && selectedId!==currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
             const p = roster.find(r => r.id === document.getElementById('weapon-player-select').value);
             const title = document.getElementById('new-weapon-title').value.trim();
             const stat = document.getElementById('new-weapon-stat').value;
             const amount = parseInt(document.getElementById('new-weapon-amount').value) || 0;
 
-            if(p && title) { 
-                p.weapons.push({ name: title, stat: stat, amount: amount }); 
-                saveToLocalStorage(false); 
-                document.getElementById('new-weapon-title').value=''; 
-                renderRosterCards(); 
-                renderWeaponsTab(true); 
-                renderWeaknessesTab(); 
+            if(p && title) {
+                p.weapons.push({ name: title, stat: stat, amount: amount });
+                saveToLocalStorage(false);
+                document.getElementById('new-weapon-title').value='';
+                renderRosterCards();
+                renderWeaponsTab(true);
+                renderWeaknessesTab();
                 renderDashboard();
-                showToast("Arma añadida y salario re-calculado", "success"); 
+                showToast("Arma añadida y salario re-calculado", "success");
             }
         }
+
         function removeWeapon(pid, idx) {
             if(currentRole!=='admin' && pid!==currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
-            const p = roster.find(r => r.id === pid); if(p) { p.weapons.splice(idx, 1); saveToLocalStorage(false); renderRosterCards(); renderWeaponsTab(true); renderWeaknessesTab(); renderDashboard(); showToast("Arma eliminada", "success"); }
+            const p = roster.find(r => r.id === pid);
+            if(p) {
+                p.weapons.splice(idx, 1);
+                saveToLocalStorage(false);
+                renderRosterCards();
+                renderWeaponsTab(true);
+                renderWeaknessesTab();
+                renderDashboard();
+                showToast("Arma eliminada", "success");
+            }
         }
 
         // --- DEBILIDADES --- //
         function renderWeaknessesTab() {
-            const lowPhy = roster.filter(p => getEffectiveStats(p).phy < 75).length, lowDef = roster.filter(p => getEffectiveStats(p).def < 70).length, noWeapons = roster.filter(p => p.weapons.length === 0).length;
+            const lowPhy = roster.filter(p => getEffectiveStats(p).phy < 75).length;
+            const lowDef = roster.filter(p => getEffectiveStats(p).def < 70).length;
+            const noWeapons = roster.filter(p => p.weapons.length === 0).length;
             let globalHTML = `<h3 class="font-orbitron font-bold text-sm text-white">DIAGNÓSTICO TÁCTICO GLOBAL</h3>`, globalMsgs = [];
             if(lowPhy >= 3) globalMsgs.push("⚠️ Alerta de Desgaste: Varios jugadores presentan un físico efectivo inferior a 75.");
             if(lowDef >= 3) globalMsgs.push("🛡️ Vulnerabilidad Defensiva: Escasa solidez en el marcaje individual general.");
             if(noWeapons > 2) globalMsgs.push("⚡ Falta de Especialización: Existen perfiles sin armas tácticas definidas.");
             if(globalMsgs.length === 0) globalMsgs.push("✨ El equipo muestra un equilibrio excelente sin debilidades sistémicas graves.");
-            
+
             document.getElementById('team-global-weaknesses').innerHTML = globalHTML + `<ul class="text-xs text-slate-300 space-y-1 mt-2">${globalMsgs.map(m => `<li>${m}</li>`).join('')}</ul>`;
 
             document.getElementById('weaknesses-grid').innerHTML = roster.map(p => {
@@ -1380,7 +1628,7 @@
                 if (eff.pas < 75) w.push({ title: "Salida Insegura", desc: "Propenso a fallar entregas bajo presión." });
                 if (p.weapons.length === 0) w.push({ title: "Ego Incompleto", desc: "Sin especialidad ni armas tácticas." });
                 if (w.length === 0) w.push({ title: "Perfil Sólido", desc: "Sin fisuras estadísticas graves.", type: "good" });
-                
+
                 return `
                     <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col gap-2">
                         <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
@@ -1393,7 +1641,7 @@
             }).join('');
         }
 
-        // --- LEGADO, RÉCORDS Y REBIRTH ---
+        // --- LEGADO, RÉCORDS Y REBIRTH --- //
         function renderLegacyTab() {
             const elite = roster.filter(p => calculateOVR(p.stats, p.pos) >= 99);
             document.getElementById('legacy-generation').innerText = generation;
@@ -1402,7 +1650,9 @@
             const unlocked = elite.length >= 3;
             const status = document.getElementById('rebirth-status'), button = document.getElementById('rebirth-button');
             status.innerText = unlocked ? `REBIRTH DISPONIBLE: ${elite.map(p=>p.name).join(', ')} han alcanzado 99 OVR base.` : `Progreso: ${elite.length}/3 jugadores con 99 OVR base.`;
-            button.disabled = !unlocked; button.innerText = unlocked ? 'EJECUTAR REBIRTH GLOBAL' : 'REBIRTH BLOQUEADO';
+            button.disabled = !unlocked;
+            button.innerText = unlocked ? 'EJECUTAR REBIRTH GLOBAL' : 'REBIRTH BLOQUEADO';
+
             const topGoals = [...roster].sort((a,b)=>(b.goals||0)-(a.goals||0))[0];
             const topAssists = [...roster].sort((a,b)=>(b.assists||0)-(a.assists||0))[0];
             const topMvp = [...roster].sort((a,b)=>(b.mvpCount||0)-(a.mvpCount||0))[0];
@@ -1411,6 +1661,7 @@
             document.getElementById('legacy-records').innerHTML = record('Máximo goleador',topGoals,topGoals?.goals||0)+record('Máximo asistente',topAssists,topAssists?.assists||0)+record('Más MVP',topMvp,topMvp?.mvpCount||0)+record('Mayor OVR histórico',peak,peak?.peakOvr||peak?.ovr||0) || '<p class="text-xs text-slate-500">Aún no hay récords registrados.</p>';
             document.getElementById('rebirth-history').innerHTML = rebirthHistory.length ? [...rebirthHistory].reverse().map(r=>`<div class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs flex justify-between gap-3"><span class="text-slate-400">${r.date} · Generación ${r.generation}</span><span class="text-rose-300">${r.players} jugadores reiniciados · -30 atributos</span></div>`).join('') : '<p class="text-xs text-slate-500">Todavía no se ha realizado ningún Rebirth.</p>';
         }
+
         function performRebirth() {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede ejecutar Rebirth.', 'error');
             const elite = roster.filter(p => calculateOVR(p.stats,p.pos) >= 99);
@@ -1424,7 +1675,13 @@
             });
             rebirthHistory.push({date:new Date().toLocaleString(),generation,players:roster.length,elite:elite.map(p=>p.name),snapshot});
             generation += 1;
-            saveToLocalStorage(false); renderDashboard(); renderRosterCards(); renderTrainingTab(); renderRadarTab(); renderSimulatorTab(); renderLegacyTab();
+            saveToLocalStorage(false);
+            renderDashboard();
+            renderRosterCards();
+            renderTrainingTab();
+            renderRadarTab();
+            renderSimulatorTab();
+            renderLegacyTab();
             showToast(`REBIRTH COMPLETADO. Comienza la generación ${generation}.`, 'success');
         }
 
@@ -1433,13 +1690,17 @@
             document.getElementById('sites-embed-code').value = `<iframe src="${window.location.href}" width="100%" height="800" frameborder="0" allowfullscreen style="border:none; border-radius:12px;"></iframe>`;
             document.getElementById('modal-sites-export').classList.remove('hidden');
         }
+
         function closeSitesModal() { document.getElementById('modal-sites-export').classList.add('hidden'); }
         function copyEmbedCode() { document.getElementById("sites-embed-code").select(); document.execCommand("copy"); showToast("Código copiado", "success"); }
+
         function downloadStandaloneApp() {
             const a = document.createElement("a");
             a.href = URL.createObjectURL(new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html" }));
             a.download = "Ego_Blue_Lock_Futsal.html";
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
             showToast("Aplicación descargada", "success");
         }
     </script>
