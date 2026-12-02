@@ -924,16 +924,29 @@
         async function enterApp(user) {
             try {
                 currentUser = user;
-                let { data: membership, error: memberError } = await supabaseClient.from('team_members').select('role').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
+                let membership = null;
+                try {
+                    const res = await supabaseClient.from('team_members').select('role').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
+                    membership = res.data;
+                } catch(err) {
+                    console.warn("No se pudo leer team_members:", err);
+                }
                 
-                // Si no hay membresía previa, creamos una por defecto como player para evitar bloqueos
                 if (!membership) {
-                    await supabaseClient.from('team_members').upsert({ team_id: TEAM_ID, user_id: user.id, role: 'player' }, { onConflict: 'team_id,user_id' });
+                    try {
+                        await supabaseClient.from('team_members').upsert({ team_id: TEAM_ID, user_id: user.id, role: 'player' }, { onConflict: 'team_id,user_id' });
+                    } catch(err) {
+                        console.warn("No se pudo crear membresía por defecto:", err);
+                    }
                     membership = { role: 'player' };
                 }
 
                 currentRole = membership.role || 'player';
-                const { data: playerLink } = await supabaseClient.from('players').select('id').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
+                let playerLink = null;
+                try {
+                    const plRes = await supabaseClient.from('players').select('id').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
+                    playerLink = plRes.data;
+                } catch(err) {}
                 currentPlayerId = playerLink?.id || null;
 
                 document.body.classList.add('authenticated');
@@ -970,7 +983,6 @@
                 });
 
                 if (data.players.length === 0) {
-                    // Cargar por defecto si está vacío
                     loadDefaultLocalData();
                     return;
                 }
@@ -1730,7 +1742,7 @@
         }
 
         function openSitesExportModal() {
-            document.getElementById('sites-embed-code').value = `<iframe src="${window.location.href}" width="100%" height="800" frameborder="0" allowfullscreen style="border:none; border-radius:12px;"></iframe>`;
+            document.getElementById('sites-export-code').value = `<iframe src="${window.location.href}" width="100%" height="800" frameborder="0" allowfullscreen style="border:none; border-radius:12px;"></iframe>`;
             document.getElementById('modal-sites-export').classList.remove('hidden');
         }
 
