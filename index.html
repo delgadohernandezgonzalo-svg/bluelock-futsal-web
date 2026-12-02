@@ -34,6 +34,15 @@
         #auth-gate { display: none; }
         body:not(.authenticated) #auth-gate { display: flex; }
         body.role-fan .fan-hidden { display: none !important; }
+        body:not(.role-admin) .admin-only { display: none !important; }
+        @keyframes synergyPulse {
+            0%, 100% { opacity: 0.78; }
+            50% { opacity: 1; }
+        }
+        .synergy-line-glow {
+            animation: synergyPulse 2.4s ease-in-out infinite;
+            filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.85));
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -158,6 +167,7 @@
         <div class="max-w-7xl mx-auto flex overflow-x-auto no-scrollbar">
             <button onclick="switchTab('tab-dashboard')" id="nav-tab-dashboard" class="nav-btn active flex items-center gap-2 px-4 py-3 border-b-2 border-yellow-400 text-yellow-400 font-orbitron text-xs font-bold whitespace-nowrap transition-all">DASHBOARD</button>
             <button onclick="switchTab('tab-roster')" id="nav-tab-roster" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-neutral-400 hover:text-yellow-300 font-orbitron text-xs font-bold whitespace-nowrap transition-all">PLANTILLA & SALARIOS</button>
+            <button onclick="switchTab('tab-market')" id="nav-tab-market" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-neutral-400 hover:text-yellow-300 font-orbitron text-xs font-bold whitespace-nowrap transition-all">COTIZACIÓN NEL</button>
             <button onclick="switchTab('tab-training')" id="nav-tab-training" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-neutral-400 hover:text-yellow-300 font-orbitron text-xs font-bold whitespace-nowrap transition-all">ENTRENAMIENTO</button>
             <button onclick="switchTab('tab-radar')" id="nav-tab-radar" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-neutral-400 hover:text-yellow-300 font-orbitron text-xs font-bold whitespace-nowrap transition-all">RADAR TÁCTICO</button>
             <button onclick="switchTab('tab-simulator')" id="nav-tab-simulator" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-neutral-400 hover:text-yellow-300 font-orbitron text-xs font-bold whitespace-nowrap transition-all">SIMULADOR & DUELOS</button>
@@ -195,18 +205,74 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- PIZARRA TÁCTICA 2D -->
                 <div class="lg:col-span-7 bg-neutral-900 border border-neutral-800 p-5 rounded-2xl space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-orbitron font-bold text-sm text-white flex items-center gap-2">QUINTETO TITULAR</h3>
-                        <span id="dash-starting-ovr" class="px-2.5 py-0.5 rounded bg-yellow-400 text-black font-black text-xs">OVR --</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-orbitron font-bold text-sm text-white">PIZARRA TÁCTICA 2D · QUINTETO TITULAR</h3>
+                            <span id="dash-starting-ovr" class="px-2.5 py-0.5 rounded bg-yellow-400 text-black font-orbitron font-black text-xs">OVR --</span>
+                        </div>
+                        <button onclick="resetPitchPositions()" class="admin-only px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-[10px] font-orbitron text-neutral-300 transition">RESETEAR 1-2-1</button>
                     </div>
-                    <p id="dash-starting-help" class="fan-hidden text-xs text-neutral-400">Selecciona los 5 titulares. Estar en el quinteto sumará titularidades y aumentará su salario NEL tras cada partido.</p>
-                    <div class="fan-hidden grid grid-cols-1 sm:grid-cols-5 gap-3" id="dash-starting-selectors"></div>
-                    <div id="dash-starting-visual" class="grid grid-cols-5 gap-2 mt-4 pt-4 border-t border-neutral-800"></div>
+                    <p id="dash-starting-help" class="fan-hidden text-xs text-neutral-400">El administrador puede elegir los 5 titulares y arrastrar sus fichas sobre la pista. Las líneas doradas muestran reacciones químicas activas.</p>
+                    <div class="fan-hidden grid grid-cols-1 sm:grid-cols-5 gap-2" id="dash-starting-selectors"></div>
+
+                    <!-- CAMPO DE FÚTBOL SALA 2D -->
+                    <div id="futsal-tactical-board" class="relative w-full aspect-[16/10] bg-gradient-to-br from-[#070807] via-[#0c0d0b] to-[#070807] rounded-xl border-2 border-yellow-400/35 overflow-hidden select-none shadow-inner">
+                        <!-- Marcas reglamentarias de pista de fútbol sala -->
+                        <svg viewBox="0 0 1000 625" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none">
+                            <!-- Patrón sutil de césped/pista -->
+                            <defs>
+                                <pattern id="futsal-grid" width="50" height="50" patternUnits="userSpaceOnUse">
+                                    <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(250,204,21,0.04)" stroke-width="1"/>
+                                </pattern>
+                            </defs>
+                            <rect width="1000" height="625" fill="url(#futsal-grid)" />
+                            <!-- Líneas exteriores -->
+                            <rect x="24" y="20" width="952" height="585" rx="6" fill="none" stroke="rgba(250,204,21,0.32)" stroke-width="3"/>
+                            <!-- Línea de medio campo y círculo central -->
+                            <line x1="500" y1="20" x2="500" y2="605" stroke="rgba(250,204,21,0.28)" stroke-width="2.5"/>
+                            <circle cx="500" cy="312.5" r="78" fill="none" stroke="rgba(250,204,21,0.28)" stroke-width="2.5"/>
+                            <circle cx="500" cy="312.5" r="5" fill="#facc15"/>
+                            <!-- Área izquierda (6m) y portería -->
+                            <path d="M 24 175 L 95 175 A 137.5 137.5 0 0 1 95 450 L 24 450" fill="rgba(250,204,21,0.03)" stroke="rgba(250,204,21,0.28)" stroke-width="2.5"/>
+                            <rect x="8" y="262" width="16" height="101" fill="rgba(250,204,21,0.12)" stroke="#facc15" stroke-width="2.5"/>
+                            <circle cx="155" cy="312.5" r="4" fill="rgba(250,204,21,0.55)"/>
+                            <circle cx="245" cy="312.5" r="3.5" fill="rgba(250,204,21,0.4)"/>
+                            <!-- Área derecha (6m) y portería -->
+                            <path d="M 976 175 L 905 175 A 137.5 137.5 0 0 0 905 450 L 976 450" fill="rgba(250,204,21,0.03)" stroke="rgba(250,204,21,0.28)" stroke-width="2.5"/>
+                            <rect x="976" y="262" width="16" height="101" fill="rgba(250,204,21,0.12)" stroke="#facc15" stroke-width="2.5"/>
+                            <circle cx="845" cy="312.5" r="4" fill="rgba(250,204,21,0.55)"/>
+                            <circle cx="755" cy="312.5" r="3.5" fill="rgba(250,204,21,0.4)"/>
+                            <!-- Etiquetas direccionales sutiles -->
+                            <text x="58" y="45" fill="rgba(250,204,21,0.35)" font-family="Orbitron" font-size="14" font-weight="700">DEFENSA</text>
+                            <text x="865" y="45" fill="rgba(250,204,21,0.35)" font-family="Orbitron" font-size="14" font-weight="700">ATAQUE ➔</text>
+                        </svg>
+
+                        <!-- Capa SVG dinámica para líneas de Reacción Química -->
+                        <svg id="futsal-synergy-svg" viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+                        <!-- Capa de fichas de jugadores -->
+                        <div id="futsal-pitch-nodes" class="absolute inset-0 z-20"></div>
+                    </div>
+
+                    <!-- Resumen de reacciones químicas activas en el quinteto -->
+                    <div id="dash-active-synergies" class="bg-black/90 border border-neutral-800 rounded-xl p-3 space-y-1.5"></div>
                 </div>
-                <div class="lg:col-span-5 bg-neutral-900 border border-neutral-800 p-5 rounded-2xl space-y-4">
-                    <h3 class="font-orbitron font-bold text-sm text-white">TOP SALARIOS (OFERTAS NEL)</h3>
-                    <div id="dash-top-players" class="space-y-2"></div>
+
+                <!-- TOP SALARIOS -->
+                <div class="lg:col-span-5 bg-neutral-900 border border-neutral-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-orbitron font-bold text-sm text-white">TOP SALARIOS (OFERTAS NEL)</h3>
+                            <button onclick="switchTab('tab-market')" class="text-[10px] font-orbitron text-yellow-400 hover:text-yellow-300 underline underline-offset-4">VER GRÁFICA ➔</button>
+                        </div>
+                        <div id="dash-top-players" class="space-y-2"></div>
+                    </div>
+                    <div class="bg-black border border-yellow-400/25 rounded-xl p-3.5 space-y-1">
+                        <span class="text-[10px] font-orbitron text-yellow-400 font-bold block">ÍNDICE DE MERCADO NEL</span>
+                        <p id="dash-market-highlight" class="text-xs text-neutral-300 font-rajdhani">Consulta la evolución jornada a jornada de cada jugador en la pestaña Cotización NEL.</p>
+                    </div>
                 </div>
             </div>
 
@@ -232,6 +298,82 @@
                 <button id="add-player-btn" onclick="openAddPlayerModal()" class="fan-hidden px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-orbitron font-bold text-xs glow-yellow shadow-lg">AÑADIR JUGADOR</button>
             </div>
             <div id="roster-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- TAB NUEVA: COTIZACIÓN NEL (MERCADO DE VALORES) -->
+        <section id="tab-market" class="tab-content hidden space-y-6">
+            <div class="bg-neutral-900 p-5 rounded-2xl border border-yellow-400/30 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-orbitron font-bold text-lg text-white flex items-center gap-2">
+                        <span class="text-yellow-400">📈</span> COTIZACIÓN NEL · MERCADO DE VALORES
+                    </h2>
+                    <p class="text-xs text-neutral-400 font-rajdhani">Evolución histórica del valor de mercado (salario NEL) según partidos, goles, asistencias, armas y OVR.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="market-mode-single" onclick="setMarketMode('single')" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-black font-orbitron font-bold text-xs transition">INDIVIDUAL</button>
+                    <button id="market-mode-compare" onclick="setMarketMode('compare')" class="px-3 py-1.5 rounded-lg bg-black border border-neutral-700 text-neutral-300 hover:border-yellow-400/50 font-orbitron font-bold text-xs transition">TOP 5 COMPARATIVA</button>
+                    <button onclick="takeManualMarketSnapshot()" class="admin-only px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-orbitron font-bold text-xs transition">REGISTRAR CORTE</button>
+                </div>
+            </div>
+
+            <!-- CONTROLES Y KPI DE COTIZACIÓN -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                <div id="market-selector-box" class="lg:col-span-4 bg-neutral-900 border border-neutral-800 p-4 rounded-2xl flex flex-col justify-center space-y-2">
+                    <label class="text-[10px] font-orbitron text-neutral-400">SELECCIONAR JUGADOR A ANALIZAR:</label>
+                    <select id="market-player-select" onchange="renderMarketDetail()" class="w-full bg-black border border-yellow-400/50 rounded-lg px-3 py-2.5 text-xs font-orbitron text-yellow-300 focus:outline-none"></select>
+                </div>
+                <div id="market-kpis-box" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-neutral-900 border border-neutral-800 p-3.5 rounded-2xl">
+                        <span class="text-[10px] font-orbitron text-neutral-400 block">COTIZACIÓN ACTUAL</span>
+                        <span id="market-kpi-current" class="text-base sm:text-lg font-orbitron font-black text-yellow-400">0 €</span>
+                    </div>
+                    <div class="bg-neutral-900 border border-neutral-800 p-3.5 rounded-2xl">
+                        <span class="text-[10px] font-orbitron text-neutral-400 block">VARIACIÓN TOTAL</span>
+                        <span id="market-kpi-diff" class="text-sm sm:text-base font-orbitron font-black text-emerald-400">+0 € (0%)</span>
+                    </div>
+                    <div class="bg-neutral-900 border border-neutral-800 p-3.5 rounded-2xl">
+                        <span class="text-[10px] font-orbitron text-neutral-400 block">MÁXIMO HISTÓRICO</span>
+                        <span id="market-kpi-peak" class="text-base sm:text-lg font-orbitron font-black text-white">0 €</span>
+                    </div>
+                    <div class="bg-neutral-900 border border-neutral-800 p-3.5 rounded-2xl">
+                        <span class="text-[10px] font-orbitron text-neutral-400 block">OVR / RENDIMIENTO</span>
+                        <span id="market-kpi-ovr" class="text-sm sm:text-base font-orbitron font-black text-amber-300">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GRÁFICA INTERACTIVA -->
+            <div class="bg-neutral-900 border border-neutral-800 p-5 rounded-2xl space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="market-chart-title" class="font-orbitron font-bold text-sm text-white">EVOLUCIÓN DE VALOR NEL</h3>
+                    <div id="market-compare-legend" class="hidden flex flex-wrap items-center gap-3 text-[11px] font-orbitron"></div>
+                </div>
+                <div class="relative w-full h-[320px] sm:h-[360px] bg-black rounded-xl border border-neutral-800 p-2">
+                    <canvas id="nel-market-chart" class="w-full h-full block cursor-crosshair"></canvas>
+                    <div id="market-chart-tooltip" class="hidden pointer-events-none absolute z-20 bg-neutral-950/95 border border-yellow-400/70 rounded-xl px-3 py-2 text-xs shadow-2xl"></div>
+                </div>
+                <p class="text-[11px] text-neutral-500 font-rajdhani">Pasa el ratón o toca los puntos de la gráfica para ver el detalle de cada movimiento del mercado.</p>
+            </div>
+
+            <!-- TABLA DE COTIZACIONES DE LA PLANTILLA -->
+            <div class="bg-neutral-900 border border-neutral-800 p-5 rounded-2xl space-y-4">
+                <h3 class="font-orbitron font-bold text-sm text-white">RANKING DE COTIZACIÓN NEL (PLANTILLA COMPLETA)</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-neutral-800 text-[10px] font-orbitron text-neutral-400">
+                                <th class="py-2.5 px-3">#</th>
+                                <th class="py-2.5 px-3">JUGADOR</th>
+                                <th class="py-2.5 px-3 text-center">OVR</th>
+                                <th class="py-2.5 px-3 text-center">G / A / TIT</th>
+                                <th class="py-2.5 px-3 text-right">COTIZACIÓN ACTUAL</th>
+                                <th class="py-2.5 px-3 text-right">VARIACIÓN</th>
+                            </tr>
+                        </thead>
+                        <tbody id="market-ticker-body" class="divide-y divide-neutral-800/60 text-xs font-rajdhani"></tbody>
+                    </table>
+                </div>
+            </div>
         </section>
 
         <!-- TAB 2: ENTRENAMIENTO -->
@@ -563,6 +705,12 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.0"></script>
     <script>
         const formatMoney = (num) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(num);
+        const formatCompactMoney = (num) => {
+            const abs = Math.abs(num);
+            if (abs >= 1000000) return `${(num / 1000000).toFixed(2)}M €`;
+            if (abs >= 1000) return `${Math.round(num / 1000)}K €`;
+            return `${num} €`;
+        };
 
         function calculatePlayerValue(p) {
             let val = (p.ovr * 100000);
@@ -625,7 +773,17 @@
 
         const AVAILABLE_ROLES = ["Portero", "Cierre", "Ala izquierdo", "Ala derecho", "Pívot", "Creador de juego", "Finalizador", "Especialista defensivo", "Revulsivo", "Falso pívot"];
 
-        let roster = [], synergies = [], matches = [], pitchLineup = { slot0: "enzo", slot1: "david", slot2: "llama", slot3: "santi", slot4: "alejandro" };
+        const DEFAULT_PITCH_POSITIONS = {
+            slot0: { x: 10, y: 50, label: 'POR' },
+            slot1: { x: 30, y: 50, label: 'CIE' },
+            slot2: { x: 56, y: 20, label: 'ALA I' },
+            slot3: { x: 56, y: 80, label: 'ALA D' },
+            slot4: { x: 82, y: 50, label: 'PIV' }
+        };
+
+        let roster = [], synergies = [], matches = [];
+        let pitchLineup = { slot0: "enzo", slot1: "david", slot2: "llama", slot3: "santi", slot4: "alejandro" };
+        let pitchPositions = JSON.parse(JSON.stringify(DEFAULT_PITCH_POSITIONS));
         let generation = 1, rebirthHistory = [];
 
         const STORAGE_KEY = 'EGO_BLUE_LOCK_FUTSAL_DATA_V7';
@@ -651,8 +809,46 @@
         const isAdmin = () => currentRole === 'admin';
         const canEditWeaponFor = (playerId) => isAdmin() || (currentRole === 'player' && Boolean(currentPlayerId) && playerId === currentPlayerId);
 
+        function normalizePitchPositions(raw) {
+            const base = JSON.parse(JSON.stringify(DEFAULT_PITCH_POSITIONS));
+            if (!raw || typeof raw !== 'object') return base;
+            ['slot0', 'slot1', 'slot2', 'slot3', 'slot4'].forEach(slot => {
+                if (raw[slot] && typeof raw[slot] === 'object') {
+                    const x = Number(raw[slot].x);
+                    const y = Number(raw[slot].y);
+                    if (Number.isFinite(x)) base[slot].x = Math.min(93, Math.max(7, x));
+                    if (Number.isFinite(y)) base[slot].y = Math.min(90, Math.max(10, y));
+                    if (typeof raw[slot].label === 'string' && raw[slot].label.trim()) base[slot].label = raw[slot].label.trim();
+                }
+            });
+            return base;
+        }
+
+        function recordValuationSnapshot(player, reason = 'Actualización') {
+            if (!player) return;
+            if (!Array.isArray(player.ratingHistory)) player.ratingHistory = [];
+            const currentVal = calculatePlayerValue(player);
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+            const last = player.ratingHistory[player.ratingHistory.length - 1];
+            if (last && last.value === currentVal && last.reason === reason && last.date === dateStr) {
+                return;
+            }
+            player.ratingHistory.push({
+                date: dateStr,
+                ts: now.toISOString(),
+                reason,
+                value: currentVal,
+                ovr: player.ovr
+            });
+            if (player.ratingHistory.length > 40) {
+                player.ratingHistory = player.ratingHistory.slice(-40);
+            }
+        }
+
         function applyRoleUI() {
             document.body.classList.toggle('role-fan', isFan());
+            document.body.classList.toggle('role-admin', isAdmin());
             const matchesCol = document.getElementById('matches-history-col');
             if (matchesCol) {
                 matchesCol.classList.toggle('lg:col-span-12', isFan());
@@ -837,7 +1033,7 @@
                 renderAllApp();
                 subscribeRealtime();
             } catch (err) {
-                document.body.classList.remove('authenticated', 'role-fan');
+                document.body.classList.remove('authenticated', 'role-fan', 'role-admin');
                 const box = document.getElementById('auth-error');
                 box.textContent = err.message || 'No se pudo cargar el equipo.';
                 box.classList.remove('hidden');
@@ -846,11 +1042,11 @@
 
         function renderAllApp() {
             applyRoleUI();
-            renderDashboard(); renderRosterCards(); renderSynergiesTab(); renderRolesManager(); renderMatchesTab(); renderWeaponsTab(); renderWeaknessesTab(); renderRadarTab(); renderSimulatorTab(); renderTrainingTab(); renderLegacyTab();
+            renderDashboard(); renderRosterCards(); renderMarketTab(); renderSynergiesTab(); renderRolesManager(); renderMatchesTab(); renderWeaponsTab(); renderWeaknessesTab(); renderRadarTab(); renderSimulatorTab(); renderTrainingTab(); renderLegacyTab();
         }
 
         async function signOutApp() { if (realtimeChannel) await supabaseClient.removeChannel(realtimeChannel); await supabaseClient.auth.signOut(); }
-        function leaveApp() { currentUser=null; currentRole=null; currentPlayerId=null; document.body.classList.remove('authenticated', 'role-fan'); if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel); realtimeChannel=null; }
+        function leaveApp() { currentUser=null; currentRole=null; currentPlayerId=null; document.body.classList.remove('authenticated', 'role-fan', 'role-admin'); if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel); realtimeChannel=null; }
 
         async function loadFromSupabase() {
             const names = ['players','weapons','synergies','synergy_players','matches','match_contributions','lineups','app_settings','rebirth_history'];
@@ -865,10 +1061,11 @@
             matches = data.matches.map(m=>({id:m.id,date:m.match_date?new Date(m.match_date).toLocaleDateString('es-ES'):'',rival:m.opponent||'',gf:m.home_score||0,ga:m.away_score||0,scorers:m.extra_data?.scorers||'',assists:m.extra_data?.assists||'',mvp:roster.find(p=>p.id===m.mvp_player_id)?.name||'',contribution:contribByMatch[m.id]||{}}));
             const settings = Object.fromEntries(data.app_settings.map(x=>[x.setting_key,x.setting_value]));
             pitchLineup = settings.pitchLineup || data.lineups[0]?.extra_data?.pitchLineup || (data.lineups[0]?.player_ids ? Object.fromEntries(data.lineups[0].player_ids.map((id,i)=>[`slot${i}`,id])) : pitchLineup);
+            pitchPositions = normalizePitchPositions(settings.pitchPositions);
             generation = Number(settings.generation)||1;
             rebirthHistory = data.rebirth_history.map(r=>({id:r.id,date:new Date(r.created_at).toLocaleString('es-ES'),generation:r.generation,players:r.snapshot?.players||0,elite:r.snapshot?.elite||[],snapshot:r.snapshot?.snapshot||r.snapshot}));
             roster.forEach(player=>{player.starts=Number(player.starts)||0;player.appearances=Number(player.appearances)||player.starts;player.goals=Number(player.goals)||0;player.assists=Number(player.assists)||0;player.mvpCount=Number(player.mvpCount)||0;player.ratingHistory=Array.isArray(player.ratingHistory)?player.ratingHistory:[];});
-            localStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify({roster,synergies,matches,pitchLineup,generation,rebirthHistory}));
+            localStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify({roster,synergies,matches,pitchLineup,pitchPositions,generation,rebirthHistory}));
         }
 
         function subscribeRealtime() {
@@ -884,7 +1081,7 @@
               .subscribe();
         }
         let remoteRefreshBusy=false;
-        async function refreshRemote() { if(syncRunning || remoteRefreshBusy) return; remoteRefreshBusy=true; try { await loadFromSupabase(); renderAllApp(); } catch(e) { console.error('Realtime refresh:',e); } finally { remoteRefreshBusy=false; } }
+        async function refreshRemote() { if(syncRunning || remoteRefreshBusy || draggingSlot) return; remoteRefreshBusy=true; try { await loadFromSupabase(); renderAllApp(); } catch(e) { console.error('Realtime refresh:',e); } finally { remoteRefreshBusy=false; } }
 
         async function syncDatabase() {
             if (currentRole !== 'admin' || applyingRemote) return;
@@ -905,8 +1102,8 @@
                 const operations=[['players',playerRows,'id'],['weapons',weaponRows,'id'],['synergies',synergyRows,'id'],['matches',matchRows,'id'],['match_contributions',contributionRows,'id']];
                 for (const [table,rows,key] of operations) { if(rows.length){const {error}=await supabaseClient.from(table).upsert(rows,{onConflict:key});if(error)throw error;} }
                 if(linkRows.length){const {error}=await supabaseClient.from('synergy_players').insert(linkRows);if(error)throw error;}
-                const {error:lineErr}=await supabaseClient.from('lineups').upsert({id:'current-lineup',team_id:TEAM_ID,name:'Alineación actual',player_ids:['slot0','slot1','slot2','slot3','slot4'].map(k=>pitchLineup[k]).filter(Boolean),extra_data:{pitchLineup}},{onConflict:'id'});if(lineErr)throw lineErr;
-                for(const [key,value] of [['generation',generation],['pitchLineup',pitchLineup]]){const {error}=await supabaseClient.from('app_settings').upsert({team_id:TEAM_ID,setting_key:key,setting_value:value},{onConflict:'team_id,setting_key'});if(error)throw error;}
+                const {error:lineErr}=await supabaseClient.from('lineups').upsert({id:'current-lineup',team_id:TEAM_ID,name:'Alineación actual',player_ids:['slot0','slot1','slot2','slot3','slot4'].map(k=>pitchLineup[k]).filter(Boolean),extra_data:{pitchLineup,pitchPositions}},{onConflict:'id'});if(lineErr)throw lineErr;
+                for(const [key,value] of [['generation',generation],['pitchLineup',pitchLineup],['pitchPositions',pitchPositions]]){const {error}=await supabaseClient.from('app_settings').upsert({team_id:TEAM_ID,setting_key:key,setting_value:value},{onConflict:'team_id,setting_key'});if(error)throw error;}
                 const rebirthRows=rebirthHistory.map((r,i)=>({id:r.id||`rebirth-${i+1}`,team_id:TEAM_ID,generation:r.generation,snapshot:{players:r.players,elite:r.elite||[],snapshot:r.snapshot||[]},performed_by:currentUser.id}));
                 if(rebirthRows.length){const {error}=await supabaseClient.from('rebirth_history').upsert(rebirthRows,{onConflict:'id'});if(error)throw error;}
                 showToast('Sincronizado con Supabase', 'success');
@@ -937,6 +1134,7 @@
             const navBtn = document.getElementById('nav-' + tabId);
             if (navBtn) { navBtn.classList.remove('border-transparent', 'text-neutral-400'); if (tabId === 'tab-weaknesses') navBtn.classList.add('border-rose-400', 'text-rose-400'); else navBtn.classList.add('border-yellow-400', 'text-yellow-400'); }
             if(tabId === 'tab-radar') setTimeout(() => drawRadar(), 50);
+            if(tabId === 'tab-market') { renderMarketTab(); setTimeout(() => drawMarketChart(), 50); }
             if(tabId === 'tab-dashboard') renderDashboard();
             if(tabId === 'tab-training') renderTrainingTab();
             if(tabId === 'tab-legacy') renderLegacyTab();
@@ -948,7 +1146,7 @@
                 return;
             }
             try {
-                const snapshot={roster,synergies,matches,pitchLineup,generation,rebirthHistory};
+                const snapshot={roster,synergies,matches,pitchLineup,pitchPositions,generation,rebirthHistory};
                 localStorage.setItem(currentUser ? REMOTE_CACHE_KEY : STORAGE_KEY, JSON.stringify(snapshot));
                 if (currentUser && currentRole === 'admin') { clearTimeout(syncTimer); syncTimer=setTimeout(syncDatabase,650); } else if (currentUser && currentRole === 'player' && currentPlayerId) { clearTimeout(syncTimer); syncTimer=setTimeout(syncOwnWeapons,500); }
                 if(showFeedback) showToast(currentUser ? (currentRole==='admin'?'GUARDADO · SINCRONIZANDO':'COPIA LOCAL GUARDADA') : "COPIA LOCAL GUARDADA", "success");
@@ -979,18 +1177,21 @@
                     synergies = p.synergies || JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
                     matches = p.matches || [];
                     pitchLineup = p.pitchLineup || pitchLineup;
+                    pitchPositions = normalizePitchPositions(p.pitchPositions);
                     generation = Number(p.generation) || 1;
                     rebirthHistory = Array.isArray(p.rebirthHistory) ? p.rebirthHistory : [];
                     roster.forEach(player => { player.appearances = player.appearances || player.starts || 0; player.mvpCount = player.mvpCount || 0; player.peakOvr = Math.max(player.peakOvr || 0, player.ovr || 0); player.ratingHistory = Array.isArray(player.ratingHistory) ? player.ratingHistory : []; });
                 } else {
                     roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
                     synergies = JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
+                    pitchPositions = JSON.parse(JSON.stringify(DEFAULT_PITCH_POSITIONS));
                     generation = 1; rebirthHistory = [];
                 }
                 roster.forEach(player => { player.appearances = player.appearances || player.starts || 0; player.mvpCount = player.mvpCount || 0; player.peakOvr = Math.max(player.peakOvr || 0, player.ovr || 0); player.ratingHistory = Array.isArray(player.ratingHistory) ? player.ratingHistory : []; });
             } catch (e) {
                 roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
                 synergies = JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
+                pitchPositions = JSON.parse(JSON.stringify(DEFAULT_PITCH_POSITIONS));
             }
         }
 
@@ -1031,7 +1232,9 @@
 
         function calculateOVR(stats, pos) { return _calcOvr(stats, pos); }
 
-        // --- DASHBOARD --- //
+        // --- DASHBOARD & PIZARRA TÁCTICA 2D --- //
+        let draggingSlot = null;
+
         function renderDashboard() {
             document.getElementById('dash-total-players').innerText = roster.length;
             const avgOvr = roster.length ? (roster.reduce((s, p) => s + p.ovr, 0) / roster.length).toFixed(1) : 0;
@@ -1045,13 +1248,14 @@
             document.getElementById('dash-club-value').innerText = formatMoney(totalClubValue);
 
             const selectorContainer = document.getElementById('dash-starting-selectors');
+            const zoneLabels = ['POR', 'CIE', 'ALA I', 'ALA D', 'PIV'];
             if (isFan()) {
                 selectorContainer.innerHTML = '';
             } else {
                 selectorContainer.innerHTML = [0,1,2,3,4].map(i => {
                     const slotKey = `slot${i}`;
                     const options = roster.map(r => `<option value="${r.id}" ${r.id === pitchLineup[slotKey] ? 'selected' : ''}>${r.name}</option>`).join('');
-                    return `<select onchange="updateLineupSlot('${slotKey}', this.value)" class="w-full bg-black border border-neutral-700 rounded p-2 text-[10px] font-orbitron text-yellow-300 focus:border-yellow-400 focus:outline-none"><option value="">-- SELECCIONAR --</option>${options}</select>`;
+                    return `<div><span class="block text-[9px] font-orbitron text-yellow-400/80 mb-0.5">${zoneLabels[i]}</span><select onchange="updateLineupSlot('${slotKey}', this.value)" class="w-full bg-black border border-neutral-700 rounded p-1.5 text-[10px] font-orbitron text-yellow-300 focus:border-yellow-400 focus:outline-none"><option value="">-- VACÍO --</option>${options}</select></div>`;
                 }).join('');
             }
 
@@ -1064,10 +1268,14 @@
                 </div>
             `).join('');
 
+            if (sortedBySalary[0]) {
+                document.getElementById('dash-market-highlight').innerHTML = `Líder de cotización: <strong class="text-yellow-300">${sortedBySalary[0].name}</strong> (${formatMoney(calculatePlayerValue(sortedBySalary[0]))}). Abre <strong class="text-white">COTIZACIÓN NEL</strong> para ver las gráficas.`;
+            }
+
             document.getElementById('dash-team-summary').innerHTML = `
                 <p>Plantilla con una media global excelente de <strong class="text-yellow-400">${avgOvr}</strong>.</p>
                 <p>El valor total del club asciende a <strong class="text-yellow-400">${formatMoney(totalClubValue)}</strong> en la NEL.</p>
-                <p>${isFan() ? 'Consulta la plantilla, estadísticas, sinergias, alineaciones e historial de partidos del equipo.' : 'Guarda partidos para auto-actualizar titularidades y salarios según el rendimiento en pista.'}</p>
+                <p>${isFan() ? 'Consulta la pizarra táctica, cotizaciones, estadísticas, sinergias e historial de partidos del equipo.' : 'Coloca tu quinteto en la pizarra 2D y guarda partidos para actualizar titularidades y cotización NEL.'}</p>
             `;
 
             const recent = [...matches].reverse().slice(0, 5);
@@ -1090,16 +1298,500 @@
             updateDashboardLineupVisuals();
         }
 
+        function resetPitchPositions() {
+            if (!isAdmin()) return showToast('Solo el administrador puede modificar la pizarra.', 'error');
+            pitchPositions = JSON.parse(JSON.stringify(DEFAULT_PITCH_POSITIONS));
+            saveToLocalStorage(false);
+            updateDashboardLineupVisuals();
+            showToast('Formación 1-2-1 restablecida', 'success');
+        }
+
         function updateDashboardLineupVisuals() {
-            const activeP = [pitchLineup.slot0, pitchLineup.slot1, pitchLineup.slot2, pitchLineup.slot3, pitchLineup.slot4].map(id => roster.find(r => r.id === id)).filter(Boolean);
-            const startingOvr = activeP.length ? Math.round(activeP.reduce((s, p) => s + p.ovr, 0) / activeP.length) : 0;
+            const slots = ['slot0', 'slot1', 'slot2', 'slot3', 'slot4'];
+            const slottedPlayers = slots.map(slot => {
+                const pid = pitchLineup[slot];
+                const player = roster.find(r => r.id === pid);
+                const pos = pitchPositions[slot] || DEFAULT_PITCH_POSITIONS[slot];
+                return player ? { slot, player, pos } : null;
+            }).filter(Boolean);
+
+            const startingOvr = slottedPlayers.length ? Math.round(slottedPlayers.reduce((s, item) => s + item.player.ovr, 0) / slottedPlayers.length) : 0;
             document.getElementById('dash-starting-ovr').innerText = `OVR ${startingOvr}`;
-            document.getElementById('dash-starting-visual').innerHTML = activeP.length ? activeP.map(p => `
-                <div class="flex flex-col items-center text-center gap-1">
-                    <div class="w-10 h-10 rounded-full bg-yellow-400/15 border border-yellow-400/50 flex items-center justify-center font-orbitron font-bold text-yellow-300 text-sm">${p.ovr}</div>
-                    <span class="font-orbitron font-bold text-[10px] text-white truncate w-full">${p.name}</span>
-                </div>
-            `).join('') : '<p class="text-xs text-neutral-500 col-span-5 text-center">Quinteto vacío.</p>';
+
+            // Detectar reacciones químicas activas entre los titulares en pista
+            const activePlayerIds = new Set(slottedPlayers.map(item => item.player.id));
+            const activeSynergies = synergies.filter(syn =>
+                Array.isArray(syn.playerIds) &&
+                syn.playerIds.length >= 2 &&
+                syn.playerIds.every(id => activePlayerIds.has(id))
+            );
+
+            // Dibujar líneas brillantes en SVG
+            const svgEl = document.getElementById('futsal-synergy-svg');
+            if (svgEl) {
+                let linesMarkup = '';
+                activeSynergies.forEach((syn, idx) => {
+                    const participants = slottedPlayers.filter(item => syn.playerIds.includes(item.player.id));
+                    const strokeColor = idx % 2 === 0 ? '#facc15' : '#00ff66';
+                    for (let i = 0; i < participants.length; i++) {
+                        for (let j = i + 1; j < participants.length; j++) {
+                            const a = participants[i].pos;
+                            const b = participants[j].pos;
+                            linesMarkup += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${strokeColor}" stroke-width="0.9" stroke-dasharray="2.2,1.2" class="synergy-line-glow" />`;
+                        }
+                    }
+                });
+                svgEl.innerHTML = linesMarkup;
+            }
+
+            // Renderizar fichas en la pista 2D
+            const nodesContainer = document.getElementById('futsal-pitch-nodes');
+            if (nodesContainer) {
+                const linkedIds = new Set(activeSynergies.flatMap(s => s.playerIds));
+                nodesContainer.innerHTML = slottedPlayers.map(({ slot, player, pos }) => {
+                    const hasSyn = linkedIds.has(player.id);
+                    const ringClass = hasSyn
+                        ? 'border-yellow-300 ring-2 ring-yellow-400/50 shadow-[0_0_16px_rgba(250,204,21,0.65)]'
+                        : 'border-yellow-400/70 shadow-lg';
+                    const avatarInner = player.img
+                        ? `<img src="${player.img}" alt="${player.name}" class="w-full h-full object-cover pointer-events-none">`
+                        : `<span class="font-orbitron font-black text-xs sm:text-sm text-yellow-300 pointer-events-none">${player.ovr}</span>`;
+                    const cursorClass = isAdmin() ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default';
+
+                    return `
+                        <div data-slot="${slot}"
+                             style="left: ${pos.x}%; top: ${pos.y}%; transform: translate(-50%, -50%);"
+                             class="pitch-token absolute flex flex-col items-center gap-0.5 select-none ${cursorClass} group">
+                            <div class="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-neutral-950 border-2 ${ringClass} overflow-hidden flex items-center justify-center transition-transform group-hover:scale-105">
+                                ${avatarInner}
+                            </div>
+                            <span class="px-1.5 py-0.2 rounded bg-black/90 border border-yellow-400/40 font-orbitron font-bold text-[9px] sm:text-[10px] text-white whitespace-nowrap shadow">
+                                ${player.name} <span class="text-yellow-400">${player.ovr}</span>
+                            </span>
+                            <span class="text-[8px] font-orbitron text-neutral-400 bg-black/80 px-1 rounded">${pos.label || ''}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                if (isAdmin()) {
+                    nodesContainer.querySelectorAll('.pitch-token').forEach(el => {
+                        el.addEventListener('pointerdown', startPitchTokenDrag);
+                    });
+                }
+            }
+
+            // Panel inferior de reacciones activas
+            const synBox = document.getElementById('dash-active-synergies');
+            if (synBox) {
+                if (activeSynergies.length === 0) {
+                    synBox.innerHTML = `<div class="flex items-center justify-between text-[11px] text-neutral-500 font-orbitron"><span>REACCIONES QUÍMICAS EN PISTA: 0</span><span class="font-rajdhani text-neutral-400">Combina socios compatibles para activar enlaces</span></div>`;
+                } else {
+                    synBox.innerHTML = `
+                        <div class="text-[10px] font-orbitron font-bold text-yellow-400 flex items-center justify-between">
+                            <span>⚡ REACCIONES QUÍMICAS ACTIVAS (${activeSynergies.length})</span>
+                            <span class="text-emerald-400">ENLACE TÁCTICO ACTIVO</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${activeSynergies.map(syn => {
+                                const names = syn.playerIds.map(id => roster.find(r => r.id === id)?.name || id).join(' + ');
+                                return `<span title="${syn.description}" class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 text-[10px] font-orbitron font-bold">${syn.name} <span class="text-neutral-300 font-rajdhani font-normal">(${names})</span></span>`;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function startPitchTokenDrag(e) {
+            if (!isAdmin()) return;
+            e.preventDefault();
+            const token = e.currentTarget;
+            const slot = token.dataset.slot;
+            const board = document.getElementById('futsal-tactical-board');
+            if (!slot || !board) return;
+
+            draggingSlot = slot;
+            token.setPointerCapture(e.pointerId);
+
+            const onMove = (ev) => {
+                if (!draggingSlot) return;
+                const rect = board.getBoundingClientRect();
+                const pctX = ((ev.clientX - rect.left) / rect.width) * 100;
+                const pctY = ((ev.clientY - rect.top) / rect.height) * 100;
+                pitchPositions[draggingSlot].x = Math.round(Math.min(93, Math.max(7, pctX)) * 10) / 10;
+                pitchPositions[draggingSlot].y = Math.round(Math.min(90, Math.max(10, pctY)) * 10) / 10;
+                updateDashboardLineupVisuals();
+            };
+
+            const onUp = () => {
+                if (!draggingSlot) return;
+                draggingSlot = null;
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                saveToLocalStorage(false);
+            };
+
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+        }
+
+        // --- COTIZACIÓN NEL (MERCADO DE VALORES) --- //
+        let marketMode = 'single';
+        let marketRenderedPoints = [];
+
+        function setMarketMode(mode) {
+            marketMode = mode;
+            const btnSingle = document.getElementById('market-mode-single');
+            const btnCompare = document.getElementById('market-mode-compare');
+            const selectorBox = document.getElementById('market-selector-box');
+            const kpisBox = document.getElementById('market-kpis-box');
+            const legend = document.getElementById('market-compare-legend');
+
+            if (mode === 'single') {
+                btnSingle.className = 'px-3 py-1.5 rounded-lg bg-yellow-400 text-black font-orbitron font-bold text-xs transition';
+                btnCompare.className = 'px-3 py-1.5 rounded-lg bg-black border border-neutral-700 text-neutral-300 hover:border-yellow-400/50 font-orbitron font-bold text-xs transition';
+                selectorBox.classList.remove('hidden');
+                kpisBox.classList.remove('lg:col-span-12');
+                kpisBox.classList.add('lg:col-span-8');
+                legend.classList.add('hidden');
+            } else {
+                btnCompare.className = 'px-3 py-1.5 rounded-lg bg-yellow-400 text-black font-orbitron font-bold text-xs transition';
+                btnSingle.className = 'px-3 py-1.5 rounded-lg bg-black border border-neutral-700 text-neutral-300 hover:border-yellow-400/50 font-orbitron font-bold text-xs transition';
+                selectorBox.classList.add('hidden');
+                kpisBox.classList.remove('lg:col-span-8');
+                kpisBox.classList.add('lg:col-span-12');
+                legend.classList.remove('hidden');
+            }
+            renderMarketDetail();
+        }
+
+        function getPlayerValuationSeries(p) {
+            const liveVal = calculatePlayerValue(p);
+            const rawHistory = Array.isArray(p.ratingHistory) ? p.ratingHistory.filter(item => item && Number.isFinite(Number(item.value))) : [];
+
+            if (rawHistory.length >= 2) {
+                const pts = rawHistory.map(item => ({
+                    date: item.date || 'Hist.',
+                    reason: item.reason || 'Registro',
+                    value: Number(item.value),
+                    ovr: item.ovr || p.ovr
+                }));
+                if (pts[pts.length - 1].value !== liveVal) {
+                    pts.push({ date: 'Actual', reason: 'Cotización actual', value: liveVal, ovr: p.ovr });
+                }
+                return pts;
+            }
+
+            if (rawHistory.length === 1) {
+                const first = rawHistory[0];
+                return [
+                    { date: first.date || 'Inicio', reason: first.reason || 'Registro inicial', value: Number(first.value), ovr: first.ovr || p.ovr },
+                    { date: 'Actual', reason: 'Cotización actual', value: liveVal, ovr: p.ovr }
+                ];
+            }
+
+            // Si aún no hay historial guardado en career_stats.ratingHistory, reconstruimos el punto base vs actual
+            const perfBonus = ((p.goals || 0) * 150000) + ((p.assists || 0) * 100000) + ((p.starts || 0) * 50000);
+            const baseVal = Math.max(4000000, liveVal - perfBonus);
+            return [
+                { date: 'Inicio', reason: 'Valor base inicial', value: baseVal, ovr: p.ovr },
+                { date: 'Actual', reason: 'Cotización actual', value: liveVal, ovr: p.ovr }
+            ];
+        }
+
+        function renderMarketTab() {
+            const sel = document.getElementById('market-player-select');
+            if (!sel) return;
+            const prev = sel.value;
+            const sorted = [...roster].sort((a, b) => calculatePlayerValue(b) - calculatePlayerValue(a));
+            sel.innerHTML = sorted.map(p => `<option value="${p.id}">${p.name} — ${formatMoney(calculatePlayerValue(p))}</option>`).join('');
+            if (prev && sorted.find(p => p.id === prev)) sel.value = prev;
+
+            renderMarketDetail();
+            renderMarketTickerTable(sorted);
+        }
+
+        function selectMarketPlayer(pid) {
+            const sel = document.getElementById('market-player-select');
+            if (sel) sel.value = pid;
+            setMarketMode('single');
+        }
+
+        function renderMarketDetail() {
+            if (!roster.length) return;
+            if (marketMode === 'single') {
+                const pid = document.getElementById('market-player-select').value || roster[0].id;
+                const p = roster.find(r => r.id === pid) || roster[0];
+                const series = getPlayerValuationSeries(p);
+                const firstVal = series[0].value;
+                const currentVal = series[series.length - 1].value;
+                const peakVal = Math.max(...series.map(s => s.value));
+                const diff = currentVal - firstVal;
+                const pct = firstVal > 0 ? ((diff / firstVal) * 100).toFixed(1) : '0.0';
+
+                document.getElementById('market-chart-title').innerText = `COTIZACIÓN NEL · ${p.name.toUpperCase()} (${p.pos})`;
+                document.getElementById('market-kpi-current').innerText = formatMoney(currentVal);
+                const diffEl = document.getElementById('market-kpi-diff');
+                const sign = diff >= 0 ? '+' : '';
+                diffEl.innerText = `${sign}${formatCompactMoney(diff)} (${sign}${pct}%)`;
+                diffEl.className = `text-sm sm:text-base font-orbitron font-black ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+                document.getElementById('market-kpi-peak').innerText = formatMoney(peakVal);
+                document.getElementById('market-kpi-ovr').innerText = `OVR ${p.ovr} · ${p.goals || 0}G ${p.assists || 0}A`;
+            } else {
+                const top5 = [...roster].sort((a, b) => calculatePlayerValue(b) - calculatePlayerValue(a)).slice(0, 5);
+                const totalTop5 = top5.reduce((s, p) => s + calculatePlayerValue(p), 0);
+                const clubTotal = roster.reduce((s, p) => s + calculatePlayerValue(p), 0);
+                document.getElementById('market-chart-title').innerText = 'COMPARATIVA DE COTIZACIÓN · TOP 5 NEL';
+                document.getElementById('market-kpi-current').innerText = formatMoney(clubTotal);
+                const diffEl = document.getElementById('market-kpi-diff');
+                diffEl.innerText = `${formatMoney(totalTop5)} (Top 5)`;
+                diffEl.className = 'text-sm sm:text-base font-orbitron font-black text-yellow-300';
+                document.getElementById('market-kpi-peak').innerText = top5[0] ? `${top5[0].name}` : '--';
+                document.getElementById('market-kpi-ovr').innerText = top5[0] ? formatMoney(calculatePlayerValue(top5[0])) : '--';
+            }
+            drawMarketChart();
+        }
+
+        function renderMarketTickerTable(sortedList) {
+            const tbody = document.getElementById('market-ticker-body');
+            if (!tbody) return;
+            tbody.innerHTML = sortedList.map((p, idx) => {
+                const series = getPlayerValuationSeries(p);
+                const startVal = series[0].value;
+                const currVal = series[series.length - 1].value;
+                const diff = currVal - startVal;
+                const pct = startVal > 0 ? ((diff / startVal) * 100).toFixed(1) : '0.0';
+                const badgeClass = diff > 0
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40'
+                    : diff < 0
+                        ? 'bg-rose-500/15 text-rose-400 border-rose-500/40'
+                        : 'bg-neutral-800 text-neutral-300 border-neutral-700';
+                const arrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '■';
+
+                return `
+                    <tr onclick="selectMarketPlayer('${p.id}')" class="hover:bg-yellow-400/5 cursor-pointer transition">
+                        <td class="py-2.5 px-3 font-orbitron font-bold text-yellow-400">#${idx + 1}</td>
+                        <td class="py-2.5 px-3 font-bold text-white">${p.name} <span class="text-[10px] font-orbitron text-neutral-400 ml-1">${p.pos}</span></td>
+                        <td class="py-2.5 px-3 text-center font-orbitron font-bold text-yellow-300">${p.ovr}</td>
+                        <td class="py-2.5 px-3 text-center text-neutral-300">${p.goals || 0} / ${p.assists || 0} / ${p.starts || 0}</td>
+                        <td class="py-2.5 px-3 text-right font-orbitron font-bold text-white">${formatMoney(currVal)}</td>
+                        <td class="py-2.5 px-3 text-right">
+                            <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-orbitron font-bold ${badgeClass}">
+                                ${arrow} ${diff >= 0 ? '+' : ''}${pct}%
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function drawMarketChart() {
+            const canvas = document.getElementById('nel-market-chart');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const width = Math.max(300, Math.floor(rect.width - 16));
+            const height = Math.max(240, Math.floor(rect.height - 16));
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, width, height);
+            marketRenderedPoints = [];
+
+            const padLeft = 74, padRight = 24, padTop = 24, padBottom = 38;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+
+            if (marketMode === 'single') {
+                const pid = document.getElementById('market-player-select').value || roster[0]?.id;
+                const p = roster.find(r => r.id === pid) || roster[0];
+                if (!p) return;
+                const series = getPlayerValuationSeries(p);
+                const values = series.map(s => s.value);
+                let minV = Math.min(...values);
+                let maxV = Math.max(...values);
+                if (minV === maxV) { minV = Math.max(0, minV - 500000); maxV = maxV + 500000; }
+                const margin = (maxV - minV) * 0.15;
+                minV = Math.max(0, minV - margin);
+                maxV = maxV + margin;
+
+                // Cuadrícula horizontal y eje Y
+                ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+                ctx.lineWidth = 1;
+                ctx.font = '600 10px Orbitron';
+                ctx.fillStyle = '#a3a3a3';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+
+                for (let i = 0; i <= 4; i++) {
+                    const ratio = i / 4;
+                    const y = padTop + plotH - ratio * plotH;
+                    const val = minV + ratio * (maxV - minV);
+                    ctx.beginPath();
+                    ctx.moveTo(padLeft, y);
+                    ctx.lineTo(padLeft + plotW, y);
+                    ctx.stroke();
+                    ctx.fillText(formatCompactMoney(val), padLeft - 8, y);
+                }
+
+                const isUp = series[series.length - 1].value >= series[0].value;
+                const strokeColor = isUp ? '#facc15' : '#ff0055';
+                const fillTop = isUp ? 'rgba(250, 204, 21, 0.28)' : 'rgba(255, 0, 85, 0.25)';
+
+                const coords = series.map((pt, i) => {
+                    const x = series.length === 1 ? padLeft + plotW / 2 : padLeft + (i / (series.length - 1)) * plotW;
+                    const y = padTop + plotH - ((pt.value - minV) / (maxV - minV)) * plotH;
+                    return { x, y, ...pt, playerName: p.name };
+                });
+
+                // Área degradada bajo la curva
+                const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+                grad.addColorStop(0, fillTop);
+                grad.addColorStop(1, 'rgba(5, 5, 5, 0)');
+                ctx.beginPath();
+                coords.forEach((c, i) => { if (i === 0) ctx.moveTo(c.x, c.y); else ctx.lineTo(c.x, c.y); });
+                ctx.lineTo(coords[coords.length - 1].x, padTop + plotH);
+                ctx.lineTo(coords[0].x, padTop + plotH);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Línea principal
+                ctx.beginPath();
+                coords.forEach((c, i) => { if (i === 0) ctx.moveTo(c.x, c.y); else ctx.lineTo(c.x, c.y); });
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Nodos y etiquetas eje X
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                const stepLabel = Math.max(1, Math.ceil(coords.length / 7));
+                coords.forEach((c, i) => {
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#050505';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = strokeColor;
+                    ctx.stroke();
+
+                    if (i % stepLabel === 0 || i === coords.length - 1) {
+                        ctx.fillStyle = '#737373';
+                        ctx.font = '600 9px Orbitron';
+                        ctx.fillText(c.date, c.x, padTop + plotH + 10);
+                    }
+                    marketRenderedPoints.push(c);
+                });
+            } else {
+                // Comparativa Top 5
+                const top5 = [...roster].sort((a, b) => calculatePlayerValue(b) - calculatePlayerValue(a)).slice(0, 5);
+                const palette = ['#facc15', '#00ff66', '#38bdf8', '#f472b6', '#fb923c'];
+                const legendEl = document.getElementById('market-compare-legend');
+                if (legendEl) {
+                    legendEl.innerHTML = top5.map((p, i) => `<span class="flex items-center gap-1.5 text-neutral-200"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${palette[i]}"></span>${p.name}</span>`).join('');
+                }
+
+                const allSeries = top5.map(p => ({ player: p, series: getPlayerValuationSeries(p) }));
+                const allValues = allSeries.flatMap(s => s.series.map(pt => pt.value));
+                let minV = Math.min(...allValues);
+                let maxV = Math.max(...allValues);
+                if (minV === maxV) { minV = Math.max(0, minV - 500000); maxV = maxV + 500000; }
+                const margin = (maxV - minV) * 0.12;
+                minV = Math.max(0, minV - margin);
+                maxV = maxV + margin;
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+                ctx.lineWidth = 1;
+                ctx.font = '600 10px Orbitron';
+                ctx.fillStyle = '#a3a3a3';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+
+                for (let i = 0; i <= 4; i++) {
+                    const ratio = i / 4;
+                    const y = padTop + plotH - ratio * plotH;
+                    const val = minV + ratio * (maxV - minV);
+                    ctx.beginPath();
+                    ctx.moveTo(padLeft, y);
+                    ctx.lineTo(padLeft + plotW, y);
+                    ctx.stroke();
+                    ctx.fillText(formatCompactMoney(val), padLeft - 8, y);
+                }
+
+                allSeries.forEach(({ player, series }, idx) => {
+                    const color = palette[idx % palette.length];
+                    const coords = series.map((pt, i) => {
+                        const x = series.length === 1 ? padLeft + plotW / 2 : padLeft + (i / (series.length - 1)) * plotW;
+                        const y = padTop + plotH - ((pt.value - minV) / (maxV - minV)) * plotH;
+                        return { x, y, ...pt, playerName: player.name };
+                    });
+                    ctx.beginPath();
+                    coords.forEach((c, i) => { if (i === 0) ctx.moveTo(c.x, c.y); else ctx.lineTo(c.x, c.y); });
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+
+                    coords.forEach(c => {
+                        ctx.beginPath();
+                        ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2);
+                        ctx.fillStyle = color;
+                        ctx.fill();
+                        marketRenderedPoints.push(c);
+                    });
+                });
+            }
+        }
+
+        // Tooltip interactivo sobre el canvas de cotización
+        (function setupMarketTooltip() {
+            document.addEventListener('DOMContentLoaded', () => {
+                const canvas = document.getElementById('nel-market-chart');
+                const tooltip = document.getElementById('market-chart-tooltip');
+                if (!canvas || !tooltip) return;
+
+                const handleInspect = (clientX, clientY) => {
+                    if (!marketRenderedPoints.length) return;
+                    const rect = canvas.getBoundingClientRect();
+                    const mx = clientX - rect.left;
+                    const my = clientY - rect.top;
+
+                    let nearest = null;
+                    let bestDist = 28;
+                    marketRenderedPoints.forEach(pt => {
+                        const d = Math.hypot(pt.x - mx, pt.y - my);
+                        if (d < bestDist) { bestDist = d; nearest = pt; }
+                    });
+
+                    if (!nearest) {
+                        tooltip.classList.add('hidden');
+                        return;
+                    }
+
+                    tooltip.innerHTML = `
+                        <div class="font-orbitron font-bold text-yellow-400 text-[11px]">${nearest.playerName} · ${nearest.date}</div>
+                        <div class="font-orbitron font-black text-white text-xs mt-0.5">${formatMoney(nearest.value)}</div>
+                        <div class="text-[10px] text-neutral-400 font-rajdhani">${nearest.reason} (OVR ${nearest.ovr})</div>
+                    `;
+                    tooltip.classList.remove('hidden');
+                    const leftPos = Math.min(rect.width - 185, Math.max(8, nearest.x + 10));
+                    const topPos = Math.max(8, nearest.y - 54);
+                    tooltip.style.left = `${leftPos}px`;
+                    tooltip.style.top = `${topPos}px`;
+                };
+
+                canvas.addEventListener('pointermove', (e) => handleInspect(e.clientX, e.clientY));
+                canvas.addEventListener('pointerdown', (e) => handleInspect(e.clientX, e.clientY));
+                canvas.addEventListener('pointerleave', () => tooltip.classList.add('hidden'));
+            });
+        })();
+
+        function takeManualMarketSnapshot() {
+            if (!isAdmin()) return showToast('Solo el administrador puede registrar cortes de mercado.', 'error');
+            roster.forEach(p => recordValuationSnapshot(p, 'Corte de mercado'));
+            saveToLocalStorage(false);
+            renderMarketTab();
+            showToast('Corte de mercado registrado para toda la plantilla', 'success');
         }
 
         // --- ENTRENAMIENTO --- //
@@ -1154,7 +1846,8 @@
             p.stats[statKey] += 1;
             p.ovr = calculateOVR(p.stats, p.pos);
             p.peakOvr = Math.max(p.peakOvr || 0, p.ovr);
-            saveToLocalStorage(false); analyzePlayerForTraining(); renderDashboard(); renderRosterCards();
+            recordValuationSnapshot(p, `Entreno +1 ${statKey.toUpperCase()}`);
+            saveToLocalStorage(false); analyzePlayerForTraining(); renderDashboard(); renderRosterCards(); renderMarketTab();
             showToast(`¡Entrenamiento completado! ${statKey.toUpperCase()} +1`, "success");
         }
 
@@ -1249,6 +1942,7 @@
                 };
                 p.ovr = calculateOVR(p.stats, p.pos);
                 p.peakOvr = p.ovr;
+                recordValuationSnapshot(p, 'Inscripción inicial');
                 roster.push(p);
                 saveToLocalStorage(false);
                 closeAddPlayerModal();
@@ -1260,7 +1954,7 @@
                 document.getElementById('add-weight').value = '70';
 
                 const refreshers = [
-                    renderRosterCards, renderDashboard, renderSynergiesTab,
+                    renderRosterCards, renderDashboard, renderMarketTab, renderSynergiesTab,
                     renderRolesManager, renderMatchesTab, renderWeaponsTab,
                     renderWeaknessesTab, renderRadarTab, renderSimulatorTab,
                     renderTrainingTab, renderLegacyTab
@@ -1329,10 +2023,13 @@
             p.assists = parseInt(document.getElementById('edit-assists').value) || 0;
             ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => p.stats[s] = parseInt(document.getElementById(`slider-${s}`).value));
             p.ovr = calculateOVR(p.stats, p.pos);
+            p.peakOvr = Math.max(p.peakOvr || 0, p.ovr);
+            recordValuationSnapshot(p, 'Edición de ficha');
             saveToLocalStorage(false);
             closePlayerModal();
             renderRosterCards();
             renderDashboard();
+            renderMarketTab();
             showToast("Cambios guardados correctamente", "success");
         }
 
@@ -1344,6 +2041,7 @@
                 closePlayerModal();
                 renderRosterCards();
                 renderDashboard();
+                renderMarketTab();
                 showToast("Jugador eliminado", "success");
             }
         }
@@ -1490,6 +2188,7 @@
             synergies.push({ id: 'syn-' + Date.now(), name: document.getElementById('syn-name-input').value, playerIds: sIds, description: document.getElementById('syn-desc-input').value });
             saveToLocalStorage(false);
             renderSynergiesTab();
+            renderDashboard();
             showToast("Reacción química registrada", "success");
             document.getElementById('syn-name-input').value = '';
             document.getElementById('syn-desc-input').value = '';
@@ -1500,6 +2199,7 @@
             synergies = synergies.filter(s => s.id !== id);
             saveToLocalStorage(false);
             renderSynergiesTab();
+            renderDashboard();
             showToast("Reacción eliminada", "success");
         }
 
@@ -1564,6 +2264,7 @@
                 player.goals = (player.goals || 0) + stats.goals;
                 player.assists = (player.assists || 0) + stats.assists;
                 player.mvpCount = (player.mvpCount || 0) + stats.mvp;
+                recordValuationSnapshot(player, `Partido vs ${rival}`);
             });
 
             matches.push({ id:'m-'+Date.now(), date:new Date().toLocaleDateString(), rival, gf, ga, scorers:scorersInput, assists:assistsInput, mvp:mvpInput, contribution });
@@ -1571,8 +2272,9 @@
             renderMatchesTab();
             renderDashboard();
             renderRosterCards();
+            renderMarketTab();
             renderLegacyTab();
-            showToast('Partido registrado. Estadísticas individuales actualizadas.', 'success');
+            showToast('Partido registrado. Estadísticas y cotizaciones actualizadas.', 'success');
             ['match-rival','match-scorers','match-assists','match-mvp'].forEach(id=>document.getElementById(id).value='');
             document.getElementById('match-gf').value='0';
             document.getElementById('match-ga').value='0';
@@ -1606,12 +2308,14 @@
                 p.goals=Math.max(0,(p.goals||0)-(stats.goals||0));
                 p.assists=Math.max(0,(p.assists||0)-(stats.assists||0));
                 p.mvpCount=Math.max(0,(p.mvpCount||0)-(stats.mvp||0));
+                recordValuationSnapshot(p, 'Corrección de partido');
             });
             matches = matches.filter(m => m.id !== id);
             saveToLocalStorage(false);
             renderMatchesTab();
             renderDashboard();
             renderRosterCards();
+            renderMarketTab();
             renderLegacyTab();
             showToast('Partido eliminado y estadísticas revertidas cuando había registro asociado.', 'success');
         }
@@ -1643,12 +2347,14 @@
 
             if(p && title) {
                 p.weapons.push({ name: title, stat: stat, amount: amount });
+                recordValuationSnapshot(p, `Arma: ${title}`);
                 saveToLocalStorage(false);
                 document.getElementById('new-weapon-title').value='';
                 renderRosterCards();
                 renderWeaponsTab(true);
                 renderWeaknessesTab();
                 renderDashboard();
+                renderMarketTab();
                 showToast("Arma añadida y salario re-calculado", "success");
             }
         }
@@ -1657,12 +2363,15 @@
             if(!canEditWeaponFor(pid)) return showToast(isFan() ? 'Modo solo lectura: los fans no pueden eliminar armas.' : 'Solo puedes editar tus propias armas.', 'error');
             const p = roster.find(r => r.id === pid);
             if(p) {
+                const removedName = p.weapons[idx]?.name || 'Arma';
                 p.weapons.splice(idx, 1);
+                recordValuationSnapshot(p, `Arma retirada: ${removedName}`);
                 saveToLocalStorage(false);
                 renderRosterCards();
                 renderWeaponsTab(true);
                 renderWeaknessesTab();
                 renderDashboard();
+                renderMarketTab();
                 showToast("Arma eliminada", "success");
             }
         }
@@ -1732,12 +2441,14 @@
                 p.peakOvr = Math.max(p.peakOvr||0, p.ovr||calculateOVR(p.stats,p.pos));
                 Object.keys(p.stats).forEach(k=>{ p.stats[k]=Math.max(30,(Number(p.stats[k])||30)-30); });
                 p.ovr=calculateOVR(p.stats,p.pos);
+                recordValuationSnapshot(p, `Rebirth Gen ${generation + 1}`);
             });
             rebirthHistory.push({date:new Date().toLocaleString(),generation,players:roster.length,elite:elite.map(p=>p.name),snapshot});
             generation += 1;
             saveToLocalStorage(false);
             renderDashboard();
             renderRosterCards();
+            renderMarketTab();
             renderTrainingTab();
             renderRadarTab();
             renderSimulatorTab();
