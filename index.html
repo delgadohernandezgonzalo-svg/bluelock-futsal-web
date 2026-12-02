@@ -30,9 +30,32 @@
         ::-webkit-scrollbar-track { background: #0a0e17; }
         ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #ffcc00; }
-        body:not(.authenticated) > header, body:not(.authenticated) > nav, body:not(.authenticated) > main { display: none !important; }
+
+        body:not(.authenticated) > header,
+        body:not(.authenticated) > nav,
+        body:not(.authenticated) > main { display: none !important; }
         #auth-gate { display: none; }
         body:not(.authenticated) #auth-gate { display: flex; }
+
+        /* Modo solo lectura para fans */
+        body.role-fan #btn-save-data,
+        body.role-fan #btn-reset-data,
+        body.role-fan #dash-starting-selectors,
+        body.role-fan #btn-add-player,
+        body.role-fan .btn-edit-player,
+        body.role-fan #train-action-box,
+        body.role-fan #synergy-create-card,
+        body.role-fan .btn-delete-reaction,
+        body.role-fan #match-register-card,
+        body.role-fan .btn-delete-match,
+        body.role-fan #weapon-add-card,
+        body.role-fan .btn-remove-weapon,
+        body.role-fan #rebirth-button {
+            display: none !important;
+        }
+        body.role-fan #fan-readonly-badge {
+            display: inline-flex;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -178,9 +201,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <span id="session-label" class="text-[10px] text-slate-400 font-rajdhani"></span>
+                <span id="fan-readonly-badge" class="hidden items-center px-2 py-0.5 rounded bg-slate-800 border border-amber-500/40 text-amber-300 font-orbitron font-bold text-[10px]">(SOLO LECTURA)</span>
                 <button type="button" id="signout-btn" onclick="signOutApp()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-orbitron font-bold transition-all">SALIR</button>
-                <button type="button" onclick="saveToLocalStorage()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-400/50 text-yellow-300 text-xs font-orbitron font-bold transition-all glow-yellow">GUARDAR DATOS</button>
-                <button type="button" onclick="resetDataToDefault()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-orbitron font-bold transition-all">RESTABLECER</button>
+                <button type="button" id="btn-save-data" onclick="saveToLocalStorage()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-400/50 text-yellow-300 text-xs font-orbitron font-bold transition-all glow-yellow">GUARDAR DATOS</button>
+                <button type="button" id="btn-reset-data" onclick="resetDataToDefault()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-orbitron font-bold transition-all">RESTABLECER</button>
                 <button type="button" onclick="openSitesExportModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 text-xs font-orbitron font-bold transition-all glow-red">EXPORTAR</button>
             </div>
         </div>
@@ -262,7 +286,7 @@
                     <h2 class="font-orbitron font-bold text-lg text-white">PLANTILLA Y OFERTAS NEL</h2>
                     <p class="text-slate-400 text-xs">Las stats en verde indican buffs activos generados por sus armas. El salario se calcula automáticamente.</p>
                 </div>
-                <button type="button" onclick="openAddPlayerModal()" class="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs glow-yellow shadow-lg">AÑADIR JUGADOR</button>
+                <button type="button" id="btn-add-player" onclick="openAddPlayerModal()" class="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs glow-yellow shadow-lg">AÑADIR JUGADOR</button>
             </div>
             <div id="roster-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
         </section>
@@ -391,7 +415,7 @@
                     </div>
                 </div>
                 <div class="lg:col-span-5 space-y-6">
-                    <div class="bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
+                    <div id="synergy-create-card" class="bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
                         <h3 class="font-orbitron font-bold text-sm text-white">CREAR NUEVA REACCIÓN</h3>
                         <form onsubmit="handleCreateReaction(event)" class="space-y-3">
                             <div><input type="text" id="syn-name-input" placeholder="Nombre de la Reacción" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-xs text-white"></div>
@@ -411,7 +435,7 @@
         <!-- TAB 6: PARTIDOS -->
         <section id="tab-matches" class="tab-content hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-5 bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
+                <div id="match-register-card" class="lg:col-span-5 bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
                     <h3 class="font-orbitron font-bold text-sm text-white">REGISTRAR NUEVO PARTIDO</h3>
                     <form onsubmit="handleRegisterMatch(event)" class="space-y-3">
                         <p class="text-[10px] text-slate-400">Escribe los nombres exactos de la plantilla, separados por comas. Se actualizarán goles, asistencias, titularidades y MVP.</p>
@@ -426,7 +450,7 @@
                         <button type="submit" class="w-full py-2.5 bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs rounded glow-yellow">GUARDAR PARTIDO</button>
                     </form>
                 </div>
-                <div class="lg:col-span-7 bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
+                <div id="matches-history-card" class="lg:col-span-7 bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
                     <h3 class="font-orbitron font-bold text-sm text-white">HISTORIAL DE ENCUENTROS</h3>
                     <div id="matches-history-list" class="space-y-3 max-h-[500px] overflow-y-auto pr-1"></div>
                 </div>
@@ -441,7 +465,7 @@
                     <select id="weapon-player-select" onchange="renderPlayerWeaponsManager()" class="bg-slate-950 border border-yellow-500/40 rounded-lg px-3 py-2 text-xs font-orbitron text-yellow-300 focus:outline-none"></select>
                 </div>
                 <div id="weapon-manager-content" class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
-                    <div class="lg:col-span-5 bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4">
+                    <div id="weapon-add-card" class="lg:col-span-5 bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4">
                         <h4 class="font-orbitron font-bold text-xs text-yellow-400">AÑADIR NUEVA ARMA</h4>
                         <div class="flex flex-col gap-3">
                             <input type="text" id="new-weapon-title" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" placeholder="Nombre del arma (ej. Metavisión)">
@@ -461,7 +485,7 @@
                             <button type="button" onclick="addWeaponToSelectedPlayer()" class="w-full py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs rounded-lg transition-all">AGREGAR ARMA</button>
                         </div>
                     </div>
-                    <div class="lg:col-span-7 bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <div id="weapon-list-card" class="lg:col-span-7 bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                         <h4 class="font-orbitron font-bold text-xs text-slate-300">ARMAS ACTIVAS Y BUFFS</h4>
                         <div id="current-player-weapons-tags" class="flex flex-wrap gap-2"></div>
                     </div>
@@ -548,9 +572,12 @@
                     <div><div class="flex justify-between text-xs font-orbitron mb-1"><span class="text-slate-300">CONTROL (CON):</span><span id="val-con" class="text-yellow-400 font-bold">80</span></div><input type="range" id="slider-con" min="30" max="99" oninput="liveRecalculateOVR()" class="w-full accent-yellow-400 bg-slate-950 h-2 rounded-lg cursor-pointer"></div>
                 </div>
             </div>
-            <div class="bg-slate-950 px-5 py-3 border-t border-slate-800 flex justify-between gap-2">
-                <button type="button" onclick="closePlayerModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-orbitron text-xs font-bold">CANCELAR</button>
-                <button type="button" onclick="savePlayerEdit()" class="px-5 py-2 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs glow-yellow">GUARDAR</button>
+            <div class="bg-slate-950 px-5 py-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                <button type="button" onclick="deletePlayer(document.getElementById('edit-player-id').value)" class="px-3 py-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/40 text-rose-300 font-orbitron text-xs font-bold">ELIMINAR</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closePlayerModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-orbitron text-xs font-bold">CANCELAR</button>
+                    <button type="button" onclick="savePlayerEdit()" class="px-5 py-2 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs glow-yellow">GUARDAR</button>
+                </div>
             </div>
         </div>
     </div>
@@ -672,6 +699,7 @@
 
         const DEFAULT_LINEUP = { slot0: "enzo", slot1: "david", slot2: "llama", slot3: "santi", slot4: "alejandro" };
         const AVAILABLE_ROLES = ["Portero", "Cierre", "Ala izquierdo", "Ala derecho", "Pívot", "Creador de juego", "Finalizador", "Especialista defensivo", "Revulsivo", "Falso pívot"];
+        const ALLOWED_ROLES = ['admin', 'player', 'fan'];
 
         let roster = [], synergies = [], matches = [], pitchLineup = { ...DEFAULT_LINEUP };
         let generation = 1, rebirthHistory = [];
@@ -695,6 +723,21 @@
         let currentUser = null, currentRole = null, currentPlayerId = null, realtimeChannel = null;
         let syncTimer = null, syncRunning = false, syncQueued = false;
         let isRecoveringPassword = false;
+
+        /* Helpers de permisos */
+        function isFan() {
+            return currentRole === 'fan';
+        }
+
+        function isAdmin() {
+            return currentRole === 'admin';
+        }
+
+        function canEditWeaponFor(playerId) {
+            if (isFan() || !playerId) return false;
+            if (isAdmin()) return true;
+            return currentRole === 'player' && Boolean(currentPlayerId) && currentPlayerId === playerId;
+        }
 
         window.onload = async function() {
             document.getElementById('auth-form').addEventListener('submit', handleSignIn);
@@ -749,7 +792,7 @@
         }
 
         function showRecoveryView() {
-            document.body.classList.remove('authenticated');
+            document.body.classList.remove('authenticated', 'role-fan');
             document.getElementById('login-view').classList.add('hidden');
             document.getElementById('signup-view').classList.add('hidden');
             document.getElementById('recovery-view').classList.remove('hidden');
@@ -798,18 +841,25 @@
                 if (error) throw error;
 
                 document.getElementById('recovery-form').reset();
-                window.history.replaceState(null, '', window.location.pathname);
+                const cleanSearch = window.location.search
+                    .replace(/([?&])type=recovery(&|$)/, '$1')
+                    .replace(/[?&]$/, '');
+                window.history.replaceState(null, '', window.location.pathname + cleanSearch);
+
                 successBox.textContent = '¡Contraseña actualizada correctamente! Entrando al sistema...';
                 successBox.classList.remove('hidden');
 
+                const { data: sessionData } = await supabaseClient.auth.getSession();
+                const targetUser = data?.user || sessionData?.session?.user;
+
                 setTimeout(async () => {
                     isRecoveringPassword = false;
-                    if (data && data.user) {
-                        await enterApp(data.user);
+                    if (targetUser) {
+                        await enterApp(targetUser);
                     } else {
                         showLogin();
                     }
-                }, 1500);
+                }, 1000);
 
             } catch (err) {
                 errorBox.textContent = err.message || 'El enlace ha caducado o no es válido. Solicita uno nuevo.';
@@ -937,36 +987,50 @@
 
         async function enterApp(user) {
             try {
+                const { data: membership, error: memberError } = await supabaseClient
+                    .from('team_members')
+                    .select('role')
+                    .eq('team_id', TEAM_ID)
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+
+                if (memberError || !membership || !ALLOWED_ROLES.includes(membership.role)) {
+                    await supabaseClient.auth.signOut();
+                    throw new Error('Acceso denegado: tu cuenta no tiene una membresía autorizada en Neo Makakos FC.');
+                }
+
                 currentUser = user;
-                let membership = null;
-                try {
-                    const res = await supabaseClient.from('team_members').select('role').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
-                    membership = res.data;
-                } catch (err) {
-                    console.warn("No se pudo leer team_members:", err);
-                }
+                currentRole = membership.role;
 
-                if (!membership) {
+                if (isFan()) {
+                    currentPlayerId = null;
+                } else {
+                    let playerLink = null;
                     try {
-                        await supabaseClient.from('team_members').upsert({ team_id: TEAM_ID, user_id: user.id, role: 'player' }, { onConflict: 'team_id,user_id' });
-                    } catch (err) {
-                        console.warn("No se pudo crear membresía por defecto:", err);
-                    }
-                    membership = { role: 'player' };
+                        const plRes = await supabaseClient
+                            .from('players')
+                            .select('id')
+                            .eq('team_id', TEAM_ID)
+                            .eq('user_id', user.id)
+                            .maybeSingle();
+                        playerLink = plRes.data;
+                    } catch (err) {}
+                    currentPlayerId = playerLink?.id || null;
                 }
-
-                currentRole = membership.role || 'player';
-                let playerLink = null;
-                try {
-                    const plRes = await supabaseClient.from('players').select('id').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
-                    playerLink = plRes.data;
-                } catch (err) {}
-                currentPlayerId = playerLink?.id || null;
 
                 document.body.classList.add('authenticated');
+                document.body.classList.toggle('role-fan', isFan());
                 document.getElementById('session-label').textContent = `${user.email} · ${currentRole.toUpperCase()}`;
+
+                const fanBadge = document.getElementById('fan-readonly-badge');
+                if (fanBadge) {
+                    if (isFan()) fanBadge.classList.remove('hidden');
+                    else fanBadge.classList.add('hidden');
+                }
+
                 await loadFromSupabase();
                 renderAllApp();
+                switchTab('tab-dashboard');
                 subscribeRealtime();
             } catch (err) {
                 console.error("enterApp error:", err);
@@ -980,6 +1044,7 @@
         }
 
         function renderAllApp() {
+            applyRoleLayoutAdjustments();
             renderDashboard();
             renderRosterCards();
             renderSynergiesTab();
@@ -993,6 +1058,19 @@
             renderLegacyTab();
         }
 
+        function applyRoleLayoutAdjustments() {
+            const matchesCard = document.getElementById('matches-history-card');
+            if (matchesCard) {
+                matchesCard.classList.toggle('lg:col-span-12', isFan());
+                matchesCard.classList.toggle('lg:col-span-7', !isFan());
+            }
+            const weaponsCard = document.getElementById('weapon-list-card');
+            if (weaponsCard) {
+                weaponsCard.classList.toggle('lg:col-span-12', isFan());
+                weaponsCard.classList.toggle('lg:col-span-7', !isFan());
+            }
+        }
+
         async function signOutApp() {
             if (realtimeChannel) await supabaseClient.removeChannel(realtimeChannel);
             await supabaseClient.auth.signOut();
@@ -1003,7 +1081,11 @@
             currentUser = null;
             currentRole = null;
             currentPlayerId = null;
-            document.body.classList.remove('authenticated');
+            document.body.classList.remove('authenticated', 'role-fan');
+            const sessionLabel = document.getElementById('session-label');
+            if (sessionLabel) sessionLabel.textContent = '';
+            const fanBadge = document.getElementById('fan-readonly-badge');
+            if (fanBadge) fanBadge.classList.add('hidden');
             if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
             realtimeChannel = null;
             showLogin();
@@ -1020,7 +1102,7 @@
                 });
 
                 if (data.players.length === 0) {
-                    loadDefaultLocalData();
+                    if (!loadFromRemoteCache()) loadDefaultLocalData();
                     return;
                 }
 
@@ -1116,9 +1198,31 @@
                     player.mvpCount = Number(player.mvpCount) || 0;
                     player.ratingHistory = Array.isArray(player.ratingHistory) ? player.ratingHistory : [];
                 });
+
+                try {
+                    localStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify({ roster, synergies, matches, pitchLineup, generation, rebirthHistory }));
+                } catch (e) {}
             } catch (err) {
-                console.warn("Supabase load fallback to defaults:", err);
-                loadDefaultLocalData();
+                console.warn("Supabase load fallback to cache/defaults:", err);
+                if (!loadFromRemoteCache()) loadDefaultLocalData();
+            }
+        }
+
+        function loadFromRemoteCache() {
+            try {
+                const raw = localStorage.getItem(REMOTE_CACHE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !Array.isArray(parsed.roster) || parsed.roster.length === 0) return false;
+                roster = parsed.roster;
+                synergies = Array.isArray(parsed.synergies) ? parsed.synergies : JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
+                matches = Array.isArray(parsed.matches) ? parsed.matches : [];
+                pitchLineup = parsed.pitchLineup ? { ...DEFAULT_LINEUP, ...parsed.pitchLineup } : { ...DEFAULT_LINEUP };
+                generation = Number(parsed.generation) || 1;
+                rebirthHistory = Array.isArray(parsed.rebirthHistory) ? parsed.rebirthHistory : [];
+                return true;
+            } catch (e) {
+                return false;
             }
         }
 
@@ -1132,7 +1236,7 @@
         }
 
         function resetDataToDefault() {
-            if (currentUser && currentRole !== 'admin') {
+            if (currentUser && !isAdmin()) {
                 return showToast('Solo el administrador puede restablecer los datos.', 'error');
             }
             if (!confirm('¿Restablecer toda la plantilla, sinergias, alineación y partidos a los valores predeterminados?')) {
@@ -1173,7 +1277,7 @@
         }
 
         async function syncDatabase() {
-            if (currentRole !== 'admin') return;
+            if (!isAdmin()) return;
             if (syncRunning) { syncQueued = true; return; }
             syncRunning = true;
             try {
@@ -1341,8 +1445,10 @@
         }
 
         async function syncOwnWeapons() {
+            if (currentRole !== 'player' || !Boolean(currentPlayerId)) return;
             const player = roster.find(p => p.id === currentPlayerId);
-            if (!player || currentRole !== 'player') return;
+            if (!player) return;
+
             const rows = (player.weapons || []).map(w => ({
                 id: (w._dbId || (w._dbId = crypto.randomUUID())),
                 team_id: TEAM_ID,
@@ -1397,18 +1503,19 @@
         }
 
         function saveToLocalStorage(showFeedback = true) {
+            if (isFan()) return;
             try {
                 const snapshot = { roster, synergies, matches, pitchLineup, generation, rebirthHistory };
                 localStorage.setItem(currentUser ? REMOTE_CACHE_KEY : STORAGE_KEY, JSON.stringify(snapshot));
-                if (currentUser && currentRole === 'admin') {
+                if (currentUser && isAdmin()) {
                     clearTimeout(syncTimer);
                     syncTimer = setTimeout(syncDatabase, 650);
-                } else if (currentUser && currentRole === 'player' && currentPlayerId) {
+                } else if (currentUser && currentRole === 'player' && Boolean(currentPlayerId)) {
                     clearTimeout(syncTimer);
                     syncTimer = setTimeout(syncOwnWeapons, 500);
                 }
                 if (showFeedback) {
-                    showToast(currentUser ? (currentRole === 'admin' ? 'GUARDADO · SINCRONIZANDO' : 'COPIA LOCAL GUARDADA') : "COPIA LOCAL GUARDADA", "success");
+                    showToast(currentUser ? (isAdmin() ? 'GUARDADO · SINCRONIZANDO' : 'COPIA LOCAL GUARDADA') : "COPIA LOCAL GUARDADA", "success");
                 }
             } catch (e) {
                 showToast("ERROR AL GUARDAR", "error");
@@ -1466,7 +1573,7 @@
             document.getElementById('dash-club-value').innerText = formatMoney(totalClubValue);
 
             const selectorContainer = document.getElementById('dash-starting-selectors');
-            selectorContainer.innerHTML = [0, 1, 2, 3, 4].map(i => {
+            selectorContainer.innerHTML = isFan() ? '' : [0, 1, 2, 3, 4].map(i => {
                 const slotKey = `slot${i}`;
                 const options = roster.map(r => `<option value="${escapeHtml(r.id)}" ${r.id === pitchLineup[slotKey] ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join('');
                 return `<select onchange="updateLineupSlot('${slotKey}', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-[10px] font-orbitron text-yellow-300 focus:outline-none"><option value="">-- SELECCIONAR --</option>${options}</select>`;
@@ -1501,7 +1608,7 @@
         }
 
         function updateLineupSlot(slotKey, val) {
-            if (currentRole !== 'admin') {
+            if (!isAdmin()) {
                 renderDashboard();
                 return showToast('Solo el administrador puede modificar la alineación.', 'error');
             }
@@ -1534,10 +1641,8 @@
             sel.innerHTML = `<option value="">-- SELECCIONAR JUGADOR --</option>` + roster.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (OVR ${r.ovr})</option>`).join('');
             if (prevVal && roster.find(r => r.id === prevVal)) {
                 sel.value = prevVal;
-                analyzePlayerForTraining();
-            } else {
-                analyzePlayerForTraining();
             }
+            analyzePlayerForTraining();
         }
 
         function analyzePlayerForTraining() {
@@ -1553,7 +1658,11 @@
             document.getElementById('train-empty-state').classList.add('hidden');
             document.getElementById('train-player-info').classList.remove('hidden');
             document.getElementById('train-diagnostic-box').classList.remove('hidden');
-            document.getElementById('train-action-box').classList.remove('hidden');
+            if (!isFan()) {
+                document.getElementById('train-action-box').classList.remove('hidden');
+            } else {
+                document.getElementById('train-action-box').classList.add('hidden');
+            }
             document.getElementById('train-player-name').innerText = p.name;
             document.getElementById('train-player-ovr').innerText = p.ovr;
             const effStats = getEffectiveStats(p);
@@ -1598,7 +1707,7 @@
         }
 
         function applyTraining() {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede modificar atributos.', 'error');
+            if (!isAdmin()) return showToast('Solo el administrador puede modificar atributos.', 'error');
             const p = roster.find(r => r.id === document.getElementById('train-player-select').value);
             if (!p) return;
             const statKey = document.getElementById('train-stat-select').value;
@@ -1633,6 +1742,8 @@
                     return `<div><span class="text-slate-500 text-[9px] block">${label}</span><span class="${isBuffed ? 'text-green-400' : 'text-white'} font-bold">${effStats[key]}</span></div>`;
                 };
 
+                const editFooter = isFan() ? '' : `<div class="pt-3 border-t border-slate-800 mt-2"><button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}')" class="btn-edit-player w-full py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-500/20 text-yellow-300 font-orbitron font-bold text-[10px] transition-all">EDITAR FICHA</button></div>`;
+
                 card.innerHTML = `
                     <div class="space-y-3">
                         <div class="flex items-start justify-between border-b border-slate-800 pb-3">
@@ -1658,20 +1769,20 @@
                         </div>
                         <div class="space-y-1"><span class="text-[9px] font-orbitron text-slate-400 block">ARMAS ACTIVAS:</span><div class="flex flex-wrap gap-1.5">${wMarkup || '<span class="text-[10px] text-slate-600">Sin armas</span>'}</div></div>
                     </div>
-                    <div class="pt-3 border-t border-slate-800 mt-2"><button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}')" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-500/20 text-yellow-300 font-orbitron font-bold text-[10px] transition-all">EDITAR FICHA</button></div>
+                    ${editFooter}
                 `;
                 grid.appendChild(card);
             });
         }
 
         function openAddPlayerModal() {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede añadir jugadores.', 'error');
+            if (!isAdmin()) return showToast('Solo el administrador puede añadir jugadores.', 'error');
             document.getElementById('modal-add-player').classList.remove('hidden');
         }
         function closeAddPlayerModal() { document.getElementById('modal-add-player').classList.add('hidden'); }
 
         function saveNewPlayer() {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede añadir jugadores.', 'error');
+            if (!isAdmin()) return showToast('Solo el administrador puede añadir jugadores.', 'error');
             const nameInput = document.getElementById('add-name');
             const name = nameInput.value.trim();
             if (!name) {
@@ -1721,8 +1832,30 @@
             }
         }
 
+        function deletePlayer(pid) {
+            if (!isAdmin()) return showToast('Solo el administrador puede eliminar jugadores.', 'error');
+            const p = roster.find(r => r.id === pid);
+            if (!p) return;
+            if (!confirm(`¿Eliminar a ${p.name} de la plantilla?`)) return;
+
+            roster = roster.filter(r => r.id !== pid);
+            Object.keys(pitchLineup).forEach(slot => {
+                if (pitchLineup[slot] === pid) pitchLineup[slot] = '';
+            });
+            synergies.forEach(s => {
+                if (Array.isArray(s.playerIds)) {
+                    s.playerIds = s.playerIds.filter(id => id !== pid);
+                }
+            });
+
+            saveToLocalStorage(false);
+            closePlayerModal();
+            renderAllApp();
+            showToast('Jugador eliminado de la plantilla', 'success');
+        }
+
         function openPlayerModal(pid) {
-            if (currentRole !== 'admin') return showToast('La edición de fichas está reservada al administrador.', 'error');
+            if (!isAdmin()) return showToast('La edición de fichas está reservada al administrador.', 'error');
             const p = roster.find(r => r.id === pid);
             if (!p) return;
             document.getElementById('edit-player-id').value = p.id;
@@ -1770,7 +1903,7 @@
         }
 
         function savePlayerEdit() {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede editar fichas.', 'error');
+            if (!isAdmin()) return showToast('Solo el administrador puede editar fichas.', 'error');
             const p = roster.find(r => r.id === document.getElementById('edit-player-id').value);
             if (!p) return;
             p.img = document.getElementById('edit-img').value.trim();
@@ -1916,6 +2049,7 @@
         function renderSynergiesTab() {
             document.getElementById('registered-synergies-list').innerHTML = synergies.map(syn => {
                 const pNames = syn.playerIds.map(id => roster.find(r => r.id === id)?.name || id).join(' + ');
+                const deleteBtn = isFan() ? '' : `<button type="button" onclick="deleteReaction('${escapeHtml(syn.id)}')" class="btn-delete-reaction text-rose-400 hover:text-rose-300 font-bold px-2 py-1 bg-rose-950/30 rounded border border-rose-900/50">✕</button>`;
                 return `
                 <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl flex justify-between items-start gap-3">
                     <div class="space-y-1">
@@ -1923,7 +2057,7 @@
                         <p class="text-[10px] text-slate-300 font-rajdhani leading-tight">${escapeHtml(syn.description)}</p>
                         <span class="text-[9px] font-orbitron text-slate-500 block pt-1">REQ: ${escapeHtml(pNames)}</span>
                     </div>
-                    <button type="button" onclick="deleteReaction('${escapeHtml(syn.id)}')" class="text-rose-400 hover:text-rose-300 font-bold px-2 py-1 bg-rose-950/30 rounded border border-rose-900/50">✕</button>
+                    ${deleteBtn}
                 </div>`;
             }).join('');
             document.getElementById('total-synergies-badge').innerText = synergies.length;
@@ -1932,7 +2066,7 @@
 
         function handleCreateReaction(e) {
             e.preventDefault();
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede gestionar sinergias.', 'error');
+            if (!isAdmin()) return showToast('Solo el administrador puede gestionar sinergias.', 'error');
             const sIds = Array.from(document.querySelectorAll('.syn-checkbox:checked')).map(cb => cb.value);
             if (sIds.length < 2) return showToast("Selecciona mínimo 2 jugadores", "error");
             synergies.push({
@@ -1949,7 +2083,7 @@
         }
 
         function deleteReaction(id) {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede gestionar sinergias.', 'error');
+            if (!isAdmin()) return showToast('Solo el administrador puede gestionar sinergias.', 'error');
             synergies = synergies.filter(s => s.id !== id);
             saveToLocalStorage(false);
             renderSynergiesTab();
@@ -1958,18 +2092,22 @@
 
         function renderRolesManager() {
             const container = document.getElementById('roles-manager-list');
-            container.innerHTML = roster.map(p => `
+            container.innerHTML = roster.map(p => {
+                const roleControl = isFan()
+                    ? `<span class="px-2.5 py-1 rounded bg-slate-900 border border-yellow-500/30 text-yellow-300 font-orbitron text-[11px]">${escapeHtml(p.role || 'Sin rol')}</span>`
+                    : `<select onchange="updatePlayerRole('${escapeHtml(p.id)}', this.value)" class="bg-slate-900 border border-yellow-500/40 rounded px-2 py-1 text-yellow-300 font-orbitron">
+                        ${AVAILABLE_ROLES.map(r => `<option value="${escapeHtml(r)}" ${p.role === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
+                    </select>`;
+                return `
                 <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
                     <div><span class="font-bold text-white">${escapeHtml(p.name)}</span><span class="text-slate-500 block text-[10px]">${escapeHtml(p.title)}</span></div>
-                    <select onchange="updatePlayerRole('${escapeHtml(p.id)}', this.value)" class="bg-slate-900 border border-yellow-500/40 rounded px-2 py-1 text-yellow-300 font-orbitron">
-                        ${AVAILABLE_ROLES.map(r => `<option value="${escapeHtml(r)}" ${p.role === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
-                    </select>
-                </div>
-            `).join('');
+                    ${roleControl}
+                </div>`;
+            }).join('');
         }
 
         function updatePlayerRole(pid, role) {
-            if (currentRole !== 'admin') {
+            if (!isAdmin()) {
                 renderRolesManager();
                 return showToast('Solo el administrador puede cambiar roles.', 'error');
             }
@@ -1985,7 +2123,7 @@
 
         function handleRegisterMatch(e) {
             e.preventDefault();
-            if (currentRole !== 'admin') return showToast('El registro de partidos está reservado al administrador.', 'error');
+            if (!isAdmin()) return showToast('El registro de partidos está reservado al administrador.', 'error');
             const rival = document.getElementById('match-rival').value.trim();
             const gf = parseInt(document.getElementById('match-gf').value, 10) || 0;
             const ga = parseInt(document.getElementById('match-ga').value, 10) || 0;
@@ -2041,20 +2179,22 @@
 
         function renderMatchesTab() {
             const list = document.getElementById('matches-history-list');
-            list.innerHTML = matches.length ? matches.map(m => `
+            list.innerHTML = matches.length ? matches.map(m => {
+                const deleteBtn = isFan() ? '' : `<button type="button" onclick="deleteMatch('${escapeHtml(m.id)}')" class="btn-delete-match text-rose-400 hover:text-rose-300 font-bold px-2">✕</button>`;
+                return `
                 <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
                     <div>
                         <span class="text-[10px] text-slate-500 block">${escapeHtml(m.date)} - vs ${escapeHtml(m.rival)}</span>
                         <span class="font-orbitron font-bold text-white text-sm">Resultado: ${m.gf} - ${m.ga}</span>
                         <p class="text-[10px] text-slate-400 mt-1">Goles: ${escapeHtml(m.scorers || 'Ninguno')} | Asist.: ${escapeHtml(m.assists || 'Ninguno')} | MVP: ${escapeHtml(m.mvp || 'N/D')}</p>
                     </div>
-                    <button type="button" onclick="deleteMatch('${escapeHtml(m.id)}')" class="text-rose-400 hover:text-rose-300 font-bold px-2">✕</button>
-                </div>
-            `).join('') : '<p class="text-xs text-slate-500 text-center">No hay partidos registrados.</p>';
+                    ${deleteBtn}
+                </div>`;
+            }).join('') : '<p class="text-xs text-slate-500 text-center">No hay partidos registrados.</p>';
         }
 
         function deleteMatch(id) {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede eliminar partidos.', 'error');
+            if (!isAdmin()) return showToast('Solo el administrador puede eliminar partidos.', 'error');
             const match = matches.find(m => m.id === id);
             if (match && match.contribution) {
                 Object.entries(match.contribution).forEach(([pid, stats]) => {
@@ -2086,16 +2226,18 @@
         function renderPlayerWeaponsManager() {
             const p = roster.find(r => r.id === document.getElementById('weapon-player-select').value);
             const weapons = p && Array.isArray(p.weapons) ? p.weapons : [];
+            const canEdit = p ? canEditWeaponFor(p.id) : false;
             document.getElementById('current-player-weapons-tags').innerHTML = p ? (weapons.length === 0 ? `<span class="text-xs text-slate-600">Sin armas.</span>` : weapons.map((w, i) => {
                 const weapon = typeof w === 'string' ? { name: w, stat: 'none', amount: 0 } : w;
                 const buffInfo = (weapon.stat !== 'none' && weapon.amount > 0) ? ` <span class="text-green-400 font-bold ml-1">(+${weapon.amount} ${escapeHtml(String(weapon.stat).toUpperCase())})</span>` : '';
-                return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-950 border border-yellow-500/40 text-yellow-300 text-xs shadow-lg">${escapeHtml(weapon.name)}${buffInfo} <button type="button" onclick="removeWeapon('${escapeHtml(p.id)}', ${i})" class="text-rose-400 pl-1 hover:text-rose-300 font-bold">✕</button></span>`;
+                const removeBtn = canEdit ? `<button type="button" onclick="removeWeapon('${escapeHtml(p.id)}', ${i})" class="btn-remove-weapon text-rose-400 pl-1 hover:text-rose-300 font-bold">✕</button>` : '';
+                return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-950 border border-yellow-500/40 text-yellow-300 text-xs shadow-lg">${escapeHtml(weapon.name)}${buffInfo} ${removeBtn}</span>`;
             }).join('')) : '';
         }
 
         function addWeaponToSelectedPlayer() {
             const selectedId = document.getElementById('weapon-player-select').value;
-            if (currentRole !== 'admin' && selectedId !== currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
+            if (!canEditWeaponFor(selectedId)) return showToast('No tienes permisos para editar las armas de este jugador.', 'error');
             const p = roster.find(r => r.id === selectedId);
             const title = document.getElementById('new-weapon-title').value.trim();
             const stat = document.getElementById('new-weapon-stat').value;
@@ -2116,7 +2258,7 @@
         }
 
         function removeWeapon(pid, idx) {
-            if (currentRole !== 'admin' && pid !== currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
+            if (!canEditWeaponFor(pid)) return showToast('No tienes permisos para eliminar armas de este jugador.', 'error');
             const p = roster.find(r => r.id === pid);
             if (p && Array.isArray(p.weapons)) {
                 p.weapons.splice(idx, 1);
@@ -2165,11 +2307,11 @@
             document.getElementById('legacy-generation').innerText = generation;
             document.getElementById('legacy-rebirths').innerText = rebirthHistory.length;
             document.getElementById('legacy-elite-count').innerText = `${elite.length}/3`;
-            const unlocked = elite.length >= 3;
+            const unlocked = elite.length >= 3 && isAdmin();
             const status = document.getElementById('rebirth-status'), button = document.getElementById('rebirth-button');
-            status.innerText = unlocked ? `REBIRTH DISPONIBLE: ${elite.map(p => p.name).join(', ')} han alcanzado 99 OVR base.` : `Progreso: ${elite.length}/3 jugadores con 99 OVR base.`;
+            status.innerText = elite.length >= 3 ? `REBIRTH DISPONIBLE: ${elite.map(p => p.name).join(', ')} han alcanzado 99 OVR base.` : `Progreso: ${elite.length}/3 jugadores con 99 OVR base.`;
             button.disabled = !unlocked;
-            button.innerText = unlocked ? 'EJECUTAR REBIRTH GLOBAL' : 'REBIRTH BLOQUEADO';
+            button.innerText = elite.length >= 3 ? 'EJECUTAR REBIRTH GLOBAL' : 'REBIRTH BLOQUEADO';
 
             const topGoals = [...roster].sort((a, b) => (b.goals || 0) - (a.goals || 0))[0];
             const topAssists = [...roster].sort((a, b) => (b.assists || 0) - (a.assists || 0))[0];
@@ -2181,7 +2323,7 @@
         }
 
         function performRebirth() {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede ejecutar Rebirth.', 'error');
+            if (!isAdmin()) return showToast('Solo el administrador puede ejecutar Rebirth.', 'error');
             const elite = roster.filter(p => calculateOVR(p.stats, p.pos) >= 99);
             if (elite.length < 3) return showToast('Necesitas 3 jugadores con 99 OVR base.', 'error');
             if (!confirm(`¿Confirmas el REBIRTH de toda la plantilla? Se restarán 30 puntos a cada atributo base (mínimo 30).`)) return;
@@ -2230,7 +2372,7 @@
         function downloadStandaloneApp() {
             const clone = document.documentElement.cloneNode(true);
             const bodyClone = clone.querySelector('body');
-            if (bodyClone) bodyClone.classList.remove('authenticated');
+            if (bodyClone) bodyClone.classList.remove('authenticated', 'role-fan');
             const toasts = clone.querySelector('#toast-container');
             if (toasts) toasts.innerHTML = '';
 
