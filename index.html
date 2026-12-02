@@ -674,7 +674,6 @@
         const TEAM_ID = '440097f1-7b62-44b8-9624-104fd440415f';
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // Cliente independiente para crear cuentas sin cerrar la sesión activa del administrador.
         const registrationClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
             auth: {
                 persistSession: false,
@@ -692,7 +691,6 @@
             document.getElementById('signup-form').addEventListener('submit', handleSignUp);
             document.getElementById('recovery-form').addEventListener('submit', handleUpdatePassword);
 
-            // Detectar si la URL contiene un enlace de recuperación de Supabase
             const hash = window.location.hash || '';
             const search = window.location.search || '';
             if (hash.includes('type=recovery') || search.includes('type=recovery')) {
@@ -895,7 +893,6 @@
             recoveryButton.disabled = true;
             recoveryButton.textContent = 'ENVIANDO CORREO...';
 
-            // Redirige dinámicamente a la misma URL exacta donde está alojado este index
             const currentAppUrl = window.location.origin + window.location.pathname;
 
             const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
@@ -1057,49 +1054,6 @@
             } catch (e) { showToast("ERROR AL GUARDAR", "error"); }
         }
 
-        function loadFromLocalStorage() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    const p = JSON.parse(saved);
-                    roster = p.roster || JSON.parse(JSON.stringify(DEFAULT_ROSTER));
-                    roster.forEach(player => {
-                        player.starts = player.starts || 0;
-                        if (!Array.isArray(player.weapons)) player.weapons = [];
-                        if (player.weapons.length > 0 && typeof player.weapons[0] === 'string') {
-                            player.weapons = player.weapons.map(w => ({ name: w, stat: 'none', amount: 0 }));
-                        }
-                        if (!player.stats || typeof player.stats !== 'object') {
-                            player.stats = { pac: 75, dri: 75, sho: 75, def: 75, pas: 75, phy: 75, con: 75 };
-                        } else {
-                            ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(k => {
-                                const value = Number(player.stats[k]);
-                                player.stats[k] = Number.isFinite(value) ? value : 75;
-                            });
-                        }
-                    });
-                    synergies = p.synergies || JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
-                    matches = p.matches || [];
-                    pitchLineup = p.pitchLineup || pitchLineup;
-                    generation = Number(p.generation) || 1;
-                    rebirthHistory = Array.isArray(p.rebirthHistory) ? p.rebirthHistory : [];
-                    roster.forEach(player => { player.appearances = player.appearances || player.starts || 0; player.mvpCount = player.mvpCount || 0; player.peakOvr = Math.max(player.peakOvr || 0, player.ovr || 0); player.ratingHistory = Array.isArray(player.ratingHistory) ? player.ratingHistory : []; });
-                } else {
-                    roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
-                    synergies = JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
-                    generation = 1; rebirthHistory = [];
-                }
-                roster.forEach(player => { player.appearances = player.appearances || player.starts || 0; player.mvpCount = player.mvpCount || 0; player.peakOvr = Math.max(player.peakOvr || 0, player.ovr || 0); player.ratingHistory = Array.isArray(player.ratingHistory) ? player.ratingHistory : []; });
-            } catch (e) {
-                roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
-                synergies = JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
-            }
-        }
-
-        function resetDataToDefault() {
-            showToast("Restablecer está desactivado en modo online para proteger el historial compartido.", "error");
-        }
-
         function showToast(message, type = "info") {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -1110,7 +1064,6 @@
             setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2500);
         }
 
-        // --- SISTEMA DE OVR POR POSICIÓN RESTAURADO --- //
         function _calcOvr(stats, pos) {
             const { pac, dri, sho, def, pas, phy, con } = stats;
             let ovr = 0;
@@ -1132,7 +1085,6 @@
 
         function calculateOVR(stats, pos) { return _calcOvr(stats, pos); }
 
-        // --- DASHBOARD --- //
         function renderDashboard() {
             document.getElementById('dash-total-players').innerText = roster.length;
             const avgOvr = roster.length ? (roster.reduce((s, p) => s + p.ovr, 0) / roster.length).toFixed(1) : 0;
@@ -1194,7 +1146,6 @@
             `).join('') : '<p class="text-xs text-slate-500 col-span-5 text-center">Quinteto vacío.</p>';
         }
 
-        // --- ENTRENAMIENTO --- //
         function renderTrainingTab() {
             const sel = document.getElementById('train-player-select'), prevVal = sel.value;
             sel.innerHTML = `<option value="">-- SELECCIONAR JUGADOR --</option>` + roster.map(r => `<option value="${r.id}">${r.name} (OVR ${r.ovr})</option>`).join('');
@@ -1245,7 +1196,6 @@
             showToast(`¡Entrenamiento completado! ${statKey.toUpperCase()} +1`, "success");
         }
 
-        // --- PLANTILLA & EVOLUCIÓN --- //
         function renderRosterCards() {
             const grid = document.getElementById('roster-grid'); grid.innerHTML = '';
             roster.forEach(p => {
@@ -1302,33 +1252,19 @@
             if (currentRole !== 'admin') return showToast('Solo el administrador puede añadir jugadores.', 'error');
             const nameInput = document.getElementById('add-name');
             const name = nameInput.value.trim();
-            if (!name) {
-                showToast("Introduce un nombre", "error");
-                nameInput.focus();
-                return;
-            }
+            if (!name) { showToast("Introduce un nombre", "error"); nameInput.focus(); return; }
 
             try {
                 const id = 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
                 const stats = { pac: 75, dri: 75, sho: 75, def: 75, pas: 75, phy: 75, con: 75 };
                 const p = {
-                    id,
-                    name,
+                    id, name,
                     title: document.getElementById('add-title').value.trim() || "Recluta",
                     img: document.getElementById('add-img').value.trim(),
-                    pos: "MC",
-                    role: "Creador de juego",
+                    pos: "MC", role: "Creador de juego",
                     height: Math.max(1, parseInt(document.getElementById('add-height').value, 10) || 175),
                     weight: Math.max(1, parseInt(document.getElementById('add-weight').value, 10) || 70),
-                    stats,
-                    weapons: [],
-                    goals: 0,
-                    assists: 0,
-                    starts: 0,
-                    appearances: 0,
-                    mvpCount: 0,
-                    peakOvr: 0,
-                    ratingHistory: []
+                    stats, weapons: [], goals: 0, assists: 0, starts: 0, appearances: 0, mvpCount: 0, peakOvr: 0, ratingHistory: []
                 };
                 p.ovr = calculateOVR(p.stats, p.pos);
                 p.peakOvr = p.ovr;
@@ -1342,20 +1278,10 @@
                 document.getElementById('add-height').value = '175';
                 document.getElementById('add-weight').value = '70';
 
-                const refreshers = [
-                    renderRosterCards, renderDashboard, renderSynergiesTab,
-                    renderRolesManager, renderMatchesTab, renderWeaponsTab,
-                    renderWeaknessesTab, renderRadarTab, renderSimulatorTab,
-                    renderTrainingTab, renderLegacyTab
-                ];
-                refreshers.forEach(fn => {
-                    try { fn(); } catch (renderError) { console.error('Error actualizando vista tras añadir jugador:', renderError); }
-                });
-
+                [renderRosterCards, renderDashboard, renderSynergiesTab, renderRolesManager, renderMatchesTab, renderWeaponsTab, renderWeaknessesTab, renderRadarTab, renderSimulatorTab, renderTrainingTab, renderLegacyTab].forEach(fn => { try { fn(); } catch(e){} });
                 showToast("Jugador añadido correctamente", "success");
             } catch (error) {
-                console.error("Error al añadir el jugador:", error);
-                showToast("No se pudo añadir el jugador. Revisa la consola (F12).", "error");
+                showToast("No se pudo añadir el jugador.", "error");
             }
         }
 
@@ -1372,8 +1298,7 @@
 
             const posSelect = document.getElementById('edit-position');
             let foundPos = Array.from(posSelect.options).find(opt => opt.value === p.pos);
-            if(foundPos) posSelect.value = p.pos;
-            else posSelect.value = "MC";
+            if(foundPos) posSelect.value = p.pos; else posSelect.value = "MC";
 
             ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => {
                 document.getElementById(`slider-${s}`).value = p.stats[s];
@@ -1419,19 +1344,6 @@
             showToast("Cambios guardados correctamente", "success");
         }
 
-        function deletePlayer() {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede eliminar jugadores.', 'error');
-            if (confirm("¿Eliminar jugador?")) {
-                roster = roster.filter(p => p.id !== document.getElementById('edit-player-id').value);
-                saveToLocalStorage(false);
-                closePlayerModal();
-                renderRosterCards();
-                renderDashboard();
-                showToast("Jugador eliminado", "success");
-            }
-        }
-
-        // --- RADAR TÁCTICO --- //
         function renderRadarTab() {
             document.getElementById('radar-player-select').innerHTML = roster.map(p => `<option value="${p.id}">${p.name} - OVR ${p.ovr}</option>`).join('');
             drawRadar();
@@ -1504,7 +1416,6 @@
             ctx.stroke();
         }
 
-        // --- SIMULADOR & DUELOS --- //
         function renderSimulatorTab() {
             const simContainer = document.getElementById('sim-player-selectors');
             simContainer.innerHTML = [0,1,2,3,4].map(i => `<div><label class="text-[9px] font-orbitron text-slate-400 block mb-1">JUGADOR ${i+1}</label><select id="sim-slot-${i}" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-xs font-orbitron text-cyan-300"><option value="">-- SELECCIONAR --</option>${roster.map(r => `<option value="${r.id}">${r.name} (${r.ovr})</option>`).join('')}</select></div>`).join('');
@@ -1531,7 +1442,7 @@
             document.getElementById('sim-ovr').innerText = avgOvr;
             document.getElementById('sim-chem').innerText = `${chemistry}%`;
             document.getElementById('sim-balance').innerText = balance;
-            document.getElementById('sim-interpretation').innerText = `Índice ofensivo ${Math.round(att)} y defensivo ${Math.round(def)}. Se han detectado ${activeSynergies.length} reacción(es) química(s) activa(s) y ${roles.size} roles distintos. ${activeSynergies.length ? 'Reacciones: ' + activeSynergies.map(x => x.name).join(', ') + '.' : 'No hay reacciones registradas entre estos cinco jugadores.'} Perfil táctico: '${balance}'.`;
+            document.getElementById('sim-interpretation').innerText = `Índice ofensivo ${Math.round(att)} y defensivo ${Math.round(def)}. Se han detectado ${activeSynergies.length} reacción(es) química(s) activa(s) y ${roles.size} roles distintos.`;
             document.getElementById('sim-results').classList.remove('hidden');
         }
 
@@ -1541,12 +1452,10 @@
             const container = document.getElementById('duel-table-container');
             if(!p1 || !p2) return;
             const statsKeys = ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'];
-            const e1 = getEffectiveStats(p1);
-            const e2 = getEffectiveStats(p2);
+            const e1 = getEffectiveStats(p1), e2 = getEffectiveStats(p2);
             container.innerHTML = `<table class="w-full text-xs font-orbitron"><thead><tr class="border-b border-slate-800 text-slate-400 pb-1"><th>${p1.name}</th><th>STAT EFF</th><th>${p2.name}</th></tr></thead><tbody class="divide-y divide-slate-800/50 text-center">${statsKeys.map(k => `<tr><td class="py-1.5 ${e1[k] >= e2[k] ? 'text-cyan-400 font-bold' : 'text-slate-400'}">${e1[k]}</td><td class="py-1.5 text-slate-500 uppercase">${k}</td><td class="py-1.5 ${e2[k] >= e1[k] ? 'text-cyan-400 font-bold' : 'text-slate-400'}">${e2[k]}</td></tr>`).join('')}</tbody></table>`;
         }
 
-        // --- QUÍMICA & ROLES --- //
         function renderSynergiesTab() {
             document.getElementById('registered-synergies-list').innerHTML = synergies.map(syn => {
                 const pNames = syn.playerIds.map(id => roster.find(r => r.id === id)?.name || id).join(' + ');
@@ -1600,17 +1509,11 @@
         function updatePlayerRole(pid, role) {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede cambiar roles.', 'error');
             const p = roster.find(r => r.id === pid);
-            if(p) {
-                p.role = role;
-                saveToLocalStorage(false);
-                showToast("Rol actualizado", "success");
-                renderDashboard();
-            }
+            if(p) { p.role = role; saveToLocalStorage(false); showToast("Rol actualizado", "success"); renderDashboard(); }
         }
 
-        // --- PARTIDOS Y AUTO-SUBIDA DE SALARIOS --- //
         function handleRegisterMatch(e) {
-            if (currentRole !== 'admin') return showToast('El registro de partidos está reservado al administrador en esta versión.', 'error');
+            if (currentRole !== 'admin') return showToast('El registro de partidos está reservado al administrador.', 'error');
             e.preventDefault();
             const rival = document.getElementById('match-rival').value.trim();
             const gf = parseInt(document.getElementById('match-gf').value) || 0;
@@ -1628,9 +1531,9 @@
                 const player = roster.find(r => r.id === pitchLineup[slot]);
                 if(player) add(player, 'starts');
             });
-            if(scorersInput) scorersInput.split(',').map(n=>n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n || (r.title && r.title.toLowerCase() === n)), 'goals'));
-            if(assistsInput) assistsInput.split(',').map(n=>n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n || (r.title && r.title.toLowerCase() === n)), 'assists'));
-            const mvp = roster.find(r => r.name.toLowerCase() === mvpInput.toLowerCase() || (r.title && r.title.toLowerCase() === mvpInput.toLowerCase()));
+            if(scorersInput) scorersInput.split(',').map(n=>n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n), 'goals'));
+            if(assistsInput) assistsInput.split(',').map(n=>n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n), 'assists'));
+            const mvp = roster.find(r => r.name.toLowerCase() === mvpInput.toLowerCase());
             if(mvp) add(mvp, 'mvp');
 
             Object.entries(contribution).forEach(([id, stats]) => {
@@ -1645,14 +1548,10 @@
 
             matches.push({ id:'m-'+Date.now(), date:new Date().toLocaleDateString(), rival, gf, ga, scorers:scorersInput, assists:assistsInput, mvp:mvpInput, contribution });
             saveToLocalStorage(false);
-            renderMatchesTab();
-            renderDashboard();
-            renderRosterCards();
-            renderLegacyTab();
-            showToast('Partido registrado. Estadísticas individuales actualizadas.', 'success');
+            renderMatchesTab(); renderDashboard(); renderRosterCards(); renderLegacyTab();
+            showToast('Partido registrado con éxito.', 'success');
             ['match-rival','match-scorers','match-assists','match-mvp'].forEach(id=>document.getElementById(id).value='');
-            document.getElementById('match-gf').value='0';
-            document.getElementById('match-ga').value='0';
+            document.getElementById('match-gf').value='0'; document.getElementById('match-ga').value='0';
         }
 
         function renderMatchesTab() {
@@ -1683,14 +1582,10 @@
             });
             matches = matches.filter(m => m.id !== id);
             saveToLocalStorage(false);
-            renderMatchesTab();
-            renderDashboard();
-            renderRosterCards();
-            renderLegacyTab();
-            showToast('Partido eliminado y estadísticas revertidas cuando había registro asociado.', 'success');
+            renderMatchesTab(); renderDashboard(); renderRosterCards(); renderLegacyTab();
+            showToast('Partido eliminado.', 'success');
         }
 
-        // --- ARMAS DINÁMICAS --- //
         function renderWeaponsTab(preserve = false) {
             const sel = document.getElementById('weapon-player-select'), val = sel.value;
             sel.innerHTML = roster.map(p => `<option value="${p.id}">${p.name} (${p.weapons.length} Armas)</option>`).join('');
@@ -1707,9 +1602,9 @@
         }
 
         function addWeaponToSelectedPlayer() {
-            const selectedId=document.getElementById('weapon-player-select').value;
+            const selectedId = document.getElementById('weapon-player-select').value;
             if(currentRole!=='admin' && selectedId!==currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
-            const p = roster.find(r => r.id === document.getElementById('weapon-player-select').value);
+            const p = roster.find(r => r.id === selectedId);
             const title = document.getElementById('new-weapon-title').value.trim();
             const stat = document.getElementById('new-weapon-stat').value;
             const amount = parseInt(document.getElementById('new-weapon-amount').value) || 0;
@@ -1718,11 +1613,8 @@
                 p.weapons.push({ name: title, stat: stat, amount: amount });
                 saveToLocalStorage(false);
                 document.getElementById('new-weapon-title').value='';
-                renderRosterCards();
-                renderWeaponsTab(true);
-                renderWeaknessesTab();
-                renderDashboard();
-                showToast("Arma añadida y salario re-calculado", "success");
+                renderRosterCards(); renderWeaponsTab(true); renderWeaknessesTab(); renderDashboard();
+                showToast("Arma añadida", "success");
             }
         }
 
@@ -1732,23 +1624,17 @@
             if(p) {
                 p.weapons.splice(idx, 1);
                 saveToLocalStorage(false);
-                renderRosterCards();
-                renderWeaponsTab(true);
-                renderWeaknessesTab();
-                renderDashboard();
+                renderRosterCards(); renderWeaponsTab(true); renderWeaknessesTab(); renderDashboard();
                 showToast("Arma eliminada", "success");
             }
         }
 
-        // --- DEBILIDADES --- //
         function renderWeaknessesTab() {
             const lowPhy = roster.filter(p => getEffectiveStats(p).phy < 75).length;
             const lowDef = roster.filter(p => getEffectiveStats(p).def < 70).length;
-            const noWeapons = roster.filter(p => p.weapons.length === 0).length;
             let globalHTML = `<h3 class="font-orbitron font-bold text-sm text-white">DIAGNÓSTICO TÁCTICO GLOBAL</h3>`, globalMsgs = [];
             if(lowPhy >= 3) globalMsgs.push("⚠️ Alerta de Desgaste: Varios jugadores presentan un físico efectivo inferior a 75.");
             if(lowDef >= 3) globalMsgs.push("🛡️ Vulnerabilidad Defensiva: Escasa solidez en el marcaje individual general.");
-            if(noWeapons > 2) globalMsgs.push("⚡ Falta de Especialización: Existen perfiles sin armas tácticas definidas.");
             if(globalMsgs.length === 0) globalMsgs.push("✨ El equipo muestra un equilibrio excelente sin debilidades sistémicas graves.");
 
             document.getElementById('team-global-weaknesses').innerHTML = globalHTML + `<ul class="text-xs text-slate-300 space-y-1 mt-2">${globalMsgs.map(m => `<li>${m}</li>`).join('')}</ul>`;
@@ -1757,8 +1643,7 @@
                 let w = [];
                 const eff = getEffectiveStats(p);
                 if (eff.phy < 75) w.push({ title: "Físico Vulnerable", desc: "Sufre desgaste rápido y pierde duelos." });
-                if (eff.pac < 75) w.push({ title: "Motor Lento", desc: "Reacciona tarde en transiciones a la contra." });
-                if (eff.pas < 75) w.push({ title: "Salida Insegura", desc: "Propenso a fallar entregas bajo presión." });
+                if (eff.pac < 75) w.push({ title: "Motor Lento", desc: "Reacciona tarde en transiciones." });
                 if (p.weapons.length === 0) w.push({ title: "Ego Incompleto", desc: "Sin especialidad ni armas tácticas." });
                 if (w.length === 0) w.push({ title: "Perfil Sólido", desc: "Sin fisuras estadísticas graves.", type: "good" });
 
@@ -1774,7 +1659,6 @@
             }).join('');
         }
 
-        // --- LEGADO, RÉCORDS Y REBIRTH ---
         function renderLegacyTab() {
             const elite = roster.filter(p => calculateOVR(p.stats, p.pos) >= 99);
             document.getElementById('legacy-generation').innerText = generation;
@@ -1791,15 +1675,15 @@
             const topMvp = [...roster].sort((a,b)=>(b.mvpCount||0)-(a.mvpCount||0))[0];
             const peak = [...roster].sort((a,b)=>(b.peakOvr||b.ovr)-(a.peakOvr||a.ovr))[0];
             const record = (label,p,value) => p && value>0 ? `<div class="flex justify-between bg-slate-950 rounded-lg p-3 text-xs"><span class="text-slate-400">${label}</span><b class="text-white">${p.name} <span class="text-amber-400">${value}</span></b></div>` : '';
-            document.getElementById('legacy-records').innerHTML = record('Máximo goleador',topGoals,topGoals?.goals||0)+record('Máximo asistente',topAssists,topAssists?.assists||0)+record('Más MVP',topMvp,topMvp?.mvpCount||0)+record('Mayor OVR histórico',peak,peak?.peakOvr||peak?.ovr||0) || '<p class="text-xs text-slate-500">Aún no hay récords registrados.</p>';
-            document.getElementById('rebirth-history').innerHTML = rebirthHistory.length ? [...rebirthHistory].reverse().map(r=>`<div class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs flex justify-between gap-3"><span class="text-slate-400">${r.date} · Generación ${r.generation}</span><span class="text-rose-300">${r.players} jugadores reiniciados · -30 atributos</span></div>`).join('') : '<p class="text-xs text-slate-500">Todavía no se ha realizado ningún Rebirth.</p>';
+            document.getElementById('legacy-records').innerHTML = record('Máximo goleador',topGoals,topGoals?.goals||0)+record('Máximo asistente',topAssists,topAssists?.assists||0)+record('Más MVP',topMvp,topMvp?.mvpCount||0)+record('Mayor OVR histórico',peak,peak?.peakOvr||peak?.ovr||0) || '<p class="text-xs text-slate-500">Aún no hay récords.</p>';
+            document.getElementById('rebirth-history').innerHTML = rebirthHistory.length ? [...rebirthHistory].reverse().map(r=>`<div class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs flex justify-between gap-3"><span class="text-slate-400">${r.date} · Gen ${r.generation}</span><span class="text-rose-300">${r.players} jugadores reiniciados</span></div>`).join('') : '<p class="text-xs text-slate-500">Sin registros de Rebirth.</p>';
         }
 
         function performRebirth() {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede ejecutar Rebirth.', 'error');
             const elite = roster.filter(p => calculateOVR(p.stats,p.pos) >= 99);
             if(elite.length < 3) return showToast('Necesitas 3 jugadores con 99 OVR base.', 'error');
-            if(!confirm(`¿Confirmas el REBIRTH de toda la plantilla? Se restarán 30 puntos a cada atributo base (mínimo 30). Se conservarán armas, salarios e historial. Esta acción no se puede deshacer.`)) return;
+            if(!confirm(`¿Confirmas el REBIRTH de toda la plantilla? Se restarán 30 puntos a cada atributo base (mínimo 30).`)) return;
             const snapshot = roster.map(p=>({id:p.id,name:p.name,ovr:p.ovr,stats:{...p.stats}}));
             roster.forEach(p=>{
                 p.peakOvr = Math.max(p.peakOvr||0, p.ovr||calculateOVR(p.stats,p.pos));
@@ -1809,16 +1693,10 @@
             rebirthHistory.push({date:new Date().toLocaleString(),generation,players:roster.length,elite:elite.map(p=>p.name),snapshot});
             generation += 1;
             saveToLocalStorage(false);
-            renderDashboard();
-            renderRosterCards();
-            renderTrainingTab();
-            renderRadarTab();
-            renderSimulatorTab();
-            renderLegacyTab();
+            renderDashboard(); renderRosterCards(); renderTrainingTab(); renderRadarTab(); renderSimulatorTab(); renderLegacyTab();
             showToast(`REBIRTH COMPLETADO. Comienza la generación ${generation}.`, 'success');
         }
 
-        // Exportación
         function openSitesExportModal() {
             document.getElementById('sites-embed-code').value = `<iframe src="${window.location.href}" width="100%" height="800" frameborder="0" allowfullscreen style="border:none; border-radius:12px;"></iframe>`;
             document.getElementById('modal-sites-export').classList.remove('hidden');
@@ -1839,13 +1717,3 @@
     </script>
 </body>
 </html>
-```[cite: 2]
-
----
-
-### 2. Último paso en Supabase (muy importante)
-
-Para que el enlace del correo funcione con este único repositorio, entra en tu panel de **Supabase** > **Authentication** > **URL Configuration**:
-1. En **Redirect URLs**, añade la URL de tu repositorio principal:
-   `[https://delgadohernandezgonzalo-svg.github.io/bluelock-futsal-web/](https://delgadohernandezgonzalo-svg.github.io/bluelock-futsal-web/)`
-2. Guarda los cambios. Una vez comprobado que funciona, ya puedes borrar el otro repositorio (`blue-lock-futsal-password-reset`) de GitHub si quieres dejar tu cuenta limpia.
