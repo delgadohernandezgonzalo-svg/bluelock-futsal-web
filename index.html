@@ -24,18 +24,18 @@
         .font-rajdhani { font-family: 'Rajdhani', sans-serif; }
         .glow-yellow { box-shadow: 0 0 20px rgba(255, 204, 0, 0.4); }
         .glow-red { box-shadow: 0 0 15px rgba(255, 0, 85, 0.5); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #0a0e17; }
         ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #ffcc00; }
+        body:not(.authenticated) > header, body:not(.authenticated) > nav, body:not(.authenticated) > main { display: none !important; }
+        #auth-gate { display: none; }
+        body:not(.authenticated) #auth-gate { display: flex; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
-
-    <style>
-      body:not(.authenticated) > header, body:not(.authenticated) > nav, body:not(.authenticated) > main { display:none !important; }
-      #auth-gate { display:none; } body:not(.authenticated) #auth-gate { display:flex; }
-    </style>
 
     <section id="auth-gate" class="min-h-screen w-full items-center justify-center p-5 bg-[#060911]">
       <div class="w-full max-w-md bg-slate-900 border border-yellow-500/40 rounded-2xl p-7 shadow-2xl">
@@ -178,10 +178,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <span id="session-label" class="text-[10px] text-slate-400 font-rajdhani"></span>
-                <button id="signout-btn" onclick="signOutApp()" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs">SALIR</button>
-                <button onclick="saveToLocalStorage()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-400/50 text-yellow-300 text-xs font-orbitron font-bold transition-all glow-yellow">GUARDAR DATOS</button>
-                <button onclick="resetDataToDefault()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-orbitron font-bold transition-all">RESTABLECER</button>
-                <button onclick="openSitesExportModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 text-xs font-orbitron font-bold transition-all glow-red">EXPORTAR</button>
+                <button type="button" id="signout-btn" onclick="signOutApp()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-orbitron font-bold transition-all">SALIR</button>
+                <button type="button" onclick="saveToLocalStorage()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-400/50 text-yellow-300 text-xs font-orbitron font-bold transition-all glow-yellow">GUARDAR DATOS</button>
+                <button type="button" onclick="resetDataToDefault()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-orbitron font-bold transition-all">RESTABLECER</button>
+                <button type="button" onclick="openSitesExportModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 text-xs font-orbitron font-bold transition-all glow-red">EXPORTAR</button>
             </div>
         </div>
     </header>
@@ -189,16 +189,16 @@
     <!-- NAVIGATION TABS -->
     <nav class="bg-slate-950/80 border-b border-slate-800 sticky top-[61px] z-30 backdrop-blur-sm">
         <div class="max-w-7xl mx-auto flex overflow-x-auto no-scrollbar">
-            <button onclick="switchTab('tab-dashboard')" id="nav-tab-dashboard" class="nav-btn active flex items-center gap-2 px-4 py-3 border-b-2 border-yellow-400 text-yellow-400 font-orbitron text-xs font-bold whitespace-nowrap transition-all">DASHBOARD</button>
-            <button onclick="switchTab('tab-roster')" id="nav-tab-roster" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">PLANTILLA & SALARIOS</button>
-            <button onclick="switchTab('tab-training')" id="nav-tab-training" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">ENTRENAMIENTO</button>
-            <button onclick="switchTab('tab-radar')" id="nav-tab-radar" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">RADAR TÁCTICO</button>
-            <button onclick="switchTab('tab-simulator')" id="nav-tab-simulator" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">SIMULADOR & DUELOS</button>
-            <button onclick="switchTab('tab-synergies')" id="nav-tab-synergies" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">QUÍMICA & ROLES</button>
-            <button onclick="switchTab('tab-matches')" id="nav-tab-matches" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">PARTIDOS</button>
-            <button onclick="switchTab('tab-weapons')" id="nav-tab-weapons" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">ARMAS</button>
-            <button onclick="switchTab('tab-legacy')" id="nav-tab-legacy" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-amber-300 font-orbitron text-xs font-bold whitespace-nowrap transition-all">LEGADO & REBIRTH</button>
-            <button onclick="switchTab('tab-weaknesses')" id="nav-tab-weaknesses" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-rose-400 font-orbitron text-xs font-bold whitespace-nowrap transition-all">DEBILIDADES</button>
+            <button type="button" onclick="switchTab('tab-dashboard')" id="nav-tab-dashboard" class="nav-btn active flex items-center gap-2 px-4 py-3 border-b-2 border-yellow-400 text-yellow-400 font-orbitron text-xs font-bold whitespace-nowrap transition-all">DASHBOARD</button>
+            <button type="button" onclick="switchTab('tab-roster')" id="nav-tab-roster" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">PLANTILLA & SALARIOS</button>
+            <button type="button" onclick="switchTab('tab-training')" id="nav-tab-training" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">ENTRENAMIENTO</button>
+            <button type="button" onclick="switchTab('tab-radar')" id="nav-tab-radar" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">RADAR TÁCTICO</button>
+            <button type="button" onclick="switchTab('tab-simulator')" id="nav-tab-simulator" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">SIMULADOR & DUELOS</button>
+            <button type="button" onclick="switchTab('tab-synergies')" id="nav-tab-synergies" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">QUÍMICA & ROLES</button>
+            <button type="button" onclick="switchTab('tab-matches')" id="nav-tab-matches" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">PARTIDOS</button>
+            <button type="button" onclick="switchTab('tab-weapons')" id="nav-tab-weapons" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-white font-orbitron text-xs font-bold whitespace-nowrap transition-all">ARMAS</button>
+            <button type="button" onclick="switchTab('tab-legacy')" id="nav-tab-legacy" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-amber-300 font-orbitron text-xs font-bold whitespace-nowrap transition-all">LEGADO & REBIRTH</button>
+            <button type="button" onclick="switchTab('tab-weaknesses')" id="nav-tab-weaknesses" class="nav-btn flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-slate-400 hover:text-rose-400 font-orbitron text-xs font-bold whitespace-nowrap transition-all">DEBILIDADES</button>
         </div>
     </nav>
 
@@ -262,7 +262,7 @@
                     <h2 class="font-orbitron font-bold text-lg text-white">PLANTILLA Y OFERTAS NEL</h2>
                     <p class="text-slate-400 text-xs">Las stats en verde indican buffs activos generados por sus armas. El salario se calcula automáticamente.</p>
                 </div>
-                <button onclick="openAddPlayerModal()" class="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs glow-yellow shadow-lg">AÑADIR JUGADOR</button>
+                <button type="button" onclick="openAddPlayerModal()" class="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs glow-yellow shadow-lg">AÑADIR JUGADOR</button>
             </div>
             <div id="roster-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
         </section>
@@ -315,7 +315,7 @@
                                 <option value="phy">FÍSICO (PHY)</option>
                                 <option value="con">CONTROL (CON)</option>
                             </select>
-                            <button onclick="applyTraining()" class="px-5 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs shadow-lg shadow-yellow-500/20">COMPLETAR SESIÓN</button>
+                            <button type="button" onclick="applyTraining()" class="px-5 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs shadow-lg shadow-yellow-500/20">COMPLETAR SESIÓN</button>
                         </div>
                     </div>
 
@@ -355,9 +355,9 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 p-5 rounded-2xl space-y-4">
                     <h3 class="font-orbitron font-bold text-sm text-white">SIMULADOR DE QUINTETOS (5 JUGADORES)</h3>
-                    <p class="text-xs text-slate-400">Selecciona 5 jugadores para evaluar su química, equilibrio y potencial táctico:</p>
+                    <p class="text-xs text-slate-400">Selecciona 5 jugadores distintos para evaluar su química, equilibrio y potencial táctico:</p>
                     <div id="sim-player-selectors" class="grid grid-cols-1 sm:grid-cols-5 gap-2"></div>
-                    <button onclick="runQuintetSimulation()" class="w-full py-2 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs glow-yellow">SIMULAR QUINTETO</button>
+                    <button type="button" onclick="runQuintetSimulation()" class="w-full py-2 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs glow-yellow">SIMULAR QUINTETO</button>
                     <div id="sim-results" class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 hidden">
                         <div class="grid grid-cols-3 gap-2 text-center font-orbitron text-xs">
                             <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 block">OVR</span><span id="sim-ovr" class="text-yellow-400 font-bold text-sm">--</span></div>
@@ -456,9 +456,9 @@
                                     <option value="phy">Mejora PHY (Físico)</option>
                                     <option value="con">Mejora CON (Control)</option>
                                 </select>
-                                <input type="number" id="new-weapon-amount" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 text-xs text-center text-white" value="3" title="Puntos de mejora">
+                                <input type="number" id="new-weapon-amount" min="0" max="20" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 text-xs text-center text-white" value="3" title="Puntos de mejora">
                             </div>
-                            <button onclick="addWeaponToSelectedPlayer()" class="w-full py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs rounded-lg transition-all">AGREGAR ARMA</button>
+                            <button type="button" onclick="addWeaponToSelectedPlayer()" class="w-full py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-orbitron font-bold text-xs rounded-lg transition-all">AGREGAR ARMA</button>
                         </div>
                     </div>
                     <div class="lg:col-span-7 bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
@@ -481,7 +481,7 @@
                     <h3 class="font-orbitron font-bold text-sm text-white">PROYECTO REBIRTH</h3>
                     <p class="text-xs text-slate-300 leading-relaxed">Cuando al menos <b>3 jugadores alcancen 99 OVR base</b>, podrás reiniciar el crecimiento de toda la plantilla. Cada atributo base baja 30 puntos (mínimo 30). Las armas, salarios, estadísticas históricas y récords máximos se conservan.</p>
                     <div id="rebirth-status" class="text-xs p-3 rounded-lg bg-slate-950 border border-slate-800 text-amber-300">Necesitas 3 jugadores con 99 OVR.</div>
-                    <button id="rebirth-button" onclick="performRebirth()" disabled class="w-full py-3 rounded-lg bg-rose-600/40 text-slate-500 font-orbitron font-bold text-xs disabled:cursor-not-allowed">DESBLOQUEAR REBIRTH</button>
+                    <button type="button" id="rebirth-button" onclick="performRebirth()" disabled class="w-full py-3 rounded-lg bg-rose-600/40 text-slate-500 font-orbitron font-bold text-xs disabled:cursor-not-allowed">DESBLOQUEAR REBIRTH</button>
                     <p class="text-[10px] text-slate-500">La operación afecta a todos los jugadores. Se guardará un registro de cada generación.</p>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
@@ -508,9 +508,12 @@
     <!-- MODAL EDITAR JUGADOR -->
     <div id="modal-player-editor" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border-2 border-yellow-500/50 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-            <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-                <h3 id="modal-player-name" class="font-orbitron font-black text-lg text-white">EVOLUCIÓN FICHA</h3>
-                <div id="modal-player-ovr-badge" class="px-3 py-1 rounded bg-yellow-400 text-slate-950 font-orbitron font-black text-sm">OVR --</div>
+            <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
+                <h3 id="modal-player-name" class="font-orbitron font-black text-lg text-white truncate">EVOLUCIÓN FICHA</h3>
+                <div class="flex items-center gap-2">
+                    <div id="modal-player-ovr-badge" class="px-3 py-1 rounded bg-yellow-400 text-slate-950 font-orbitron font-black text-sm">OVR --</div>
+                    <button type="button" onclick="closePlayerModal()" class="text-slate-400 hover:text-white font-bold px-2">✕</button>
+                </div>
             </div>
             <div class="p-5 overflow-y-auto space-y-4">
                 <input type="hidden" id="edit-player-id">
@@ -530,8 +533,8 @@
                 </div>
                 <div><label class="block text-[11px] font-orbitron text-slate-400 mb-1">URL IMAGEN:</label><input type="url" id="edit-img" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-white"></div>
                 <div class="grid grid-cols-3 gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                    <div><label class="block text-[10px] font-orbitron text-slate-400 mb-1">GOLES:</label><input type="number" id="edit-goals" class="w-full bg-slate-900 border border-slate-700 rounded px-2 text-xs text-white"></div>
-                    <div><label class="block text-[10px] font-orbitron text-slate-400 mb-1">ASISTS:</label><input type="number" id="edit-assists" class="w-full bg-slate-900 border border-slate-700 rounded px-2 text-xs text-white"></div>
+                    <div><label class="block text-[10px] font-orbitron text-slate-400 mb-1">GOLES:</label><input type="number" id="edit-goals" min="0" class="w-full bg-slate-900 border border-slate-700 rounded px-2 text-xs text-white"></div>
+                    <div><label class="block text-[10px] font-orbitron text-slate-400 mb-1">ASISTS:</label><input type="number" id="edit-assists" min="0" class="w-full bg-slate-900 border border-slate-700 rounded px-2 text-xs text-white"></div>
                     <div><label class="block text-[10px] font-orbitron text-slate-400 mb-1">TITULAR:</label><input type="number" id="edit-starts" class="w-full bg-slate-900 border border-slate-700 rounded px-2 text-xs text-emerald-400 font-bold" readonly title="Auto-calculado"></div>
                 </div>
                 <div class="space-y-3 pt-2">
@@ -546,8 +549,8 @@
                 </div>
             </div>
             <div class="bg-slate-950 px-5 py-3 border-t border-slate-800 flex justify-between gap-2">
-                <button onclick="closePlayerModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-orbitron text-xs font-bold">CANCELAR</button>
-                <button onclick="savePlayerEdit()" class="px-5 py-2 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs glow-yellow">GUARDAR</button>
+                <button type="button" onclick="closePlayerModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-orbitron text-xs font-bold">CANCELAR</button>
+                <button type="button" onclick="savePlayerEdit()" class="px-5 py-2 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs glow-yellow">GUARDAR</button>
             </div>
         </div>
     </div>
@@ -557,13 +560,13 @@
         <div class="bg-slate-900 border-2 border-rose-500/50 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col">
             <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
                 <h3 class="font-orbitron font-black text-lg text-white">EXPORTACIÓN</h3>
-                <button onclick="closeSitesModal()" class="text-slate-400 font-bold">✕</button>
+                <button type="button" onclick="closeSitesModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
             </div>
             <div class="p-5 space-y-4">
                 <textarea id="sites-embed-code" readonly rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-[11px] font-mono text-yellow-300"></textarea>
                 <div class="flex gap-2">
-                    <button onclick="copyEmbedCode()" class="flex-1 py-2.5 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs">COPIAR IFRAME</button>
-                    <button onclick="downloadStandaloneApp()" class="flex-1 py-2.5 rounded-lg bg-slate-800 text-slate-200 font-orbitron font-bold text-xs border border-slate-600">DESCARGAR APP</button>
+                    <button type="button" onclick="copyEmbedCode()" class="flex-1 py-2.5 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs">COPIAR IFRAME</button>
+                    <button type="button" onclick="downloadStandaloneApp()" class="flex-1 py-2.5 rounded-lg bg-slate-800 text-slate-200 font-orbitron font-bold text-xs border border-slate-600">DESCARGAR APP</button>
                 </div>
             </div>
         </div>
@@ -574,7 +577,7 @@
         <div class="bg-slate-900 border-2 border-yellow-500/50 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col">
             <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
                 <h3 class="font-orbitron font-black text-lg text-white">NUEVO RECLUTA</h3>
-                <button onclick="closeAddPlayerModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
+                <button type="button" onclick="closeAddPlayerModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
             </div>
             <div class="p-5 overflow-y-auto space-y-4">
                 <div><label class="block text-[11px] font-orbitron text-slate-400 mb-1">NOMBRE:</label><input type="text" id="add-name" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-xs text-white"></div>
@@ -586,8 +589,8 @@
                 </div>
             </div>
             <div class="bg-slate-950 px-5 py-3 border-t border-slate-800 flex justify-end gap-2">
-                <button onclick="closeAddPlayerModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-orbitron text-xs font-bold">CANCELAR</button>
-                <button onclick="saveNewPlayer()" class="px-5 py-2 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs glow-yellow">INSCRIBIR</button>
+                <button type="button" onclick="closeAddPlayerModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-orbitron text-xs font-bold">CANCELAR</button>
+                <button type="button" onclick="saveNewPlayer()" class="px-5 py-2 rounded-lg bg-yellow-400 text-slate-950 font-orbitron font-bold text-xs glow-yellow">INSCRIBIR</button>
             </div>
         </div>
     </div>
@@ -598,16 +601,23 @@
     <script>
         const formatMoney = (num) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(num);
 
+        const escapeHtml = (str) => String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+
         function calculatePlayerValue(p) {
             let val = (p.ovr * 100000);
             val += (p.goals || 0) * 150000;
             val += (p.assists || 0) * 100000;
             val += (p.starts || 0) * 50000;
-            if(p.weapons && Array.isArray(p.weapons)) {
+            if (p.weapons && Array.isArray(p.weapons)) {
                 p.weapons.forEach(w => {
                     val += 75000;
-                    if (w.amount && parseInt(w.amount)) {
-                        val += parseInt(w.amount) * 20000;
+                    if (w.amount && parseInt(w.amount, 10)) {
+                        val += parseInt(w.amount, 10) * 20000;
                     }
                 });
             }
@@ -616,10 +626,10 @@
 
         function getEffectiveStats(p) {
             let eff = { ...p.stats };
-            if(p.weapons && Array.isArray(p.weapons)) {
+            if (p.weapons && Array.isArray(p.weapons)) {
                 p.weapons.forEach(w => {
                     if (w.stat && w.stat !== 'none' && eff[w.stat] !== undefined) {
-                        eff[w.stat] = Math.min(99, eff[w.stat] + (parseInt(w.amount) || 0));
+                        eff[w.stat] = Math.min(99, eff[w.stat] + (parseInt(w.amount, 10) || 0));
                     }
                 });
             }
@@ -640,7 +650,10 @@
             { id: "julian", name: "Julian", title: "Original Makako", ovr: 82, pos: "MC", height: 175, weight: 70, role: "Creador de juego", stats: { pac: 80, dri: 82, sho: 80, def: 75, pas: 85, phy: 78, con: 82 }, weapons: [{name: "Visión de Juego", stat: "pas", amount: 3}], img: "", goals: 0, assists: 0, starts: 0 }
         ];
 
-        DEFAULT_ROSTER.forEach(p => p.ovr = _calcOvr(p.stats, p.pos));
+        DEFAULT_ROSTER.forEach(p => {
+            p.ovr = _calcOvr(p.stats, p.pos);
+            p.peakOvr = p.ovr;
+        });
 
         const DEFAULT_SYNERGIES = [
             { id: "syn-1", name: "El Demonio y la Sombra", playerIds: ["llama", "santi"], description: "Sinergia letal por bandas. La Metavisión de Llama alimenta la velocidad explosiva de Santi para contragolpes fulminantes." },
@@ -657,9 +670,10 @@
             { id: "syn-12", name: "Genio en Explosión", playerIds: ["messi", "sergio"], description: "Gracias al marcaje individual de Sergio, Messi tiene más espacio para poder jugar con tranquilidad y aguante con más confianza." }
         ];
 
+        const DEFAULT_LINEUP = { slot0: "enzo", slot1: "david", slot2: "llama", slot3: "santi", slot4: "alejandro" };
         const AVAILABLE_ROLES = ["Portero", "Cierre", "Ala izquierdo", "Ala derecho", "Pívot", "Creador de juego", "Finalizador", "Especialista defensivo", "Revulsivo", "Falso pívot"];
 
-        let roster = [], synergies = [], matches = [], pitchLineup = { slot0: "enzo", slot1: "david", slot2: "llama", slot3: "santi", slot4: "alejandro" };
+        let roster = [], synergies = [], matches = [], pitchLineup = { ...DEFAULT_LINEUP };
         let generation = 1, rebirthHistory = [];
 
         const STORAGE_KEY = 'EGO_BLUE_LOCK_FUTSAL_DATA_V7';
@@ -928,14 +942,14 @@
                 try {
                     const res = await supabaseClient.from('team_members').select('role').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
                     membership = res.data;
-                } catch(err) {
+                } catch (err) {
                     console.warn("No se pudo leer team_members:", err);
                 }
-                
+
                 if (!membership) {
                     try {
                         await supabaseClient.from('team_members').upsert({ team_id: TEAM_ID, user_id: user.id, role: 'player' }, { onConflict: 'team_id,user_id' });
-                    } catch(err) {
+                    } catch (err) {
                         console.warn("No se pudo crear membresía por defecto:", err);
                     }
                     membership = { role: 'player' };
@@ -946,7 +960,7 @@
                 try {
                     const plRes = await supabaseClient.from('players').select('id').eq('team_id', TEAM_ID).eq('user_id', user.id).maybeSingle();
                     playerLink = plRes.data;
-                } catch(err) {}
+                } catch (err) {}
                 currentPlayerId = playerLink?.id || null;
 
                 document.body.classList.add('authenticated');
@@ -956,7 +970,7 @@
                 subscribeRealtime();
             } catch (err) {
                 console.error("enterApp error:", err);
-                document.body.classList.remove('authenticated');
+                leaveApp();
                 const box = document.getElementById('auth-error');
                 box.classList.remove('text-emerald-400');
                 box.classList.add('text-rose-400');
@@ -966,17 +980,40 @@
         }
 
         function renderAllApp() {
-            renderDashboard(); renderRosterCards(); renderSynergiesTab(); renderRolesManager(); renderMatchesTab(); renderWeaponsTab(); renderWeaknessesTab(); renderRadarTab(); renderSimulatorTab(); renderTrainingTab(); renderLegacyTab();
+            renderDashboard();
+            renderRosterCards();
+            renderSynergiesTab();
+            renderRolesManager();
+            renderMatchesTab();
+            renderWeaponsTab(true);
+            renderWeaknessesTab();
+            renderRadarTab();
+            renderSimulatorTab();
+            renderTrainingTab();
+            renderLegacyTab();
         }
 
-        async function signOutApp() { if (realtimeChannel) await supabaseClient.removeChannel(realtimeChannel); await supabaseClient.auth.signOut(); }
-        function leaveApp() { currentUser=null; currentRole=null; currentPlayerId=null; document.body.classList.remove('authenticated'); if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel); realtimeChannel=null; showLogin(); }
+        async function signOutApp() {
+            if (realtimeChannel) await supabaseClient.removeChannel(realtimeChannel);
+            await supabaseClient.auth.signOut();
+            leaveApp();
+        }
+
+        function leaveApp() {
+            currentUser = null;
+            currentRole = null;
+            currentPlayerId = null;
+            document.body.classList.remove('authenticated');
+            if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
+            realtimeChannel = null;
+            showLogin();
+        }
 
         async function loadFromSupabase() {
             try {
-                const names = ['players','weapons','synergies','synergy_players','matches','match_contributions','lineups','app_settings','rebirth_history'];
+                const names = ['players', 'weapons', 'synergies', 'synergy_players', 'matches', 'match_contributions', 'lineups', 'app_settings', 'rebirth_history'];
                 const results = await Promise.all(names.map(name => name === 'synergy_players' ? supabaseClient.from(name).select('*') : supabaseClient.from(name).select('*').eq('team_id', TEAM_ID)));
-                
+
                 const data = {};
                 names.forEach((name, i) => {
                     data[name] = results[i].error ? [] : (results[i].data || []);
@@ -987,27 +1024,98 @@
                     return;
                 }
 
-                const weaponsByPlayer = {}; 
-                data.weapons.forEach(w => (weaponsByPlayer[w.player_id] ||= []).push({name:w.name,stat:w.stat||'none',amount:Number(w.amount)||0,_dbId:w.id,...(w.description?{description:w.description}:{}) ,...(w.extra_data||{})}));
-                
-                roster = data.players.map(p => ({id:p.id,name:p.name,title:p.title||'Jugador',pos:p.position||'MC',height:p.height??null,weight:p.extra_data?.weight??null,role:p.extra_data?.role||'',authUserId:p.user_id||null,ovr:p.ovr??40,peakOvr:p.peak_ovr??p.ovr??40,stats:p.stats||{},weapons:weaponsByPlayer[p.id]||[],img:p.image_url||'',...(p.career_stats||{}),...(p.extra_data?.app_fields||{})}));
-                
-                const linksBySynergy = {}; 
-                data.synergy_players.forEach(x => (linksBySynergy[x.synergy_id] ||= []).push(x.player_id));
-                
-                synergies = data.synergies.map(x=>({id:x.id,name:x.name,description:x.description||'',playerIds:linksBySynergy[x.id]||[],...(x.extra_data||{})}));
-                if (synergies.length === 0) synergies = DEFAULT_SYNERGIES;
+                const weaponsByPlayer = {};
+                data.weapons.forEach(w => (weaponsByPlayer[w.player_id] ||= []).push({
+                    name: w.name,
+                    stat: w.stat || 'none',
+                    amount: Number(w.amount) || 0,
+                    _dbId: w.id,
+                    ...(w.description ? { description: w.description } : {}),
+                    ...(w.extra_data || {})
+                }));
 
-                const contribByMatch = {}; 
-                data.match_contributions.forEach(c => { (contribByMatch[c.match_id] ||= {})[c.player_id] = {starts:c.started?1:0,goals:c.goals||0,assists:c.assists||0,mvp:c.mvp?1:0}; });
-                
-                matches = data.matches.map(m=>({id:m.id,date:m.match_date?new Date(m.match_date).toLocaleDateString('es-ES'):'',rival:m.opponent||'',gf:m.home_score||0,ga:m.away_score||0,scorers:m.extra_data?.scorers||'',assists:m.extra_data?.assists||'',mvp:roster.find(p=>p.id===m.mvp_player_id)?.name||'',contribution:contribByMatch[m.id]||{}}));
-                
-                const settings = Object.fromEntries(data.app_settings.map(x=>[x.setting_key,x.setting_value]));
-                generation = Number(settings.generation)||1;
-                rebirthHistory = data.rebirth_history.map(r=>({id:r.id,date:new Date(r.created_at).toLocaleString('es-ES'),generation:r.generation,players:r.snapshot?.players||0,elite:r.snapshot?.elite||[],snapshot:r.snapshot?.snapshot||r.snapshot}));
-                
-                roster.forEach(player=>{player.starts=Number(player.starts)||0;player.appearances=Number(player.appearances)||player.starts;player.goals=Number(player.goals)||0;player.assists=Number(player.assists)||0;player.mvpCount=Number(player.mvpCount)||0;player.ratingHistory=Array.isArray(player.ratingHistory)?player.ratingHistory:[];});
+                roster = data.players.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    title: p.title || 'Jugador',
+                    pos: p.position || 'MC',
+                    height: p.height ?? null,
+                    weight: p.extra_data?.weight ?? null,
+                    role: p.extra_data?.role || '',
+                    authUserId: p.user_id || null,
+                    ovr: p.ovr ?? 40,
+                    peakOvr: p.peak_ovr ?? p.ovr ?? 40,
+                    stats: p.stats || { pac: 75, dri: 75, sho: 75, def: 75, pas: 75, phy: 75, con: 75 },
+                    weapons: weaponsByPlayer[p.id] || [],
+                    img: p.image_url || '',
+                    ...(p.career_stats || {}),
+                    ...(p.extra_data?.app_fields || {})
+                }));
+
+                const linksBySynergy = {};
+                data.synergy_players.forEach(x => (linksBySynergy[x.synergy_id] ||= []).push(x.player_id));
+
+                synergies = data.synergies.map(x => ({
+                    id: x.id,
+                    name: x.name,
+                    description: x.description || '',
+                    playerIds: linksBySynergy[x.id] || [],
+                    ...(x.extra_data || {})
+                }));
+                if (synergies.length === 0) synergies = JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
+
+                const contribByMatch = {};
+                data.match_contributions.forEach(c => {
+                    (contribByMatch[c.match_id] ||= {})[c.player_id] = {
+                        starts: c.started ? 1 : 0,
+                        goals: c.goals || 0,
+                        assists: c.assists || 0,
+                        mvp: c.mvp ? 1 : 0
+                    };
+                });
+
+                matches = data.matches.map(m => ({
+                    id: m.id,
+                    date: m.match_date ? new Date(m.match_date).toLocaleDateString('es-ES') : '',
+                    rival: m.opponent || '',
+                    gf: m.home_score || 0,
+                    ga: m.away_score || 0,
+                    scorers: m.extra_data?.scorers || '',
+                    assists: m.extra_data?.assists || '',
+                    mvp: roster.find(p => p.id === m.mvp_player_id)?.name || '',
+                    contribution: contribByMatch[m.id] || {}
+                }));
+
+                const settings = Object.fromEntries(data.app_settings.map(x => [x.setting_key, x.setting_value]));
+                generation = Number(settings.generation) || 1;
+
+                if (settings.pitchLineup && typeof settings.pitchLineup === 'object') {
+                    pitchLineup = { ...DEFAULT_LINEUP, ...settings.pitchLineup };
+                } else {
+                    const currentLineupRow = data.lineups.find(l => l.id === 'current-lineup') || data.lineups[0];
+                    if (currentLineupRow?.extra_data?.pitchLineup) {
+                        pitchLineup = { ...DEFAULT_LINEUP, ...currentLineupRow.extra_data.pitchLineup };
+                    }
+                }
+
+                rebirthHistory = data.rebirth_history.map(r => ({
+                    id: r.id,
+                    _synced: true,
+                    date: r.created_at ? new Date(r.created_at).toLocaleString('es-ES') : '',
+                    generation: r.generation,
+                    players: r.snapshot?.players || 0,
+                    elite: r.snapshot?.elite || [],
+                    snapshot: r.snapshot?.snapshot || r.snapshot
+                }));
+
+                roster.forEach(player => {
+                    player.starts = Number(player.starts) || 0;
+                    player.appearances = Number(player.appearances) || player.starts;
+                    player.goals = Number(player.goals) || 0;
+                    player.assists = Number(player.assists) || 0;
+                    player.mvpCount = Number(player.mvpCount) || 0;
+                    player.ratingHistory = Array.isArray(player.ratingHistory) ? player.ratingHistory : [];
+                });
             } catch (err) {
                 console.warn("Supabase load fallback to defaults:", err);
                 loadDefaultLocalData();
@@ -1018,94 +1126,310 @@
             roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
             synergies = JSON.parse(JSON.stringify(DEFAULT_SYNERGIES));
             matches = [];
+            pitchLineup = { ...DEFAULT_LINEUP };
             generation = 1;
             rebirthHistory = [];
+        }
+
+        function resetDataToDefault() {
+            if (currentUser && currentRole !== 'admin') {
+                return showToast('Solo el administrador puede restablecer los datos.', 'error');
+            }
+            if (!confirm('¿Restablecer toda la plantilla, sinergias, alineación y partidos a los valores predeterminados?')) {
+                return;
+            }
+            loadDefaultLocalData();
+            saveToLocalStorage(false);
+            renderAllApp();
+            showToast('Datos restablecidos a valores iniciales', 'success');
         }
 
         function subscribeRealtime() {
             if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
             realtimeChannel = supabaseClient.channel('neo-makakos-live')
-              .on('postgres_changes',{event:'*',schema:'public',table:'players',filter:`team_id=eq.${TEAM_ID}`},()=>refreshRemote())
-              .on('postgres_changes',{event:'*',schema:'public',table:'weapons',filter:`team_id=eq.${TEAM_ID}`},()=>refreshRemote())
-              .on('postgres_changes',{event:'*',schema:'public',table:'matches',filter:`team_id=eq.${TEAM_ID}`},()=>refreshRemote())
-              .on('postgres_changes',{event:'*',schema:'public',table:'synergies',filter:`team_id=eq.${TEAM_ID}`},()=>refreshRemote())
-              .on('postgres_changes',{event:'*',schema:'public',table:'synergy_players'},()=>refreshRemote())
-              .on('postgres_changes',{event:'*',schema:'public',table:'match_contributions',filter:`team_id=eq.${TEAM_ID}`},()=>refreshRemote())
-              .on('postgres_changes',{event:'*',schema:'public',table:'app_settings',filter:`team_id=eq.${TEAM_ID}`},()=>refreshRemote())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `team_id=eq.${TEAM_ID}` }, () => refreshRemote())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'weapons', filter: `team_id=eq.${TEAM_ID}` }, () => refreshRemote())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: `team_id=eq.${TEAM_ID}` }, () => refreshRemote())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'synergies', filter: `team_id=eq.${TEAM_ID}` }, () => refreshRemote())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'synergy_players' }, () => refreshRemote())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'match_contributions', filter: `team_id=eq.${TEAM_ID}` }, () => refreshRemote())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings', filter: `team_id=eq.${TEAM_ID}` }, () => refreshRemote())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'rebirth_history', filter: `team_id=eq.${TEAM_ID}` }, () => refreshRemote())
               .subscribe();
         }
-        let remoteRefreshBusy=false;
-        async function refreshRemote() { if(syncRunning || remoteRefreshBusy) return; remoteRefreshBusy=true; try { await loadFromSupabase(); renderAllApp(); } catch(e) { console.error('Realtime refresh:',e); } finally { remoteRefreshBusy=false; } }
+
+        let remoteRefreshBusy = false;
+        async function refreshRemote() {
+            if (syncRunning || remoteRefreshBusy) return;
+            remoteRefreshBusy = true;
+            try {
+                await loadFromSupabase();
+                renderAllApp();
+            } catch (e) {
+                console.error('Realtime refresh:', e);
+            } finally {
+                remoteRefreshBusy = false;
+            }
+        }
 
         async function syncDatabase() {
             if (currentRole !== 'admin') return;
-            if (syncRunning) { syncQueued=true; return; }
-            syncRunning=true;
+            if (syncRunning) { syncQueued = true; return; }
+            syncRunning = true;
             try {
-                const {data:sessionData}=await supabaseClient.auth.getSession(); if(!sessionData.session) return;
-                const playerRows=roster.map(p=>({id:p.id,team_id:TEAM_ID,user_id:p.authUserId||(p.id===currentPlayerId?currentUser.id:null),name:p.name,position:p.pos,height:p.height, title:p.title,image_url:p.img||null,ovr:p.ovr,peak_ovr:p.peakOvr||p.ovr,stats:p.stats||{},career_stats:{goals:p.goals||0,assists:p.assists||0,starts:p.starts||0,appearances:p.appearances||0,mvpCount:p.mvpCount||0,ratingHistory:p.ratingHistory||[]},extra_data:{weight:p.weight??null,role:p.role||'',app_fields:{}}}));
-                const weaponRows=[]; roster.forEach(p=>(p.weapons||[]).forEach((w,i)=>weaponRows.push({id:(typeof w==='object'&&(w._dbId||(w._dbId=crypto.randomUUID())))||crypto.randomUUID(),team_id:TEAM_ID,player_id:p.id,name:typeof w==='string'?w:w.name,stat:typeof w==='string'?'none':(w.stat||'none'),amount:typeof w==='string'?0:(Number(w.amount)||0),description:typeof w==='string'?null:(w.description||null),extra_data:{}})));
-                const synergyRows=synergies.map(s=>({id:s.id,team_id:TEAM_ID,name:s.name,description:s.description||'',bonus:{},extra_data:{}}));
-                const linkRows=synergies.flatMap(s=>(s.playerIds||[]).map(pid=>({synergy_id:s.id,player_id:pid})));
-                const matchRows=matches.map(m=>({id:m.id,team_id:TEAM_ID,opponent:m.rival,match_date:parseLocalDate(m.date),home_score:m.gf,away_score:m.ga,mvp_player_id:roster.find(p=>p.name.toLowerCase()===String(m.mvp||'').toLowerCase())?.id||null,extra_data:{scorers:m.scorers||'',assists:m.assists||''},created_by:currentUser.id}));
-                const contributionRows=matches.flatMap(m=>Object.entries(m.contribution||{}).map(([pid,c])=>({id:`${m.id}-${pid}`,team_id:TEAM_ID,match_id:m.id,player_id:pid,goals:c.goals||0,assists:c.assists||0,started:(c.starts||0)>0,appearances:true,mvp:(c.mvp||0)>0,extra_data:{starts:c.starts||0}})));
-                const desired={players:playerRows.map(x=>x.id),weapons:weaponRows.map(x=>x.id),synergies:synergyRows.map(x=>x.id),matches:matchRows.map(x=>x.id),match_contributions:contributionRows.map(x=>x.id)};
-                {const {data:oldSynergies}=await supabaseClient.from('synergies').select('id').eq('team_id',TEAM_ID); const oldIds=(oldSynergies||[]).map(x=>x.id); if(oldIds.length){await supabaseClient.from('synergy_players').delete().in('synergy_id',oldIds);}}
-                const deleteOrder=['match_contributions','weapons','synergies','matches','players'];
-                for (const table of deleteOrder) { const {data:existing}=await supabaseClient.from(table).select('id').eq('team_id',TEAM_ID); const stale=(existing||[]).map(x=>x.id).filter(id=>!desired[table].includes(id)); if(stale.length){await supabaseClient.from(table).delete().in('id',stale);} }
-                const operations=[['players',playerRows,'id'],['weapons',weaponRows,'id'],['synergies',synergyRows,'id'],['matches',matchRows,'id'],['match_contributions',contributionRows,'id']];
-                for (const [table,rows,key] of operations) { if(rows.length){await supabaseClient.from(table).upsert(rows,{onConflict:key});} }
-                if(linkRows.length){await supabaseClient.from('synergy_players').insert(linkRows);}
-                await supabaseClient.from('lineups').upsert({id:'current-lineup',team_id:TEAM_ID,name:'Alineación actual',player_ids:['slot0','slot1','slot2','slot3','slot4'].map(k=>pitchLineup[k]).filter(Boolean),extra_data:{pitchLineup}},{onConflict:'id'});
-                for(const [key,value] of [['generation',generation],['pitchLineup',pitchLineup]]){await supabaseClient.from('app_settings').upsert({team_id:TEAM_ID,setting_key:key,setting_value:value},{onConflict:'team_id,setting_key'});}
+                const { data: sessionData } = await supabaseClient.auth.getSession();
+                if (!sessionData.session) return;
+
+                const playerRows = roster.map(p => ({
+                    id: p.id,
+                    team_id: TEAM_ID,
+                    user_id: p.authUserId || (p.id === currentPlayerId ? currentUser.id : null),
+                    name: p.name,
+                    position: p.pos,
+                    height: p.height,
+                    title: p.title,
+                    image_url: p.img || null,
+                    ovr: p.ovr,
+                    peak_ovr: p.peakOvr || p.ovr,
+                    stats: p.stats || {},
+                    career_stats: {
+                        goals: p.goals || 0,
+                        assists: p.assists || 0,
+                        starts: p.starts || 0,
+                        appearances: p.appearances || 0,
+                        mvpCount: p.mvpCount || 0,
+                        ratingHistory: p.ratingHistory || []
+                    },
+                    extra_data: {
+                        weight: p.weight ?? null,
+                        role: p.role || '',
+                        app_fields: {}
+                    }
+                }));
+
+                const weaponRows = [];
+                roster.forEach(p => (p.weapons || []).forEach(w => weaponRows.push({
+                    id: (typeof w === 'object' && (w._dbId || (w._dbId = crypto.randomUUID()))) || crypto.randomUUID(),
+                    team_id: TEAM_ID,
+                    player_id: p.id,
+                    name: typeof w === 'string' ? w : w.name,
+                    stat: typeof w === 'string' ? 'none' : (w.stat || 'none'),
+                    amount: typeof w === 'string' ? 0 : (Number(w.amount) || 0),
+                    description: typeof w === 'string' ? null : (w.description || null),
+                    extra_data: {}
+                })));
+
+                const synergyRows = synergies.map(s => ({
+                    id: s.id,
+                    team_id: TEAM_ID,
+                    name: s.name,
+                    description: s.description || '',
+                    bonus: {},
+                    extra_data: {}
+                }));
+
+                const linkRows = synergies.flatMap(s => (s.playerIds || []).map(pid => ({
+                    synergy_id: s.id,
+                    player_id: pid
+                })));
+
+                const matchRows = matches.map(m => ({
+                    id: m.id,
+                    team_id: TEAM_ID,
+                    opponent: m.rival,
+                    match_date: parseLocalDate(m.date),
+                    home_score: m.gf,
+                    away_score: m.ga,
+                    mvp_player_id: roster.find(p => p.name.toLowerCase() === String(m.mvp || '').toLowerCase())?.id || null,
+                    extra_data: { scorers: m.scorers || '', assists: m.assists || '' },
+                    created_by: currentUser.id
+                }));
+
+                const contributionRows = matches.flatMap(m => Object.entries(m.contribution || {}).map(([pid, c]) => ({
+                    id: `${m.id}-${pid}`,
+                    team_id: TEAM_ID,
+                    match_id: m.id,
+                    player_id: pid,
+                    goals: c.goals || 0,
+                    assists: c.assists || 0,
+                    started: (c.starts || 0) > 0,
+                    appearances: true,
+                    mvp: (c.mvp || 0) > 0,
+                    extra_data: { starts: c.starts || 0 }
+                })));
+
+                const desired = {
+                    players: playerRows.map(x => x.id),
+                    weapons: weaponRows.map(x => x.id),
+                    synergies: synergyRows.map(x => x.id),
+                    matches: matchRows.map(x => x.id),
+                    match_contributions: contributionRows.map(x => x.id)
+                };
+
+                const { data: oldSynergies } = await supabaseClient.from('synergies').select('id').eq('team_id', TEAM_ID);
+                const oldIds = (oldSynergies || []).map(x => x.id);
+                if (oldIds.length) {
+                    await supabaseClient.from('synergy_players').delete().in('synergy_id', oldIds);
+                }
+
+                const deleteOrder = ['match_contributions', 'weapons', 'synergies', 'matches', 'players'];
+                for (const table of deleteOrder) {
+                    const { data: existing } = await supabaseClient.from(table).select('id').eq('team_id', TEAM_ID);
+                    const stale = (existing || []).map(x => x.id).filter(id => !desired[table].includes(id));
+                    if (stale.length) {
+                        await supabaseClient.from(table).delete().in('id', stale);
+                    }
+                }
+
+                const operations = [
+                    ['players', playerRows, 'id'],
+                    ['weapons', weaponRows, 'id'],
+                    ['synergies', synergyRows, 'id'],
+                    ['matches', matchRows, 'id'],
+                    ['match_contributions', contributionRows, 'id']
+                ];
+                for (const [table, rows, key] of operations) {
+                    if (rows.length) {
+                        await supabaseClient.from(table).upsert(rows, { onConflict: key });
+                    }
+                }
+
+                if (linkRows.length) {
+                    await supabaseClient.from('synergy_players').insert(linkRows);
+                }
+
+                const pendingRebirths = rebirthHistory.filter(r => !r._synced);
+                if (pendingRebirths.length) {
+                    const rebirthRows = pendingRebirths.map(r => ({
+                        id: r.id || crypto.randomUUID(),
+                        team_id: TEAM_ID,
+                        generation: r.generation,
+                        snapshot: { players: r.players, elite: r.elite, snapshot: r.snapshot }
+                    }));
+                    const { error: rbError } = await supabaseClient.from('rebirth_history').upsert(rebirthRows, { onConflict: 'id' });
+                    if (!rbError) {
+                        pendingRebirths.forEach(r => { r._synced = true; });
+                    }
+                }
+
+                await supabaseClient.from('lineups').upsert({
+                    id: 'current-lineup',
+                    team_id: TEAM_ID,
+                    name: 'Alineación actual',
+                    player_ids: ['slot0', 'slot1', 'slot2', 'slot3', 'slot4'].map(k => pitchLineup[k]).filter(Boolean),
+                    extra_data: { pitchLineup }
+                }, { onConflict: 'id' });
+
+                for (const [key, value] of [['generation', generation], ['pitchLineup', pitchLineup]]) {
+                    await supabaseClient.from('app_settings').upsert({
+                        team_id: TEAM_ID,
+                        setting_key: key,
+                        setting_value: value
+                    }, { onConflict: 'team_id,setting_key' });
+                }
+
                 showToast('Sincronizado con Supabase', 'success');
-            } catch(e) { console.error('Supabase sync:',e); }
-            finally { syncRunning=false; if(syncQueued){syncQueued=false;syncDatabase();} }
+            } catch (e) {
+                console.error('Supabase sync:', e);
+            } finally {
+                syncRunning = false;
+                if (syncQueued) {
+                    syncQueued = false;
+                    syncDatabase();
+                }
+            }
         }
 
         async function syncOwnWeapons() {
-            const player=roster.find(p=>p.id===currentPlayerId); if(!player || currentRole!=='player') return;
-            const rows=(player.weapons||[]).map(w=>({id:(w._dbId||(w._dbId=crypto.randomUUID())),team_id:TEAM_ID,player_id:currentPlayerId,name:w.name,stat:w.stat||'none',amount:Number(w.amount)||0,description:w.description||null,extra_data:{}}));
+            const player = roster.find(p => p.id === currentPlayerId);
+            if (!player || currentRole !== 'player') return;
+            const rows = (player.weapons || []).map(w => ({
+                id: (w._dbId || (w._dbId = crypto.randomUUID())),
+                team_id: TEAM_ID,
+                player_id: currentPlayerId,
+                name: w.name,
+                stat: w.stat || 'none',
+                amount: Number(w.amount) || 0,
+                description: w.description || null,
+                extra_data: {}
+            }));
             try {
-                const {data:old}=await supabaseClient.from('weapons').select('id').eq('team_id',TEAM_ID).eq('player_id',currentPlayerId);
-                const wanted=rows.map(x=>x.id), stale=(old||[]).map(x=>x.id).filter(id=>!wanted.includes(id));
-                if(stale.length){await supabaseClient.from('weapons').delete().in('id',stale);}
-                if(rows.length){await supabaseClient.from('weapons').upsert(rows,{onConflict:'id'});}
+                const { data: old } = await supabaseClient.from('weapons').select('id').eq('team_id', TEAM_ID).eq('player_id', currentPlayerId);
+                const wanted = rows.map(x => x.id);
+                const stale = (old || []).map(x => x.id).filter(id => !wanted.includes(id));
+                if (stale.length) {
+                    await supabaseClient.from('weapons').delete().in('id', stale);
+                }
+                if (rows.length) {
+                    await supabaseClient.from('weapons').upsert(rows, { onConflict: 'id' });
+                }
                 showToast('Tus armas se han sincronizado', 'success');
-            } catch(e) { console.error('Weapon sync:',e); }
+            } catch (e) {
+                console.error('Weapon sync:', e);
+            }
         }
 
-        function parseLocalDate(value){ if(!value) return new Date().toISOString(); const p=String(value).split('/'); if(p.length===3) return new Date(Number(p[2]),Number(p[1])-1,Number(p[0]),12).toISOString(); const d=new Date(value); return isNaN(d)?new Date().toISOString():d.toISOString(); }
+        function parseLocalDate(value) {
+            if (!value) return new Date().toISOString();
+            const p = String(value).split('/');
+            if (p.length === 3) return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]), 12).toISOString();
+            const d = new Date(value);
+            return isNaN(d) ? new Date().toISOString() : d.toISOString();
+        }
 
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.nav-btn').forEach(el => { el.classList.remove('border-yellow-400', 'text-yellow-400', 'border-rose-400', 'text-rose-400'); el.classList.add('border-transparent', 'text-slate-400'); });
+            document.querySelectorAll('.nav-btn').forEach(el => {
+                el.classList.remove('border-yellow-400', 'text-yellow-400', 'border-rose-400', 'text-rose-400');
+                el.classList.add('border-transparent', 'text-slate-400');
+            });
             document.getElementById(tabId).classList.remove('hidden');
             const navBtn = document.getElementById('nav-' + tabId);
-            if (navBtn) { navBtn.classList.remove('border-transparent', 'text-slate-400'); if (tabId === 'tab-weaknesses') navBtn.classList.add('border-rose-400', 'text-rose-400'); else navBtn.classList.add('border-yellow-400', 'text-yellow-400'); }
-            if(tabId === 'tab-radar') setTimeout(() => drawRadar(), 50);
-            if(tabId === 'tab-dashboard') renderDashboard();
-            if(tabId === 'tab-training') renderTrainingTab();
-            if(tabId === 'tab-legacy') renderLegacyTab();
+            if (navBtn) {
+                navBtn.classList.remove('border-transparent', 'text-slate-400');
+                if (tabId === 'tab-weaknesses') navBtn.classList.add('border-rose-400', 'text-rose-400');
+                else navBtn.classList.add('border-yellow-400', 'text-yellow-400');
+            }
+            if (tabId === 'tab-radar') setTimeout(() => drawRadar(), 50);
+            if (tabId === 'tab-dashboard') renderDashboard();
+            if (tabId === 'tab-training') renderTrainingTab();
+            if (tabId === 'tab-legacy') renderLegacyTab();
         }
 
         function saveToLocalStorage(showFeedback = true) {
             try {
-                const snapshot={roster,synergies,matches,pitchLineup,generation,rebirthHistory};
+                const snapshot = { roster, synergies, matches, pitchLineup, generation, rebirthHistory };
                 localStorage.setItem(currentUser ? REMOTE_CACHE_KEY : STORAGE_KEY, JSON.stringify(snapshot));
-                if (currentUser && currentRole === 'admin') { clearTimeout(syncTimer); syncTimer=setTimeout(syncDatabase,650); } else if (currentUser && currentRole === 'player' && currentPlayerId) { clearTimeout(syncTimer); syncTimer=setTimeout(syncOwnWeapons,500); }
-                if(showFeedback) showToast(currentUser ? (currentRole==='admin'?'GUARDADO · SINCRONIZANDO':'COPIA LOCAL GUARDADA') : "COPIA LOCAL GUARDADA", "success");
-            } catch (e) { showToast("ERROR AL GUARDAR", "error"); }
+                if (currentUser && currentRole === 'admin') {
+                    clearTimeout(syncTimer);
+                    syncTimer = setTimeout(syncDatabase, 650);
+                } else if (currentUser && currentRole === 'player' && currentPlayerId) {
+                    clearTimeout(syncTimer);
+                    syncTimer = setTimeout(syncOwnWeapons, 500);
+                }
+                if (showFeedback) {
+                    showToast(currentUser ? (currentRole === 'admin' ? 'GUARDADO · SINCRONIZANDO' : 'COPIA LOCAL GUARDADA') : "COPIA LOCAL GUARDADA", "success");
+                }
+            } catch (e) {
+                showToast("ERROR AL GUARDAR", "error");
+            }
         }
 
         function showToast(message, type = "info") {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            let bg = type === "success" ? "border-emerald-500 text-emerald-300" : "border-yellow-500 text-yellow-300";
+            let bg = type === "success"
+                ? "border-emerald-500 text-emerald-300"
+                : type === "error"
+                    ? "border-rose-500 text-rose-300"
+                    : "border-yellow-500 text-yellow-300";
             toast.className = `px-4 py-2.5 rounded-xl border-2 shadow-xl bg-slate-900 font-orbitron text-xs font-bold transition-all duration-300 flex items-center gap-2 ${bg}`;
-            toast.innerHTML = `<span>${message}</span>`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
             container.appendChild(toast);
-            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2500);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
         }
 
         function _calcOvr(stats, pos) {
@@ -1142,9 +1466,9 @@
             document.getElementById('dash-club-value').innerText = formatMoney(totalClubValue);
 
             const selectorContainer = document.getElementById('dash-starting-selectors');
-            selectorContainer.innerHTML = [0,1,2,3,4].map(i => {
+            selectorContainer.innerHTML = [0, 1, 2, 3, 4].map(i => {
                 const slotKey = `slot${i}`;
-                const options = roster.map(r => `<option value="${r.id}" ${r.id === pitchLineup[slotKey] ? 'selected' : ''}>${r.name}</option>`).join('');
+                const options = roster.map(r => `<option value="${escapeHtml(r.id)}" ${r.id === pitchLineup[slotKey] ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join('');
                 return `<select onchange="updateLineupSlot('${slotKey}', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-[10px] font-orbitron text-yellow-300 focus:outline-none"><option value="">-- SELECCIONAR --</option>${options}</select>`;
             }).join('');
 
@@ -1152,7 +1476,7 @@
             const sortedBySalary = [...roster].sort((a, b) => calculatePlayerValue(b) - calculatePlayerValue(a)).slice(0, 5);
             document.getElementById('dash-top-players').innerHTML = sortedBySalary.map((p, i) => `
                 <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-xs">
-                    <div class="flex items-center gap-2"><span class="font-orbitron font-bold text-yellow-400">#${i+1}</span><span class="font-bold text-white">${p.name}</span><span class="text-slate-400 hidden sm:inline">(${p.ovr})</span></div>
+                    <div class="flex items-center gap-2"><span class="font-orbitron font-bold text-yellow-400">#${i+1}</span><span class="font-bold text-white">${escapeHtml(p.name)}</span><span class="text-slate-400 hidden sm:inline">(${p.ovr})</span></div>
                     <span class="px-2 py-0.5 rounded bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 font-orbitron font-bold">${formatMoney(calculatePlayerValue(p))}</span>
                 </div>
             `).join('');
@@ -1169,14 +1493,29 @@
                 const badgeColor = isW ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : isD ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
                 return `
                     <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-xs">
-                        <span class="font-bold text-white">vs ${m.rival}</span>
+                        <span class="font-bold text-white">vs ${escapeHtml(m.rival)}</span>
                         <div class="flex items-center gap-2"><span class="font-orbitron font-bold">${m.gf} - ${m.ga}</span><span class="px-2 py-0.5 rounded border text-[10px] font-orbitron font-bold ${badgeColor}">${isW ? 'V' : isD ? 'E' : 'D'}</span></div>
                     </div>
                 `;
             }).join('') : '<p class="text-xs text-slate-500 text-center">No hay partidos registrados.</p>';
         }
 
-        function updateLineupSlot(slotKey, val) { if (currentRole !== 'admin') return showToast('Solo el administrador puede modificar la alineación.', 'error'); pitchLineup[slotKey] = val; saveToLocalStorage(false); updateDashboardLineupVisuals(); }
+        function updateLineupSlot(slotKey, val) {
+            if (currentRole !== 'admin') {
+                renderDashboard();
+                return showToast('Solo el administrador puede modificar la alineación.', 'error');
+            }
+            if (val) {
+                const alreadyInLineup = Object.entries(pitchLineup).some(([k, v]) => k !== slotKey && v === val);
+                if (alreadyInLineup) {
+                    renderDashboard();
+                    return showToast('Ese jugador ya está en el quinteto titular.', 'error');
+                }
+            }
+            pitchLineup[slotKey] = val;
+            saveToLocalStorage(false);
+            updateDashboardLineupVisuals();
+        }
 
         function updateDashboardLineupVisuals() {
             const activeP = [pitchLineup.slot0, pitchLineup.slot1, pitchLineup.slot2, pitchLineup.slot3, pitchLineup.slot4].map(id => roster.find(r => r.id === id)).filter(Boolean);
@@ -1185,25 +1524,38 @@
             document.getElementById('dash-starting-visual').innerHTML = activeP.length ? activeP.map(p => `
                 <div class="flex flex-col items-center text-center gap-1">
                     <div class="w-10 h-10 rounded-full bg-yellow-500/20 border border-yellow-400/40 flex items-center justify-center font-orbitron font-bold text-yellow-300 text-sm">${p.ovr}</div>
-                    <span class="font-orbitron font-bold text-[10px] text-white truncate w-full">${p.name}</span>
+                    <span class="font-orbitron font-bold text-[10px] text-white truncate w-full">${escapeHtml(p.name)}</span>
                 </div>
             `).join('') : '<p class="text-xs text-slate-500 col-span-5 text-center">Quinteto vacío.</p>';
         }
 
         function renderTrainingTab() {
             const sel = document.getElementById('train-player-select'), prevVal = sel.value;
-            sel.innerHTML = `<option value="">-- SELECCIONAR JUGADOR --</option>` + roster.map(r => `<option value="${r.id}">${r.name} (OVR ${r.ovr})</option>`).join('');
-            if(prevVal && roster.find(r => r.id === prevVal)) { sel.value = prevVal; analyzePlayerForTraining(); }
+            sel.innerHTML = `<option value="">-- SELECCIONAR JUGADOR --</option>` + roster.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (OVR ${r.ovr})</option>`).join('');
+            if (prevVal && roster.find(r => r.id === prevVal)) {
+                sel.value = prevVal;
+                analyzePlayerForTraining();
+            } else {
+                analyzePlayerForTraining();
+            }
         }
 
         function analyzePlayerForTraining() {
             const p = roster.find(r => r.id === document.getElementById('train-player-select').value);
-            if(!p) {
-                document.getElementById('train-player-info').classList.add('hidden'); document.getElementById('train-diagnostic-box').classList.add('hidden'); document.getElementById('train-action-box').classList.add('hidden'); document.getElementById('train-empty-state').classList.remove('hidden'); return;
+            if (!p) {
+                document.getElementById('train-player-info').classList.add('hidden');
+                document.getElementById('train-diagnostic-box').classList.add('hidden');
+                document.getElementById('train-action-box').classList.add('hidden');
+                document.getElementById('train-empty-state').classList.remove('hidden');
+                return;
             }
 
-            document.getElementById('train-empty-state').classList.add('hidden'); document.getElementById('train-player-info').classList.remove('hidden'); document.getElementById('train-diagnostic-box').classList.remove('hidden'); document.getElementById('train-action-box').classList.remove('hidden');
-            document.getElementById('train-player-name').innerText = p.name; document.getElementById('train-player-ovr').innerText = p.ovr;
+            document.getElementById('train-empty-state').classList.add('hidden');
+            document.getElementById('train-player-info').classList.remove('hidden');
+            document.getElementById('train-diagnostic-box').classList.remove('hidden');
+            document.getElementById('train-action-box').classList.remove('hidden');
+            document.getElementById('train-player-name').innerText = p.name;
+            document.getElementById('train-player-ovr').innerText = p.ovr;
             const effStats = getEffectiveStats(p);
 
             document.getElementById('train-player-stats-mini').innerHTML = `
@@ -1218,11 +1570,29 @@
 
             const statsKeys = ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'];
             let lowestStat = statsKeys[0];
-            for(let key of statsKeys) { if(effStats[key] < effStats[lowestStat]) lowestStat = key; }
+            for (let key of statsKeys) {
+                if (effStats[key] < effStats[lowestStat]) lowestStat = key;
+            }
             document.getElementById('train-stat-select').value = lowestStat;
 
-            const diagMsg = { pac: "Lento en transiciones, tarda en recuperar su posición defensiva o ganar la espalda al rival.", dri: "Falta de agilidad en el 1vs1, le cuesta zafarse de la presión en espacios reducidos.", sho: "Finalización errática, falla ocasiones claras frente al portero.", def: "Pierde marcas con facilidad, es rebasado en el uno contra uno estático.", pas: "Inseguro en la distribución, tiende a fallar pases bajo presión rompiendo la jugada.", phy: "Bajo aguante físico, pierde balones por choque y se fatiga rápido en la pista.", con: "Mala recepción, el balón se le escapa en los controles orientados." };
-            const trainMsg = { pac: "🏃‍♂️ Sprints cortos y ejercicios de reacción explosiva sin balón.", dri: "🤹‍♂️ Rondos en espacios hiperreducidos y circuitos de conos.", sho: "🥅 Sesión intensiva de tiro al primer toque y finalización bajo presión.", def: "🛡️ Simulaciones de 1vs1 defensivo y ejercicios de basculación táctica.", pas: "🎯 Pases filtrados en movimiento y rondos a un toque.", phy: "🏋️‍♂️ Sesión de gimnasio (fuerza base) y ejercicios de resistencia anaeróbica.", con: "⚽ Paredes rápidas y control de balones aéreos y pases rasos fuertes." };
+            const diagMsg = {
+                pac: "Lento en transiciones, tarda en recuperar su posición defensiva o ganar la espalda al rival.",
+                dri: "Falta de agilidad en el 1vs1, le cuesta zafarse de la presión en espacios reducidos.",
+                sho: "Finalización errática, falla ocasiones claras frente al portero.",
+                def: "Pierde marcas con facilidad, es rebasado en el uno contra uno estático.",
+                pas: "Inseguro en la distribución, tiende a fallar pases bajo presión rompiendo la jugada.",
+                phy: "Bajo aguante físico, pierde balones por choque y se fatiga rápido en la pista.",
+                con: "Mala recepción, el balón se le escapa en los controles orientados."
+            };
+            const trainMsg = {
+                pac: "🏃‍♂️ Sprints cortos y ejercicios de reacción explosiva sin balón.",
+                dri: "🤹‍♂️ Rondos en espacios hiperreducidos y circuitos de conos.",
+                sho: "🥅 Sesión intensiva de tiro al primer toque y finalización bajo presión.",
+                def: "🛡️ Simulaciones de 1vs1 defensivo y ejercicios de basculación táctica.",
+                pas: "🎯 Pases filtrados en movimiento y rondos a un toque.",
+                phy: "🏋️‍♂️ Sesión de gimnasio (fuerza base) y ejercicios de resistencia anaeróbica.",
+                con: "⚽ Paredes rápidas y control de balones aéreos y pases rasos fuertes."
+            };
             document.getElementById('train-weakness-text').innerText = diagMsg[lowestStat];
             document.getElementById('train-recom-text').innerText = trainMsg[lowestStat];
         }
@@ -1230,18 +1600,23 @@
         function applyTraining() {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede modificar atributos.', 'error');
             const p = roster.find(r => r.id === document.getElementById('train-player-select').value);
-            if(!p) return;
+            if (!p) return;
             const statKey = document.getElementById('train-stat-select').value;
-            if(p.stats[statKey] >= 99) return showToast("Esta estadística base ya está al máximo (99)", "error");
+            if (p.stats[statKey] >= 99) return showToast("Esta estadística base ya está al máximo (99)", "error");
             p.stats[statKey] += 1;
             p.ovr = calculateOVR(p.stats, p.pos);
             p.peakOvr = Math.max(p.peakOvr || 0, p.ovr);
-            saveToLocalStorage(false); analyzePlayerForTraining(); renderDashboard(); renderRosterCards();
+            saveToLocalStorage(false);
+            analyzePlayerForTraining();
+            renderDashboard();
+            renderRosterCards();
+            renderLegacyTab();
             showToast(`¡Entrenamiento completado! ${statKey.toUpperCase()} +1`, "success");
         }
 
         function renderRosterCards() {
-            const grid = document.getElementById('roster-grid'); grid.innerHTML = '';
+            const grid = document.getElementById('roster-grid');
+            grid.innerHTML = '';
             roster.forEach(p => {
                 const card = document.createElement('div');
                 card.className = "bg-slate-900/90 border border-slate-800 hover:border-yellow-500/50 rounded-2xl p-4 flex flex-col justify-between transition-all duration-300";
@@ -1249,9 +1624,9 @@
                 const wMarkup = playerWeapons.map(w => {
                     const weapon = typeof w === 'string' ? { name: w, stat: 'none', amount: 0 } : w;
                     const buffText = (weapon.stat && weapon.stat !== 'none' && Number(weapon.amount) > 0) ? ` (+${weapon.amount} ${String(weapon.stat).toUpperCase()})` : '';
-                    return `<span class="px-2 py-0.5 rounded bg-yellow-950/80 border ${weapon.stat && weapon.stat !== 'none' ? 'border-green-500/50 text-green-400' : 'border-yellow-800/50 text-yellow-300'} text-[9px] font-rajdhani font-semibold">${weapon.name || 'Arma'}${buffText}</span>`;
+                    return `<span class="px-2 py-0.5 rounded bg-yellow-950/80 border ${weapon.stat && weapon.stat !== 'none' ? 'border-green-500/50 text-green-400' : 'border-yellow-800/50 text-yellow-300'} text-[9px] font-rajdhani font-semibold">${escapeHtml(weapon.name || 'Arma')}${escapeHtml(buffText)}</span>`;
                 }).join(' ');
-                const avatarHtml = p.img ? `<img src="${p.img}" class="w-12 h-12 rounded-full border border-yellow-500/50 object-cover">` : `<div class="w-12 h-12 rounded-full border border-slate-700 bg-slate-800 flex items-center justify-center text-slate-500">👤</div>`;
+                const avatarHtml = p.img ? `<img src="${escapeHtml(p.img)}" class="w-12 h-12 rounded-full border border-yellow-500/50 object-cover" alt="${escapeHtml(p.name)}">` : `<div class="w-12 h-12 rounded-full border border-slate-700 bg-slate-800 flex items-center justify-center text-slate-500">👤</div>`;
                 const effStats = getEffectiveStats(p);
                 const renderStat = (key, label) => {
                     const isBuffed = effStats[key] > p.stats[key];
@@ -1261,7 +1636,7 @@
                 card.innerHTML = `
                     <div class="space-y-3">
                         <div class="flex items-start justify-between border-b border-slate-800 pb-3">
-                            <div class="flex items-center gap-3">${avatarHtml}<div><span class="text-[10px] font-orbitron text-yellow-400 block">${p.pos}</span><h3 class="font-orbitron font-black text-lg text-white">${p.name}</h3><p class="text-[11px] text-slate-400">${p.title}</p></div></div>
+                            <div class="flex items-center gap-3">${avatarHtml}<div><span class="text-[10px] font-orbitron text-yellow-400 block">${escapeHtml(p.pos)}</span><h3 class="font-orbitron font-black text-lg text-white">${escapeHtml(p.name)}</h3><p class="text-[11px] text-slate-400">${escapeHtml(p.title)}</p></div></div>
                             <div class="w-10 h-10 rounded-xl bg-yellow-500/20 border border-yellow-400/40 flex items-center justify-center font-orbitron font-black text-lg text-yellow-300">${p.ovr}</div>
                         </div>
                         <div class="grid grid-cols-4 gap-2 text-xs font-orbitron bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-center">
@@ -1283,32 +1658,49 @@
                         </div>
                         <div class="space-y-1"><span class="text-[9px] font-orbitron text-slate-400 block">ARMAS ACTIVAS:</span><div class="flex flex-wrap gap-1.5">${wMarkup || '<span class="text-[10px] text-slate-600">Sin armas</span>'}</div></div>
                     </div>
-                    <div class="pt-3 border-t border-slate-800 mt-2"><button onclick="openPlayerModal('${p.id}')" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-500/20 text-yellow-300 font-orbitron font-bold text-[10px] transition-all">EDITAR FICHA</button></div>
+                    <div class="pt-3 border-t border-slate-800 mt-2"><button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}')" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-yellow-500/20 text-yellow-300 font-orbitron font-bold text-[10px] transition-all">EDITAR FICHA</button></div>
                 `;
                 grid.appendChild(card);
             });
         }
 
-        function openAddPlayerModal() { document.getElementById('modal-add-player').classList.remove('hidden'); }
+        function openAddPlayerModal() {
+            if (currentRole !== 'admin') return showToast('Solo el administrador puede añadir jugadores.', 'error');
+            document.getElementById('modal-add-player').classList.remove('hidden');
+        }
         function closeAddPlayerModal() { document.getElementById('modal-add-player').classList.add('hidden'); }
 
         function saveNewPlayer() {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede añadir jugadores.', 'error');
             const nameInput = document.getElementById('add-name');
             const name = nameInput.value.trim();
-            if (!name) { showToast("Introduce un nombre", "error"); nameInput.focus(); return; }
+            if (!name) {
+                showToast("Introduce un nombre", "error");
+                nameInput.focus();
+                return;
+            }
 
             try {
                 const id = 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
                 const stats = { pac: 75, dri: 75, sho: 75, def: 75, pas: 75, phy: 75, con: 75 };
                 const p = {
-                    id, name,
+                    id,
+                    name,
                     title: document.getElementById('add-title').value.trim() || "Recluta",
                     img: document.getElementById('add-img').value.trim(),
-                    pos: "MC", role: "Creador de juego",
+                    pos: "MC",
+                    role: "Creador de juego",
                     height: Math.max(1, parseInt(document.getElementById('add-height').value, 10) || 175),
                     weight: Math.max(1, parseInt(document.getElementById('add-weight').value, 10) || 70),
-                    stats, weapons: [], goals: 0, assists: 0, starts: 0, appearances: 0, mvpCount: 0, peakOvr: 0, ratingHistory: []
+                    stats,
+                    weapons: [],
+                    goals: 0,
+                    assists: 0,
+                    starts: 0,
+                    appearances: 0,
+                    mvpCount: 0,
+                    peakOvr: 0,
+                    ratingHistory: []
                 };
                 p.ovr = calculateOVR(p.stats, p.pos);
                 p.peakOvr = p.ovr;
@@ -1322,7 +1714,7 @@
                 document.getElementById('add-height').value = '175';
                 document.getElementById('add-weight').value = '70';
 
-                [renderRosterCards, renderDashboard, renderSynergiesTab, renderRolesManager, renderMatchesTab, renderWeaponsTab, renderWeaknessesTab, renderRadarTab, renderSimulatorTab, renderTrainingTab, renderLegacyTab].forEach(fn => { try { fn(); } catch(e){} });
+                renderAllApp();
                 showToast("Jugador añadido correctamente", "success");
             } catch (error) {
                 showToast("No se pudo añadir el jugador.", "error");
@@ -1342,7 +1734,7 @@
 
             const posSelect = document.getElementById('edit-position');
             let foundPos = Array.from(posSelect.options).find(opt => opt.value === p.pos);
-            if(foundPos) posSelect.value = p.pos; else posSelect.value = "MC";
+            posSelect.value = foundPos ? p.pos : "MC";
 
             ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => {
                 document.getElementById(`slider-${s}`).value = p.stats[s];
@@ -1357,7 +1749,7 @@
         function liveRecalculateOVR() {
             const stats = {};
             ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => {
-                const val = parseInt(document.getElementById(`slider-${s}`).value);
+                const val = parseInt(document.getElementById(`slider-${s}`).value, 10);
                 stats[s] = val;
                 document.getElementById(`val-${s}`).innerText = val;
             });
@@ -1365,8 +1757,14 @@
             const tempOvr = calculateOVR(stats, pos);
             document.getElementById('modal-player-ovr-badge').innerText = `OVR ${tempOvr}`;
             const p = roster.find(r => r.id === document.getElementById('edit-player-id').value);
-            if(p) {
-                const tempP = {...p, stats: stats, ovr: tempOvr, goals: parseInt(document.getElementById('edit-goals').value)||0, assists: parseInt(document.getElementById('edit-assists').value)||0 };
+            if (p) {
+                const tempP = {
+                    ...p,
+                    stats,
+                    ovr: tempOvr,
+                    goals: parseInt(document.getElementById('edit-goals').value, 10) || 0,
+                    assists: parseInt(document.getElementById('edit-assists').value, 10) || 0
+                };
                 document.getElementById('edit-calculated-salary').innerText = formatMoney(calculatePlayerValue(tempP));
             }
         }
@@ -1377,19 +1775,24 @@
             if (!p) return;
             p.img = document.getElementById('edit-img').value.trim();
             p.pos = document.getElementById('edit-position').value;
-            p.goals = parseInt(document.getElementById('edit-goals').value) || 0;
-            p.assists = parseInt(document.getElementById('edit-assists').value) || 0;
-            ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => p.stats[s] = parseInt(document.getElementById(`slider-${s}`).value));
+            p.goals = Math.max(0, parseInt(document.getElementById('edit-goals').value, 10) || 0);
+            p.assists = Math.max(0, parseInt(document.getElementById('edit-assists').value, 10) || 0);
+            ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'].forEach(s => {
+                p.stats[s] = parseInt(document.getElementById(`slider-${s}`).value, 10);
+            });
             p.ovr = calculateOVR(p.stats, p.pos);
+            p.peakOvr = Math.max(p.peakOvr || 0, p.ovr);
             saveToLocalStorage(false);
             closePlayerModal();
-            renderRosterCards();
-            renderDashboard();
+            renderAllApp();
             showToast("Cambios guardados correctamente", "success");
         }
 
         function renderRadarTab() {
-            document.getElementById('radar-player-select').innerHTML = roster.map(p => `<option value="${p.id}">${p.name} - OVR ${p.ovr}</option>`).join('');
+            const sel = document.getElementById('radar-player-select');
+            const prev = sel.value;
+            sel.innerHTML = roster.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} - OVR ${p.ovr}</option>`).join('');
+            if (prev && roster.some(p => p.id === prev)) sel.value = prev;
             drawRadar();
         }
 
@@ -1397,10 +1800,19 @@
             const p = roster.find(r => r.id === document.getElementById('radar-player-select').value);
             if (!p) return;
             document.getElementById('radar-player-name').innerText = p.name.toUpperCase();
-            document.getElementById('radar-player-pos').innerText = `${p.pos} | ${p.height}cm / ${p.weight}kg`;
+            const hText = p.height ? `${p.height}cm` : '--';
+            const wText = p.weight ? `${p.weight}kg` : '--';
+            document.getElementById('radar-player-pos').innerText = `${p.pos} | ${hText} / ${wText}`;
             const imgEl = document.getElementById('radar-player-img'), fallbackEl = document.getElementById('radar-player-fallback');
-            if (p.img) { imgEl.src = p.img; imgEl.classList.remove('hidden'); fallbackEl.classList.add('hidden'); }
-            else { imgEl.src = ""; imgEl.classList.add('hidden'); fallbackEl.classList.remove('hidden'); }
+            if (p.img) {
+                imgEl.src = p.img;
+                imgEl.classList.remove('hidden');
+                fallbackEl.classList.add('hidden');
+            } else {
+                imgEl.src = "";
+                imgEl.classList.add('hidden');
+                fallbackEl.classList.remove('hidden');
+            }
 
             const effStats = getEffectiveStats(p);
             document.getElementById('radar-stats-summary').innerHTML = `
@@ -1420,12 +1832,12 @@
 
             ctx.strokeStyle = 'rgba(255, 204, 0, 0.1)';
             ctx.lineWidth = 1;
-            for(let i=1; i<=5; i++) {
+            for (let i = 1; i <= 5; i++) {
                 ctx.beginPath();
-                for(let j=0; j<SIDES; j++) {
-                    const ang = (Math.PI*2 * j) / SIDES - Math.PI/2;
-                    const x = CX + Math.cos(ang) * (R * (i/5)), y = CY + Math.sin(ang) * (R * (i/5));
-                    if(j===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+                for (let j = 0; j < SIDES; j++) {
+                    const ang = (Math.PI * 2 * j) / SIDES - Math.PI / 2;
+                    const x = CX + Math.cos(ang) * (R * (i / 5)), y = CY + Math.sin(ang) * (R * (i / 5));
+                    if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                 }
                 ctx.closePath();
                 ctx.stroke();
@@ -1435,8 +1847,8 @@
             ctx.font = 'bold 12px Orbitron';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            for(let j=0; j<SIDES; j++) {
-                const ang = (Math.PI*2 * j) / SIDES - Math.PI/2;
+            for (let j = 0; j < SIDES; j++) {
+                const ang = (Math.PI * 2 * j) / SIDES - Math.PI / 2;
                 ctx.beginPath();
                 ctx.moveTo(CX, CY);
                 ctx.lineTo(CX + Math.cos(ang) * R, CY + Math.sin(ang) * R);
@@ -1447,10 +1859,10 @@
             }
 
             ctx.beginPath();
-            for(let j=0; j<SIDES; j++) {
-                const ang = (Math.PI*2 * j) / SIDES - Math.PI/2, rad = R * (vals[j] / 100);
+            for (let j = 0; j < SIDES; j++) {
+                const ang = (Math.PI * 2 * j) / SIDES - Math.PI / 2, rad = R * (vals[j] / 100);
                 const x = CX + Math.cos(ang) * rad, y = CY + Math.sin(ang) * rad;
-                if(j===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+                if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             }
             ctx.closePath();
             ctx.fillStyle = 'rgba(255, 204, 0, 0.25)';
@@ -1462,23 +1874,24 @@
 
         function renderSimulatorTab() {
             const simContainer = document.getElementById('sim-player-selectors');
-            simContainer.innerHTML = [0,1,2,3,4].map(i => `<div><label class="text-[9px] font-orbitron text-slate-400 block mb-1">JUGADOR ${i+1}</label><select id="sim-slot-${i}" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-xs font-orbitron text-yellow-300"><option value="">-- SELECCIONAR --</option>${roster.map(r => `<option value="${r.id}">${r.name} (${r.ovr})</option>`).join('')}</select></div>`).join('');
-            document.getElementById('duel-p1').innerHTML = roster.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
-            document.getElementById('duel-p2').innerHTML = roster.map(r => `<option value="${r.id}" ${roster[1] ? (roster[1].id === r.id ? 'selected':'') : ''}>${r.name}</option>`).join('');
+            simContainer.innerHTML = [0, 1, 2, 3, 4].map(i => `<div><label class="text-[9px] font-orbitron text-slate-400 block mb-1">JUGADOR ${i+1}</label><select id="sim-slot-${i}" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-xs font-orbitron text-yellow-300"><option value="">-- SELECCIONAR --</option>${roster.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${r.ovr})</option>`).join('')}</select></div>`).join('');
+            document.getElementById('duel-p1').innerHTML = roster.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('');
+            document.getElementById('duel-p2').innerHTML = roster.map(r => `<option value="${escapeHtml(r.id)}" ${roster[1] ? (roster[1].id === r.id ? 'selected' : '') : ''}>${escapeHtml(r.name)}</option>`).join('');
             renderDuel();
         }
 
         function runQuintetSimulation() {
-            const selectedIds = [0,1,2,3,4].map(i => document.getElementById(`sim-slot-${i}`).value).filter(Boolean);
-            if(selectedIds.length !== 5) return showToast("Selecciona exactamente 5 jugadores", "error");
-            const players = selectedIds.map(id => roster.find(r => r.id === id));
+            const selectedIds = [0, 1, 2, 3, 4].map(i => document.getElementById(`sim-slot-${i}`).value).filter(Boolean);
+            if (selectedIds.length !== 5) return showToast("Selecciona exactamente 5 jugadores", "error");
+            const selectedSet = new Set(selectedIds);
+            if (selectedSet.size !== 5) return showToast("No puedes repetir jugadores en el quinteto", "error");
 
+            const players = selectedIds.map(id => roster.find(r => r.id === id)).filter(Boolean);
             const avgOvr = Math.round(players.reduce((s, p) => s + p.ovr, 0) / 5);
             const att = players.reduce((s, p) => s + getEffectiveStats(p).sho, 0) / 5;
             const def = players.reduce((s, p) => s + getEffectiveStats(p).def, 0) / 5;
             const balance = Math.abs(att - def) < 10 ? "Muy Equilibrado" : att > def ? "Ofensivo / Desequilibrado" : "Sólido Defensivamente";
 
-            const selectedSet = new Set(selectedIds);
             const activeSynergies = synergies.filter(s => Array.isArray(s.playerIds) && s.playerIds.length >= 2 && s.playerIds.every(id => selectedSet.has(id)));
             const roles = new Set(players.map(p => p.role).filter(Boolean));
             const chemistry = Math.min(100, 50 + Math.min(35, activeSynergies.length * 12) + Math.min(15, Math.max(0, roles.size - 1) * 3));
@@ -1494,10 +1907,10 @@
             const p1 = roster.find(r => r.id === document.getElementById('duel-p1').value);
             const p2 = roster.find(r => r.id === document.getElementById('duel-p2').value);
             const container = document.getElementById('duel-table-container');
-            if(!p1 || !p2) return;
+            if (!p1 || !p2) return;
             const statsKeys = ['pac', 'dri', 'sho', 'def', 'pas', 'phy', 'con'];
             const e1 = getEffectiveStats(p1), e2 = getEffectiveStats(p2);
-            container.innerHTML = `<table class="w-full text-xs font-orbitron"><thead><tr class="border-b border-slate-800 text-slate-400 pb-1"><th>${p1.name}</th><th>STAT EFF</th><th>${p2.name}</th></tr></thead><tbody class="divide-y divide-slate-800/50 text-center">${statsKeys.map(k => `<tr><td class="py-1.5 ${e1[k] >= e2[k] ? 'text-yellow-400 font-bold' : 'text-slate-400'}">${e1[k]}</td><td class="py-1.5 text-slate-500 uppercase">${k}</td><td class="py-1.5 ${e2[k] >= e1[k] ? 'text-yellow-400 font-bold' : 'text-slate-400'}">${e2[k]}</td></tr>`).join('')}</tbody></table>`;
+            container.innerHTML = `<table class="w-full text-xs font-orbitron"><thead><tr class="border-b border-slate-800 text-slate-400 pb-1"><th>${escapeHtml(p1.name)}</th><th>STAT EFF</th><th>${escapeHtml(p2.name)}</th></tr></thead><tbody class="divide-y divide-slate-800/50 text-center">${statsKeys.map(k => `<tr><td class="py-1.5 ${e1[k] >= e2[k] ? 'text-yellow-400 font-bold' : 'text-slate-400'}">${e1[k]}</td><td class="py-1.5 text-slate-500 uppercase">${k}</td><td class="py-1.5 ${e2[k] >= e1[k] ? 'text-yellow-400 font-bold' : 'text-slate-400'}">${e2[k]}</td></tr>`).join('')}</tbody></table>`;
         }
 
         function renderSynergiesTab() {
@@ -1506,23 +1919,28 @@
                 return `
                 <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl flex justify-between items-start gap-3">
                     <div class="space-y-1">
-                        <h4 class="font-orbitron font-bold text-xs text-yellow-300">${syn.name}</h4>
-                        <p class="text-[10px] text-slate-300 font-rajdhani leading-tight">${syn.description}</p>
-                        <span class="text-[9px] font-orbitron text-slate-500 block pt-1">REQ: ${pNames}</span>
+                        <h4 class="font-orbitron font-bold text-xs text-yellow-300">${escapeHtml(syn.name)}</h4>
+                        <p class="text-[10px] text-slate-300 font-rajdhani leading-tight">${escapeHtml(syn.description)}</p>
+                        <span class="text-[9px] font-orbitron text-slate-500 block pt-1">REQ: ${escapeHtml(pNames)}</span>
                     </div>
-                    <button onclick="deleteReaction('${syn.id}')" class="text-rose-400 hover:text-rose-300 font-bold px-2 py-1 bg-rose-950/30 rounded border border-rose-900/50">✕</button>
+                    <button type="button" onclick="deleteReaction('${escapeHtml(syn.id)}')" class="text-rose-400 hover:text-rose-300 font-bold px-2 py-1 bg-rose-950/30 rounded border border-rose-900/50">✕</button>
                 </div>`;
             }).join('');
             document.getElementById('total-synergies-badge').innerText = synergies.length;
-            document.getElementById('syn-players-checkboxes').innerHTML = roster.map(p => `<label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" value="${p.id}" class="syn-checkbox"><span>${p.name}</span></label>`).join('');
+            document.getElementById('syn-players-checkboxes').innerHTML = roster.map(p => `<label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" value="${escapeHtml(p.id)}" class="syn-checkbox"><span>${escapeHtml(p.name)}</span></label>`).join('');
         }
 
         function handleCreateReaction(e) {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede gestionar sinergias.', 'error');
             e.preventDefault();
+            if (currentRole !== 'admin') return showToast('Solo el administrador puede gestionar sinergias.', 'error');
             const sIds = Array.from(document.querySelectorAll('.syn-checkbox:checked')).map(cb => cb.value);
             if (sIds.length < 2) return showToast("Selecciona mínimo 2 jugadores", "error");
-            synergies.push({ id: 'syn-' + Date.now(), name: document.getElementById('syn-name-input').value, playerIds: sIds, description: document.getElementById('syn-desc-input').value });
+            synergies.push({
+                id: 'syn-' + Date.now(),
+                name: document.getElementById('syn-name-input').value.trim(),
+                playerIds: sIds,
+                description: document.getElementById('syn-desc-input').value.trim()
+            });
             saveToLocalStorage(false);
             renderSynergiesTab();
             showToast("Reacción química registrada", "success");
@@ -1542,47 +1960,56 @@
             const container = document.getElementById('roles-manager-list');
             container.innerHTML = roster.map(p => `
                 <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
-                    <div><span class="font-bold text-white">${p.name}</span><span class="text-slate-500 block text-[10px]">${p.title}</span></div>
-                    <select onchange="updatePlayerRole('${p.id}', this.value)" class="bg-slate-900 border border-yellow-500/40 rounded px-2 py-1 text-yellow-300 font-orbitron">
-                        ${AVAILABLE_ROLES.map(r => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                    <div><span class="font-bold text-white">${escapeHtml(p.name)}</span><span class="text-slate-500 block text-[10px]">${escapeHtml(p.title)}</span></div>
+                    <select onchange="updatePlayerRole('${escapeHtml(p.id)}', this.value)" class="bg-slate-900 border border-yellow-500/40 rounded px-2 py-1 text-yellow-300 font-orbitron">
+                        ${AVAILABLE_ROLES.map(r => `<option value="${escapeHtml(r)}" ${p.role === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
                     </select>
                 </div>
             `).join('');
         }
 
         function updatePlayerRole(pid, role) {
-            if (currentRole !== 'admin') return showToast('Solo el administrador puede cambiar roles.', 'error');
+            if (currentRole !== 'admin') {
+                renderRolesManager();
+                return showToast('Solo el administrador puede cambiar roles.', 'error');
+            }
             const p = roster.find(r => r.id === pid);
-            if(p) { p.role = role; saveToLocalStorage(false); showToast("Rol actualizado", "success"); renderDashboard(); }
+            if (p) {
+                p.role = role;
+                saveToLocalStorage(false);
+                showToast("Rol actualizado", "success");
+                renderDashboard();
+                renderWeaknessesTab();
+            }
         }
 
         function handleRegisterMatch(e) {
-            if (currentRole !== 'admin') return showToast('El registro de partidos está reservado al administrador.', 'error');
             e.preventDefault();
+            if (currentRole !== 'admin') return showToast('El registro de partidos está reservado al administrador.', 'error');
             const rival = document.getElementById('match-rival').value.trim();
-            const gf = parseInt(document.getElementById('match-gf').value) || 0;
-            const ga = parseInt(document.getElementById('match-ga').value) || 0;
+            const gf = parseInt(document.getElementById('match-gf').value, 10) || 0;
+            const ga = parseInt(document.getElementById('match-ga').value, 10) || 0;
             const scorersInput = document.getElementById('match-scorers').value.trim();
             const assistsInput = document.getElementById('match-assists').value.trim();
             const mvpInput = document.getElementById('match-mvp').value.trim();
             const contribution = {};
-            const add = (player, field, amount=1) => {
-                if(!player) return;
-                contribution[player.id] ||= { starts:0, goals:0, assists:0, mvp:0 };
+            const add = (player, field, amount = 1) => {
+                if (!player) return;
+                contribution[player.id] ||= { starts: 0, goals: 0, assists: 0, mvp: 0 };
                 contribution[player.id][field] += amount;
             };
-            ['slot0','slot1','slot2','slot3','slot4'].forEach(slot => {
+            ['slot0', 'slot1', 'slot2', 'slot3', 'slot4'].forEach(slot => {
                 const player = roster.find(r => r.id === pitchLineup[slot]);
-                if(player) add(player, 'starts');
+                if (player) add(player, 'starts');
             });
-            if(scorersInput) scorersInput.split(',').map(n=>n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n), 'goals'));
-            if(assistsInput) assistsInput.split(',').map(n=>n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n), 'assists'));
+            if (scorersInput) scorersInput.split(',').map(n => n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n), 'goals'));
+            if (assistsInput) assistsInput.split(',').map(n => n.trim().toLowerCase()).filter(Boolean).forEach(n => add(roster.find(r => r.name.toLowerCase() === n), 'assists'));
             const mvp = roster.find(r => r.name.toLowerCase() === mvpInput.toLowerCase());
-            if(mvp) add(mvp, 'mvp');
+            if (mvp) add(mvp, 'mvp');
 
             Object.entries(contribution).forEach(([id, stats]) => {
                 const player = roster.find(r => r.id === id);
-                if(!player) return;
+                if (!player) return;
                 player.starts = (player.starts || 0) + stats.starts;
                 player.appearances = (player.appearances || 0) + stats.starts;
                 player.goals = (player.goals || 0) + stats.goals;
@@ -1590,12 +2017,26 @@
                 player.mvpCount = (player.mvpCount || 0) + stats.mvp;
             });
 
-            matches.push({ id:'m-'+Date.now(), date:new Date().toLocaleDateString(), rival, gf, ga, scorers:scorersInput, assists:assistsInput, mvp:mvpInput, contribution });
+            matches.push({
+                id: 'm-' + Date.now(),
+                date: new Date().toLocaleDateString('es-ES'),
+                rival,
+                gf,
+                ga,
+                scorers: scorersInput,
+                assists: assistsInput,
+                mvp: mvpInput,
+                contribution
+            });
             saveToLocalStorage(false);
-            renderMatchesTab(); renderDashboard(); renderRosterCards(); renderLegacyTab();
+            renderMatchesTab();
+            renderDashboard();
+            renderRosterCards();
+            renderLegacyTab();
             showToast('Partido registrado con éxito.', 'success');
-            ['match-rival','match-scorers','match-assists','match-mvp'].forEach(id=>document.getElementById(id).value='');
-            document.getElementById('match-gf').value='0'; document.getElementById('match-ga').value='0';
+            ['match-rival', 'match-scorers', 'match-assists', 'match-mvp'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('match-gf').value = '0';
+            document.getElementById('match-ga').value = '0';
         }
 
         function renderMatchesTab() {
@@ -1603,11 +2044,11 @@
             list.innerHTML = matches.length ? matches.map(m => `
                 <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
                     <div>
-                        <span class="text-[10px] text-slate-500 block">${m.date} - vs ${m.rival}</span>
+                        <span class="text-[10px] text-slate-500 block">${escapeHtml(m.date)} - vs ${escapeHtml(m.rival)}</span>
                         <span class="font-orbitron font-bold text-white text-sm">Resultado: ${m.gf} - ${m.ga}</span>
-                        <p class="text-[10px] text-slate-400 mt-1">Goles: ${m.scorers || 'Ninguno'} | Asist.: ${m.assists || 'Ninguno'} | MVP: ${m.mvp || 'N/D'}</p>
+                        <p class="text-[10px] text-slate-400 mt-1">Goles: ${escapeHtml(m.scorers || 'Ninguno')} | Asist.: ${escapeHtml(m.assists || 'Ninguno')} | MVP: ${escapeHtml(m.mvp || 'N/D')}</p>
                     </div>
-                    <button onclick="deleteMatch('${m.id}')" class="text-rose-400 hover:text-rose-300 font-bold px-2">✕</button>
+                    <button type="button" onclick="deleteMatch('${escapeHtml(m.id)}')" class="text-rose-400 hover:text-rose-300 font-bold px-2">✕</button>
                 </div>
             `).join('') : '<p class="text-xs text-slate-500 text-center">No hay partidos registrados.</p>';
         }
@@ -1615,60 +2056,76 @@
         function deleteMatch(id) {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede eliminar partidos.', 'error');
             const match = matches.find(m => m.id === id);
-            if(match && match.contribution) Object.entries(match.contribution).forEach(([pid, stats]) => {
-                const p=roster.find(x=>x.id===pid);
-                if(!p) return;
-                p.starts=Math.max(0,(p.starts||0)-(stats.starts||0));
-                p.appearances=Math.max(0,(p.appearances||0)-(stats.starts||0));
-                p.goals=Math.max(0,(p.goals||0)-(stats.goals||0));
-                p.assists=Math.max(0,(p.assists||0)-(stats.assists||0));
-                p.mvpCount=Math.max(0,(p.mvpCount||0)-(stats.mvp||0));
-            });
+            if (match && match.contribution) {
+                Object.entries(match.contribution).forEach(([pid, stats]) => {
+                    const p = roster.find(x => x.id === pid);
+                    if (!p) return;
+                    p.starts = Math.max(0, (p.starts || 0) - (stats.starts || 0));
+                    p.appearances = Math.max(0, (p.appearances || 0) - (stats.starts || 0));
+                    p.goals = Math.max(0, (p.goals || 0) - (stats.goals || 0));
+                    p.assists = Math.max(0, (p.assists || 0) - (stats.assists || 0));
+                    p.mvpCount = Math.max(0, (p.mvpCount || 0) - (stats.mvp || 0));
+                });
+            }
             matches = matches.filter(m => m.id !== id);
             saveToLocalStorage(false);
-            renderMatchesTab(); renderDashboard(); renderRosterCards(); renderLegacyTab();
+            renderMatchesTab();
+            renderDashboard();
+            renderRosterCards();
+            renderLegacyTab();
             showToast('Partido eliminado.', 'success');
         }
 
         function renderWeaponsTab(preserve = false) {
             const sel = document.getElementById('weapon-player-select'), val = sel.value;
-            sel.innerHTML = roster.map(p => `<option value="${p.id}">${p.name} (${p.weapons.length} Armas)</option>`).join('');
-            if(preserve && roster.find(p => p.id === val)) sel.value = val;
+            sel.innerHTML = roster.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${(p.weapons || []).length} Armas)</option>`).join('');
+            if (preserve && roster.find(p => p.id === val)) sel.value = val;
             renderPlayerWeaponsManager();
         }
 
         function renderPlayerWeaponsManager() {
             const p = roster.find(r => r.id === document.getElementById('weapon-player-select').value);
-            document.getElementById('current-player-weapons-tags').innerHTML = p ? (p.weapons.length === 0 ? `<span class="text-xs text-slate-600">Sin armas.</span>` : p.weapons.map((w, i) => {
-                const buffInfo = (w.stat !== 'none' && w.amount > 0) ? ` <span class="text-green-400 font-bold ml-1">(+${w.amount} ${w.stat.toUpperCase()})</span>` : '';
-                return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-950 border border-yellow-500/40 text-yellow-300 text-xs shadow-lg">${w.name}${buffInfo} <button onclick="removeWeapon('${p.id}', ${i})" class="text-rose-400 pl-1 hover:text-rose-300 font-bold">✕</button></span>`;
+            const weapons = p && Array.isArray(p.weapons) ? p.weapons : [];
+            document.getElementById('current-player-weapons-tags').innerHTML = p ? (weapons.length === 0 ? `<span class="text-xs text-slate-600">Sin armas.</span>` : weapons.map((w, i) => {
+                const weapon = typeof w === 'string' ? { name: w, stat: 'none', amount: 0 } : w;
+                const buffInfo = (weapon.stat !== 'none' && weapon.amount > 0) ? ` <span class="text-green-400 font-bold ml-1">(+${weapon.amount} ${escapeHtml(String(weapon.stat).toUpperCase())})</span>` : '';
+                return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-950 border border-yellow-500/40 text-yellow-300 text-xs shadow-lg">${escapeHtml(weapon.name)}${buffInfo} <button type="button" onclick="removeWeapon('${escapeHtml(p.id)}', ${i})" class="text-rose-400 pl-1 hover:text-rose-300 font-bold">✕</button></span>`;
             }).join('')) : '';
         }
 
         function addWeaponToSelectedPlayer() {
             const selectedId = document.getElementById('weapon-player-select').value;
-            if(currentRole!=='admin' && selectedId!==currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
+            if (currentRole !== 'admin' && selectedId !== currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
             const p = roster.find(r => r.id === selectedId);
             const title = document.getElementById('new-weapon-title').value.trim();
             const stat = document.getElementById('new-weapon-stat').value;
-            const amount = parseInt(document.getElementById('new-weapon-amount').value) || 0;
+            const amount = Math.max(0, Math.min(20, parseInt(document.getElementById('new-weapon-amount').value, 10) || 0));
 
-            if(p && title) {
+            if (p && title) {
+                p.weapons ||= [];
                 p.weapons.push({ name: title, stat: stat, amount: amount });
                 saveToLocalStorage(false);
-                document.getElementById('new-weapon-title').value='';
-                renderRosterCards(); renderWeaponsTab(true); renderWeaknessesTab(); renderDashboard();
+                document.getElementById('new-weapon-title').value = '';
+                renderRosterCards();
+                renderWeaponsTab(true);
+                renderWeaknessesTab();
+                renderDashboard();
+                drawRadar();
                 showToast("Arma añadida", "success");
             }
         }
 
         function removeWeapon(pid, idx) {
-            if(currentRole!=='admin' && pid!==currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
+            if (currentRole !== 'admin' && pid !== currentPlayerId) return showToast('Solo puedes editar tus propias armas.', 'error');
             const p = roster.find(r => r.id === pid);
-            if(p) {
+            if (p && Array.isArray(p.weapons)) {
                 p.weapons.splice(idx, 1);
                 saveToLocalStorage(false);
-                renderRosterCards(); renderWeaponsTab(true); renderWeaknessesTab(); renderDashboard();
+                renderRosterCards();
+                renderWeaponsTab(true);
+                renderWeaknessesTab();
+                renderDashboard();
+                drawRadar();
                 showToast("Arma eliminada", "success");
             }
         }
@@ -1677,9 +2134,9 @@
             const lowPhy = roster.filter(p => getEffectiveStats(p).phy < 75).length;
             const lowDef = roster.filter(p => getEffectiveStats(p).def < 70).length;
             let globalHTML = `<h3 class="font-orbitron font-bold text-sm text-white">DIAGNÓSTICO TÁCTICO GLOBAL</h3>`, globalMsgs = [];
-            if(lowPhy >= 3) globalMsgs.push("⚠️ Alerta de Desgaste: Varios jugadores presentan un físico efectivo inferior a 75.");
-            if(lowDef >= 3) globalMsgs.push("🛡️ Vulnerabilidad Defensiva: Escasa solidez en el marcaje individual general.");
-            if(globalMsgs.length === 0) globalMsgs.push("✨ El equipo muestra un equilibrio excelente sin debilidades sistémicas graves.");
+            if (lowPhy >= 3) globalMsgs.push("⚠️ Alerta de Desgaste: Varios jugadores presentan un físico efectivo inferior a 75.");
+            if (lowDef >= 3) globalMsgs.push("🛡️ Vulnerabilidad Defensiva: Escasa solidez en el marcaje individual general.");
+            if (globalMsgs.length === 0) globalMsgs.push("✨ El equipo muestra un equilibrio excelente sin debilidades sistémicas graves.");
 
             document.getElementById('team-global-weaknesses').innerHTML = globalHTML + `<ul class="text-xs text-slate-300 space-y-1 mt-2">${globalMsgs.map(m => `<li>${m}</li>`).join('')}</ul>`;
 
@@ -1688,14 +2145,14 @@
                 const eff = getEffectiveStats(p);
                 if (eff.phy < 75) w.push({ title: "Físico Vulnerable", desc: "Sufre desgaste rápido y pierde duelos." });
                 if (eff.pac < 75) w.push({ title: "Motor Lento", desc: "Reacciona tarde en transiciones." });
-                if (p.weapons.length === 0) w.push({ title: "Ego Incompleto", desc: "Sin especialidad ni armas tácticas." });
+                if (!p.weapons || p.weapons.length === 0) w.push({ title: "Ego Incompleto", desc: "Sin especialidad ni armas tácticas." });
                 if (w.length === 0) w.push({ title: "Perfil Sólido", desc: "Sin fisuras estadísticas graves.", type: "good" });
 
                 return `
                     <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex flex-col gap-2">
                         <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
                             <div class="w-8 h-8 rounded bg-slate-900 border border-slate-700 flex items-center justify-center font-orbitron font-bold text-slate-300 text-xs">${p.ovr}</div>
-                            <div><h3 class="font-orbitron font-bold text-xs text-white">${p.name.toUpperCase()}</h3><p class="text-[9px] text-slate-500">${p.role}</p></div>
+                            <div><h3 class="font-orbitron font-bold text-xs text-white">${escapeHtml(p.name.toUpperCase())}</h3><p class="text-[9px] text-slate-500">${escapeHtml(p.role)}</p></div>
                         </div>
                         <div class="space-y-1">${w.map(x => `<div class="p-2 rounded border ${x.type === 'good' ? 'text-yellow-400 border-yellow-800 bg-yellow-950/30' : 'text-rose-400 border-rose-800 bg-rose-950/30'}"><span class="font-orbitron font-bold text-[10px] block">${x.title}</span><span class="text-[9px] text-slate-400">${x.desc}</span></div>`).join('')}</div>
                     </div>
@@ -1710,34 +2167,44 @@
             document.getElementById('legacy-elite-count').innerText = `${elite.length}/3`;
             const unlocked = elite.length >= 3;
             const status = document.getElementById('rebirth-status'), button = document.getElementById('rebirth-button');
-            status.innerText = unlocked ? `REBIRTH DISPONIBLE: ${elite.map(p=>p.name).join(', ')} han alcanzado 99 OVR base.` : `Progreso: ${elite.length}/3 jugadores con 99 OVR base.`;
+            status.innerText = unlocked ? `REBIRTH DISPONIBLE: ${elite.map(p => p.name).join(', ')} han alcanzado 99 OVR base.` : `Progreso: ${elite.length}/3 jugadores con 99 OVR base.`;
             button.disabled = !unlocked;
             button.innerText = unlocked ? 'EJECUTAR REBIRTH GLOBAL' : 'REBIRTH BLOQUEADO';
 
-            const topGoals = [...roster].sort((a,b)=>(b.goals||0)-(a.goals||0))[0];
-            const topAssists = [...roster].sort((a,b)=>(b.assists||0)-(a.assists||0))[0];
-            const topMvp = [...roster].sort((a,b)=>(b.mvpCount||0)-(a.mvpCount||0))[0];
-            const peak = [...roster].sort((a,b)=>(b.peakOvr||b.ovr)-(a.peakOvr||a.ovr))[0];
-            const record = (label,p,value) => p && value>0 ? `<div class="flex justify-between bg-slate-950 rounded-lg p-3 text-xs"><span class="text-slate-400">${label}</span><b class="text-white">${p.name} <span class="text-amber-400">${value}</span></b></div>` : '';
-            document.getElementById('legacy-records').innerHTML = record('Máximo goleador',topGoals,topGoals?.goals||0)+record('Máximo asistente',topAssists,topAssists?.assists||0)+record('Más MVP',topMvp,topMvp?.mvpCount||0)+record('Mayor OVR histórico',peak,peak?.peakOvr||peak?.ovr||0) || '<p class="text-xs text-slate-500">Aún no hay récords.</p>';
-            document.getElementById('rebirth-history').innerHTML = rebirthHistory.length ? [...rebirthHistory].reverse().map(r=>`<div class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs flex justify-between gap-3"><span class="text-slate-400">${r.date} · Gen ${r.generation}</span><span class="text-rose-300">${r.players} jugadores reiniciados</span></div>`).join('') : '<p class="text-xs text-slate-500">Sin registros de Rebirth.</p>';
+            const topGoals = [...roster].sort((a, b) => (b.goals || 0) - (a.goals || 0))[0];
+            const topAssists = [...roster].sort((a, b) => (b.assists || 0) - (a.assists || 0))[0];
+            const topMvp = [...roster].sort((a, b) => (b.mvpCount || 0) - (a.mvpCount || 0))[0];
+            const peak = [...roster].sort((a, b) => (b.peakOvr || b.ovr) - (a.peakOvr || a.ovr))[0];
+            const record = (label, p, value) => p && value > 0 ? `<div class="flex justify-between bg-slate-950 rounded-lg p-3 text-xs"><span class="text-slate-400">${label}</span><b class="text-white">${escapeHtml(p.name)} <span class="text-amber-400">${value}</span></b></div>` : '';
+            document.getElementById('legacy-records').innerHTML = record('Máximo goleador', topGoals, topGoals?.goals || 0) + record('Máximo asistente', topAssists, topAssists?.assists || 0) + record('Más MVP', topMvp, topMvp?.mvpCount || 0) + record('Mayor OVR histórico', peak, peak?.peakOvr || peak?.ovr || 0) || '<p class="text-xs text-slate-500">Aún no hay récords.</p>';
+            document.getElementById('rebirth-history').innerHTML = rebirthHistory.length ? [...rebirthHistory].reverse().map(r => `<div class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs flex justify-between gap-3"><span class="text-slate-400">${escapeHtml(r.date)} · Gen ${r.generation}</span><span class="text-rose-300">${r.players} jugadores reiniciados</span></div>`).join('') : '<p class="text-xs text-slate-500">Sin registros de Rebirth.</p>';
         }
 
         function performRebirth() {
             if (currentRole !== 'admin') return showToast('Solo el administrador puede ejecutar Rebirth.', 'error');
-            const elite = roster.filter(p => calculateOVR(p.stats,p.pos) >= 99);
-            if(elite.length < 3) return showToast('Necesitas 3 jugadores con 99 OVR base.', 'error');
-            if(!confirm(`¿Confirmas el REBIRTH de toda la plantilla? Se restarán 30 puntos a cada atributo base (mínimo 30).`)) return;
-            const snapshot = roster.map(p=>({id:p.id,name:p.name,ovr:p.ovr,stats:{...p.stats}}));
-            roster.forEach(p=>{
-                p.peakOvr = Math.max(p.peakOvr||0, p.ovr||calculateOVR(p.stats,p.pos));
-                Object.keys(p.stats).forEach(k=>{ p.stats[k]=Math.max(30,(Number(p.stats[k])||30)-30); });
-                p.ovr=calculateOVR(p.stats,p.pos);
+            const elite = roster.filter(p => calculateOVR(p.stats, p.pos) >= 99);
+            if (elite.length < 3) return showToast('Necesitas 3 jugadores con 99 OVR base.', 'error');
+            if (!confirm(`¿Confirmas el REBIRTH de toda la plantilla? Se restarán 30 puntos a cada atributo base (mínimo 30).`)) return;
+            const snapshot = roster.map(p => ({ id: p.id, name: p.name, ovr: p.ovr, stats: { ...p.stats } }));
+            roster.forEach(p => {
+                p.peakOvr = Math.max(p.peakOvr || 0, p.ovr || calculateOVR(p.stats, p.pos));
+                Object.keys(p.stats).forEach(k => {
+                    p.stats[k] = Math.max(30, (Number(p.stats[k]) || 30) - 30);
+                });
+                p.ovr = calculateOVR(p.stats, p.pos);
             });
-            rebirthHistory.push({date:new Date().toLocaleString(),generation,players:roster.length,elite:elite.map(p=>p.name),snapshot});
+            rebirthHistory.push({
+                id: crypto.randomUUID(),
+                _synced: false,
+                date: new Date().toLocaleString('es-ES'),
+                generation,
+                players: roster.length,
+                elite: elite.map(p => p.name),
+                snapshot
+            });
             generation += 1;
             saveToLocalStorage(false);
-            renderDashboard(); renderRosterCards(); renderTrainingTab(); renderRadarTab(); renderSimulatorTab(); renderLegacyTab();
+            renderAllApp();
             showToast(`REBIRTH COMPLETADO. Comienza la generación ${generation}.`, 'success');
         }
 
@@ -1747,11 +2214,28 @@
         }
 
         function closeSitesModal() { document.getElementById('modal-sites-export').classList.add('hidden'); }
-        function copyEmbedCode() { document.getElementById("sites-embed-code").select(); document.execCommand("copy"); showToast("Código copiado", "success"); }
+
+        async function copyEmbedCode() {
+            const textarea = document.getElementById("sites-embed-code");
+            try {
+                await navigator.clipboard.writeText(textarea.value);
+                showToast("Código copiado", "success");
+            } catch {
+                textarea.select();
+                document.execCommand("copy");
+                showToast("Código copiado", "success");
+            }
+        }
 
         function downloadStandaloneApp() {
+            const clone = document.documentElement.cloneNode(true);
+            const bodyClone = clone.querySelector('body');
+            if (bodyClone) bodyClone.classList.remove('authenticated');
+            const toasts = clone.querySelector('#toast-container');
+            if (toasts) toasts.innerHTML = '';
+
             const a = document.createElement("a");
-            a.href = URL.createObjectURL(new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html" }));
+            a.href = URL.createObjectURL(new Blob(["<!DOCTYPE html>\n" + clone.outerHTML], { type: "text/html" }));
             a.download = "Ego_Blue_Lock_Futsal.html";
             document.body.appendChild(a);
             a.click();
