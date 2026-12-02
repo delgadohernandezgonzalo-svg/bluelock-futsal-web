@@ -10,37 +10,49 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
   <script>
-  colors: {
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            tactical: ['Rajdhani', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
             ego: {
               bg: '#03060d',
               panel: '#091122',
               card: '#0d172e',
               border: '#192b4d',
-              cyan: '#fbbf24',    /* Cambiado a amarillo brillante */
-              blue: '#d97706',    /* Cambiado a tono ámbar/dorado */
+              cyan: '#fbbf24',    /* Amarillo brillante corporativo */
+              blue: '#d97706',    /* Tono ámbar/dorado corporativo */
               emerald: '#10b981',
               amber: '#f59e0b',
               crimson: '#f43f5e',
               purple: '#a855f7'
             }
           }
+        }
+      }
+    }
   </script>
   <style>
     body {
       background-color: #03060d;
       background-image:
-        radial-gradient(circle at 12% 15%, rgba(0, 229, 255, 0.08), transparent 36%),
-        radial-gradient(circle at 88% 82%, rgba(29, 99, 255, 0.11), transparent 40%),
+        radial-gradient(circle at 12% 15%, rgba(251, 191, 36, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(217, 119, 6, 0.11), transparent 40%),
         linear-gradient(rgba(25, 43, 77, 0.16) 1px, transparent 1px),
         linear-gradient(90deg, rgba(25, 43, 77, 0.16) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
       color: #e2e8f0;
     }
-    .ego-glow { box-shadow: 0 0 25px rgba(0, 229, 255, 0.14); }
+    .ego-glow { box-shadow: 0 0 25px rgba(251, 191, 36, 0.14); }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #03060d; }
     ::-webkit-scrollbar-thumb { background: #192b4d; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #00e5ff; }
+    ::-webkit-scrollbar-thumb:hover { background: #fbbf24; }
   </style>
 </head>
 <body class="min-h-screen font-sans antialiased selection:bg-ego-cyan selection:text-slate-950">
@@ -196,7 +208,7 @@
 
 <script>
 // ============================================================================
-// 1. CREDENCIALES DE SUPABASE (Pega aquí tus dos valores de Project Settings -> API)
+// 1. CREDENCIALES DE SUPABASE
 // ============================================================================
 const SUPABASE_URL = 'https://acjchkcugpehnanmvnnl.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_RgyIB8OB3OwDpY1kHx446A_QFO3lYl4';
@@ -204,7 +216,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_RgyIB8OB3OwDpY1kHx446A_QFO3lYl4';
 const hasSupabase = () =>
   SUPABASE_URL.startsWith('https://') &&
   !SUPABASE_URL.includes('TU-PROYECTO') &&
-  SUPABASE_ANON_KEY.length > 25;
+  SUPABASE_ANON_KEY.length > 20;
 
 const sb = hasSupabase() ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
@@ -227,18 +239,18 @@ const POS_LABELS = { POR: 'Portero', CIE: 'Cierre', ALA: 'Ala', PIV: 'Pívot', U
 const ROLES_LIST = ['Portero', 'Portero-Jugador', 'Cierre', 'Ala Izquierdo', 'Ala Derecho', 'Pívot Referencia', 'Pívot Móvil', 'Creador de Juego', 'Revulsivo'];
 
 // ============================================================================
-// 3. ESTADO GLOBAL MAPEADO A TUS 14 TABLAS REALES
+// 3. ESTADO GLOBAL MAPEADO A TUS TABLAS REALES
 // ============================================================================
-const STORAGE_KEY = 'ego_futsal_neomakakos_v3';
+const STORAGE_KEY = 'ego_futsal_neomakakos_v4';
 const uidText = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 let state = {
-  mode: 'auth', // 'auth' | 'supabase' | 'demo' | 'offline'
+  mode: 'auth',
   route: 'dashboard',
   authTab: 'login',
   user: null,
   profile: { id: 'admin', display_name: 'Ego Jinpachi' },
-  role: 'admin', // 'admin' | 'player' | 'fan'
+  role: 'admin',
   profiles: [],
   teams: [],
   team_members: [],
@@ -261,7 +273,7 @@ let state = {
 };
 
 // ============================================================================
-// 4. LECTORES EXACTOS PARA TUS COLUMNAS JSONB / TEXT
+// 4. LECTORES EXACTOS PARA COLUMNAS JSONB / TEXT
 // ============================================================================
 const getPPos = p => {
   const raw = (p.position || 'ALA').toUpperCase();
@@ -281,7 +293,6 @@ function getPBaseStat(p, k) {
 }
 
 function getWeaponBonuses(w) {
-  // Soporta tanto w.bonus / w.extra_data.bonuses como w.stat + w.bonus_value
   const out = { pac: 0, dri: 0, sho: 0, def: 0, pas: 0, phy: 0, con: 0 };
   const bag = w.bonus || w.stat_bonuses || w.extra_data?.bonuses || {};
   let foundAny = false;
@@ -361,7 +372,7 @@ const canEditWeapons = pid => {
 };
 
 // ============================================================================
-// 5. AUTENTICACIÓN, ROLES EN team_members Y SINCRONIZACIÓN REALTIME
+// 5. AUTENTICACIÓN Y SINCRONIZACIÓN
 // ============================================================================
 function setAuthTab(t) {
   state.authTab = t;
@@ -379,7 +390,7 @@ function setAuthTab(t) {
 async function submitAuth(e) {
   e.preventDefault();
   if (!sb) {
-    toast('Configura SUPABASE_URL y SUPABASE_ANON_KEY en el código o entra en Modo Demo.', 'warning');
+    toast('Configura SUPABASE_URL y SUPABASE_ANON_KEY o entra en Modo Demo.', 'warning');
     return;
   }
   const email = document.getElementById('inp-email').value.trim();
@@ -399,7 +410,7 @@ async function submitAuth(e) {
       if (data.user) {
         await sb.from('profiles').upsert({ id: data.user.id, display_name: name || email.split('@')[0] });
       }
-      toast('Registro completado. Si aún no estás asignado en team_members, pide aprobación al Admin.', 'success');
+      toast('Registro completado. Espera aprobación en team_members si procede.', 'success');
       if (data.session) await onSupabaseUser(data.user);
     } else {
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
@@ -422,10 +433,8 @@ async function onSupabaseUser(user) {
   state.profile = prof || { id: user.id, display_name: user.email.split('@')[0] };
   state.teams = teams || [];
 
-  // Determinar equipo activo y rol desde team_members
   const myMember = memberships?.[0];
   if (!myMember) {
-    // Verificar si es el primer miembro de todo el club
     const { count } = await sb.from('team_members').select('*', { count: 'exact', head: true });
     if (count === 0 && state.teams[0]) {
       await sb.from('team_members').insert({ team_id: state.teams[0].id, user_id: user.id, role: 'admin' });
@@ -504,13 +513,8 @@ async function syncAll() {
 async function logAudit(tableName, recordId, action, oldData, newData) {
   if (state.mode !== 'supabase' || !sb || !state.activeTeamId) return;
   await sb.from('audit_logs').insert({
-    team_id: state.activeTeamId,
-    actor_id: state.user?.id || null,
-    table_name: tableName,
-    record_id: recordId,
-    action,
-    old_data: oldData,
-    new_data: newData
+    team_id: state.activeTeamId, actor_id: state.user?.id || null,
+    table_name: tableName, record_id: recordId, action, old_data: oldData, new_data: newData
   });
 }
 
@@ -700,7 +704,7 @@ function viewDashboard() {
             const m = getPlayerMetrics(p);
             return `
               <div style="top:${c.t};left:${c.l}" class="absolute -translate-x-1/2 -translate-y-1/2 text-center w-28">
-                <div class="w-12 h-12 rounded-full bg-ego-card border-2 border-ego-cyan flex flex-col items-center justify-center mx-auto shadow-[0_0_15px_rgba(0,229,255,0.35)]">
+                <div class="w-12 h-12 rounded-full bg-ego-card border-2 border-ego-cyan flex flex-col items-center justify-center mx-auto shadow-[0_0_15px_rgba(251,191,36,0.35)]">
                   <span class="font-display text-xs font-black text-white">${m.effOVR}</span>
                   <span class="font-tactical text-[9px] text-ego-cyan">${getPPos(p)}</span>
                 </div>
@@ -744,14 +748,14 @@ function viewSquad() {
       ${state.players.map(p => {
         const m = getPlayerMetrics(p);
         const pos = getPPos(p);
+        const photoUrl = p.extra_data?.photo_url;
         return `
           <div class="bg-ego-panel border border-ego-border hover:border-ego-cyan/50 rounded-2xl p-5 flex flex-col justify-between transition">
             <div>
               <div class="flex items-start justify-between pb-3 border-b border-ego-border">
                 <div class="flex items-center gap-3">
-                  <div class="px-3 py-2 rounded-xl bg-ego-blue/20 border border-ego-cyan/50 text-center">
-                    <span class="block font-display text-lg font-black text-white leading-none">${m.effOVR}</span>
-                    <span class="font-tactical text-[10px] text-ego-cyan">${pos}</span>
+                  <div class="w-12 h-12 rounded-xl bg-ego-blue/20 border border-ego-cyan/50 overflow-hidden flex items-center justify-center shrink-0">
+                    ${photoUrl ? `<img src="${photoUrl}" class="w-full h-full object-cover" alt="${p.name}"/>` : `<div class="text-center"><span class="block font-display text-base font-black text-white leading-none">${m.effOVR}</span><span class="font-tactical text-[9px] text-ego-cyan">${pos}</span></div>`}
                   </div>
                   <div>
                     <h3 class="font-display text-base font-bold text-white">${p.name}</h3>
@@ -896,7 +900,7 @@ function drawRadarCanvas(canvasId, idA, idB = null) {
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.strokeStyle = 'rgba(0, 229, 255, 0.16)';
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.16)';
     ctx.stroke();
   }
 
@@ -910,7 +914,7 @@ function drawRadarCanvas(canvasId, idA, idB = null) {
     ctx.lineTo(cx + Math.cos(a) * maxR, cy + Math.sin(a) * maxR);
     ctx.strokeStyle = 'rgba(255,255,255,0.1)';
     ctx.stroke();
-    ctx.fillStyle = '#00e5ff';
+    ctx.fillStyle = '#fbbf24';
     ctx.fillText(k.toUpperCase(), cx + Math.cos(a) * (maxR + 26), cy + Math.sin(a) * (maxR + 26));
   });
 
@@ -937,11 +941,11 @@ function drawRadarCanvas(canvasId, idA, idB = null) {
 
   if (idB) {
     const pB = state.players.find(p => p.id === idB);
-    plotPoly(mA.effStats, '#00e5ff', 'rgba(0, 229, 255, 0.22)');
+    plotPoly(mA.effStats, '#fbbf24', 'rgba(251, 191, 36, 0.22)');
     if (pB) plotPoly(getPlayerMetrics(pB).effStats, '#f43f5e', 'rgba(244, 63, 94, 0.22)');
   } else {
-    plotPoly(mA.effStats, '#00e5ff', 'rgba(0, 229, 255, 0.22)');
-    plotPoly(mA.baseStats, '#1d63ff', 'rgba(29, 99, 255, 0.28)');
+    plotPoly(mA.effStats, '#fbbf24', 'rgba(251, 191, 36, 0.22)');
+    plotPoly(mA.baseStats, '#d97706', 'rgba(217, 119, 6, 0.28)');
   }
 }
 
@@ -983,7 +987,7 @@ function viewSimulator() {
             return `
               <label class="flex items-center justify-between p-2.5 rounded-xl bg-ego-bg border ${checked ? 'border-ego-cyan' : 'border-ego-border'} cursor-pointer">
                 <span class="text-sm text-white">${p.name} <span class="text-xs text-ego-cyan font-tactical">[${getPPos(p)}]</span></span>
-                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSimPlayer('${p.id}')" class="accent-cyan-400" />
+                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSimPlayer('${p.id}')" class="accent-amber-400" />
               </label>`;
           }).join('')}
         </div>
@@ -1192,7 +1196,7 @@ function viewWeaknesses() {
 }
 
 // ============================================================================
-// 8. CRUD EXACTO PARA TUS COLUMNAS NOT NULL Y JSONB
+// 8. CRUD CON SOPORTE DE FOTOS POR URL
 // ============================================================================
 function openPlayerModal(id = null) {
   const p = id ? state.players.find(x => x.id === id) : {};
@@ -1208,6 +1212,7 @@ function openPlayerModal(id = null) {
           </select>
         </div>
       </div>
+      <div><label class="text-slate-400">URL de la Foto</label><input id="fp-photo" placeholder="https://ejemplo.com/foto.jpg" value="${id ? (p.extra_data?.photo_url || '') : ''}" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/></div>
       <div class="grid grid-cols-7 gap-2">
         ${STATS.map(k => `
           <div><label class="uppercase text-slate-400">${k}</label>
@@ -1224,6 +1229,7 @@ async function savePlayer(e, id) {
   STATS.forEach(k => stats[k] = Number(document.getElementById('fp-' + k).value) || 70);
   const pos = document.getElementById('fp-pos').value;
   const ovr = calcOVR(stats, pos);
+  const photoUrl = document.getElementById('fp-photo').value.trim();
 
   if (state.mode === 'supabase' && sb) {
     if (id) {
@@ -1235,6 +1241,7 @@ async function savePlayer(e, id) {
         ovr,
         peak_ovr: Math.max(ovr, Number(old?.peak_ovr) || ovr),
         stats,
+        extra_data: { ...(old?.extra_data || {}), photo_url: photoUrl },
         updated_at: new Date().toISOString()
       };
       const { error } = await sb.from('players').update(upd).eq('id', id);
@@ -1252,7 +1259,7 @@ async function savePlayer(e, id) {
         peak_ovr: ovr,
         stats,
         career_stats: { goals: 0, assists: 0, starts: 0, mvps: 0 },
-        extra_data: { tactical_role: POS_LABELS[pos] }
+        extra_data: { tactical_role: POS_LABELS[pos], photo_url: photoUrl }
       };
       const { error } = await sb.from('players').insert(ins);
       if (error) return toast(error.message, 'error');
@@ -1266,8 +1273,15 @@ async function savePlayer(e, id) {
       p.title = document.getElementById('fp-title').value.trim();
       p.position = pos;
       p.stats = stats;
+      p.extra_data = { ...(p.extra_data || {}), photo_url: photoUrl };
     } else {
-      state.players.push({ id: uidText('plr'), team_id: state.activeTeamId, name: document.getElementById('fp-name').value.trim(), title: document.getElementById('fp-title').value.trim(), position: pos, stats, career_stats: {}, extra_data: {} });
+      state.players.push({
+        id: uidText('plr'), team_id: state.activeTeamId,
+        name: document.getElementById('fp-name').value.trim(),
+        title: document.getElementById('fp-title').value.trim(),
+        position: pos, stats, career_stats: {},
+        extra_data: { photo_url: photoUrl }
+      });
     }
     saveCache();
     renderView();
@@ -1382,16 +1396,14 @@ async function saveWeapon(e) {
   });
   const wId = uidText('wpn');
   const payload = {
-    id: wId,
-    team_id: state.activeTeamId,
+    id: wId, team_id: state.activeTeamId,
     player_id: document.getElementById('fw-player').value,
     name: document.getElementById('fw-name').value.trim(),
     stat: mainStat,
     extra_data: {
       rarity: document.getElementById('fw-rarity').value,
       value_bonus: Number(document.getElementById('fw-val').value) || 0,
-      bonuses,
-      equipped: true
+      bonuses, equipped: true
     }
   };
   if (state.mode === 'supabase' && sb) {
@@ -1441,29 +1453,17 @@ async function saveMatch(e) {
     const mvp = document.getElementById('mc-mvp-' + p.id).checked;
     if (mvp) mvpId = p.id;
     return {
-      id: uidText('mc'),
-      team_id: state.activeTeamId,
-      match_id: mId,
-      player_id: p.id,
-      goals,
-      assists,
-      started: true,
-      appearances: true,
-      mvp,
-      extra_data: {}
+      id: uidText('mc'), team_id: state.activeTeamId, match_id: mId, player_id: p.id,
+      goals, assists, started: true, appearances: true, mvp, extra_data: {}
     };
   }).filter(r => r.goals || r.assists || r.mvp);
 
   const mPayload = {
-    id: mId,
-    team_id: state.activeTeamId,
+    id: mId, team_id: state.activeTeamId,
     opponent: document.getElementById('fm-opp').value.trim(),
     match_date: new Date().toISOString(),
-    home_score: gf,
-    away_score: ga,
-    mvp_player_id: mvpId,
-    created_by: state.user?.id || null,
-    extra_data: {}
+    home_score: gf, away_score: ga,
+    mvp_player_id: mvpId, created_by: state.user?.id || null, extra_data: {}
   };
 
   if (state.mode === 'supabase' && sb) {
@@ -1498,13 +1498,10 @@ async function saveSynergy(e) {
   const ids = [...document.querySelectorAll('input[name="synp"]:checked')].map(el => el.value);
   const sId = uidText('syn');
   const payload = {
-    id: sId,
-    team_id: state.activeTeamId,
+    id: sId, team_id: state.activeTeamId,
     name: document.getElementById('fs-name').value.trim(),
     description: document.getElementById('fs-desc').value.trim(),
-    synergy_type: 'Táctica',
-    bonus: { chemistry: 12 },
-    extra_data: {}
+    synergy_type: 'Táctica', bonus: { chemistry: 12 }, extra_data: {}
   };
   if (state.mode === 'supabase' && sb) {
     const { error } = await sb.from('synergies').insert(payload);
@@ -1550,19 +1547,12 @@ async function saveLineup(e) {
 }
 
 async function executeRebirth() {
-  if (!confirm('¿Ejecutar Rebirth? Se archivará la generación actual en rebirth_history y se reiniciará la progresión base a 75.')) return;
+  if (!confirm('¿Ejecutar Rebirth? Se archivará la generación actual y se reiniciará la progresión base a 75.')) return;
   const gen = (state.rebirth_history[0]?.generation ? state.rebirth_history[0].generation + 1 : 1);
-  const snap = {
-    summary: `Generación ${gen} completada con ${state.players.length} jugadores.`,
-    players: state.players
-  };
+  const snap = { summary: `Generación ${gen} completada con ${state.players.length} jugadores.`, players: state.players };
   if (state.mode === 'supabase' && sb) {
     await sb.from('rebirth_history').insert({
-      id: uidText('reb'),
-      team_id: state.activeTeamId,
-      generation: gen,
-      snapshot: snap,
-      performed_by: state.user?.id || null
+      id: uidText('reb'), team_id: state.activeTeamId, generation: gen, snapshot: snap, performed_by: state.user?.id || null
     });
     const baseStats = { pac: 75, dri: 75, sho: 75, def: 75, pas: 75, phy: 75, con: 75 };
     for (const p of state.players) {
@@ -1580,7 +1570,7 @@ async function executeRebirth() {
 }
 
 // ============================================================================
-// 9. PORTABILIDAD (IFRAME & HTML OFFLINE)
+// 9. PORTABILIDAD
 // ============================================================================
 function showIframeModal() {
   const url = window.location.href.split('?')[0];
@@ -1593,8 +1583,7 @@ function showIframeModal() {
 
 function exportStandaloneHTML() {
   const snap = JSON.stringify({
-    mode: 'offline',
-    teams: state.teams, activeTeamId: state.activeTeamId, players: state.players, weapons: state.weapons,
+    mode: 'offline', teams: state.teams, activeTeamId: state.activeTeamId, players: state.players, weapons: state.weapons,
     lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
     synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history
   });
