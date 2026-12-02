@@ -146,18 +146,20 @@
           </div>
         </div>
 
-        <!-- 10 MÓDULOS -->
+        <!-- 12 MÓDULOS -->
         <nav id="nav-menu" class="p-3 space-y-1 hidden lg:block">
           <button onclick="go('dashboard')" data-m="dashboard" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">01</span> Dashboard</button>
-          <button onclick="go('squad')" data-m="squad" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">02</span> Plantilla y Salarios</button>
-          <button onclick="go('training')" data-m="training" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">03</span> Ego Training</button>
-          <button onclick="go('radar')" data-m="radar" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">04</span> Radar Táctico</button>
-          <button onclick="go('simulator')" data-m="simulator" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">05</span> Simulador y Duelos</button>
-          <button onclick="go('chemistry')" data-m="chemistry" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">06</span> Química y Roles</button>
-          <button onclick="go('matches')" data-m="matches" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">07</span> Partidos</button>
-          <button onclick="go('weapons')" data-m="weapons" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">08</span> Armas Dinámicas</button>
-          <button onclick="go('rebirth')" data-m="rebirth" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">09</span> Legado y Rebirth</button>
-          <button onclick="go('weaknesses')" data-m="weaknesses" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">10</span> Debilidades</button>
+          <button onclick="go('market')" data-m="market" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">02</span> Evolución de Mercado</button>
+          <button onclick="go('squad')" data-m="squad" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">03</span> Plantilla y Salarios</button>
+          <button onclick="go('training')" data-m="training" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">04</span> Ego Training</button>
+          <button onclick="go('radar')" data-m="radar" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">05</span> Radar Táctico</button>
+          <button onclick="go('simulator')" data-m="simulator" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">06</span> Simulador y Duelos</button>
+          <button onclick="go('chemistry')" data-m="chemistry" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">07</span> Química y Roles</button>
+          <button onclick="go('matches')" data-m="matches" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">08</span> Partidos</button>
+          <button onclick="go('weapons')" data-m="weapons" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">09</span> Armas Dinámicas</button>
+          <button onclick="go('rebirth')" data-m="rebirth" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">10</span> Legado y Rebirth</button>
+          <button onclick="go('requests')" data-m="requests" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">11</span> Ego-Mensajes</button>
+          <button onclick="go('halloffame')" data-m="halloffame" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">12</span> Salón de Leyendas</button>
         </nav>
       </div>
 
@@ -241,7 +243,7 @@ const ROLES_LIST = ['Portero', 'Portero-Jugador', 'Cierre', 'Ala Izquierdo', 'Al
 // ============================================================================
 // 3. ESTADO GLOBAL MAPEADO A TUS TABLAS REALES
 // ============================================================================
-const STORAGE_KEY = 'ego_futsal_neomakakos_v4';
+const STORAGE_KEY = 'ego_futsal_neomakakos_v5';
 const uidText = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 let state = {
@@ -573,7 +575,8 @@ function saveCache() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       teams: state.teams, activeTeamId: state.activeTeamId, players: state.players, weapons: state.weapons,
       lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
-      synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history
+      synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history,
+      change_requests: state.change_requests
     }));
   } catch (e) {}
 }
@@ -594,19 +597,21 @@ async function doLogout() {
 }
 
 // ============================================================================
-// 7. NAVEGACIÓN Y VISTAS DE LOS 10 MÓDULOS
+// 7. NAVEGACIÓN Y VISTAS DE LOS 12 MÓDULOS
 // ============================================================================
 const MODULES = {
   dashboard:  ['MÓDULO 01 · CENTRO DE MANDO', 'Dashboard Neoegoísta'],
-  squad:      ['MÓDULO 02 · PLANTILLA NEL', 'Plantilla y Salarios'],
-  training:   ['MÓDULO 03 · EGO TRAINING', 'Entrenamiento y Diagnóstico'],
-  radar:      ['MÓDULO 04 · PERFIL HEPTAGONAL', 'Radar Táctico (<canvas>)'],
-  simulator:  ['MÓDULO 05 · LABORATORIO 5V5 & 1V1', 'Simulador y Duelos'],
-  chemistry:  ['MÓDULO 06 · REACCIONES QUÍMICAS', 'Química y Roles Tácticos'],
-  matches:    ['MÓDULO 07 · ACTAS OFICIALES', 'Partidos y Rendimiento'],
-  weapons:    ['MÓDULO 08 · HABILIDADES ESPECIALES', 'Armas Dinámicas'],
-  rebirth:    ['MÓDULO 09 · GENERACIONES', 'Legado y Rebirth'],
-  weaknesses: ['MÓDULO 10 · ESCÁNER TÁCTICO', 'Análisis de Debilidades']
+  market:     ['MÓDULO 02 · BOLSA DE VALORES', 'Evolución de Mercado y Salarios'],
+  squad:      ['MÓDULO 03 · PLANTILLA NEL', 'Plantilla y Salarios'],
+  training:   ['MÓDULO 04 · EGO TRAINING', 'Entrenamiento y Diagnóstico'],
+  radar:      ['MÓDULO 05 · PERFIL HEPTAGONAL', 'Radar Táctico (<canvas>)'],
+  simulator:  ['MÓDULO 06 · LABORATORIO 5V5 & 1V1', 'Simulador y Duelos'],
+  chemistry:  ['MÓDULO 07 · REACCIONES QUÍMICAS', 'Química y Roles Tácticos'],
+  matches:    ['MÓDULO 08 · ACTAS OFICIALES', 'Partidos y Rendimiento'],
+  weapons:    ['MÓDULO 09 · HABILIDADES ESPECIALES', 'Armas Dinámicas'],
+  rebirth:    ['MÓDULO 10 · GENERACIONES', 'Legado y Rebirth'],
+  requests:   ['MÓDULO 11 · TABLÓN EGO', 'Solicitudes y Ego-Mensajes'],
+  halloffame: ['MÓDULO 12 · LEGADO HISTÓRICO', 'Salón de Leyendas y Trofeos']
 };
 
 function openApp() {
@@ -643,9 +648,10 @@ function go(m) {
 function renderView() {
   const box = document.getElementById('view-container');
   const map = {
-    dashboard: viewDashboard, squad: viewSquad, training: viewTraining,
+    dashboard: viewDashboard, market: viewMarket, squad: viewSquad, training: viewTraining,
     radar: viewRadar, simulator: viewSimulator, chemistry: viewChemistry,
-    matches: viewMatches, weapons: viewWeapons, rebirth: viewRebirth, weaknesses: viewWeaknesses
+    matches: viewMatches, weapons: viewWeapons, rebirth: viewRebirth, weaknesses: viewWeaknesses,
+    requests: viewRequests, halloffame: viewHallOfFame
   };
   box.innerHTML = (map[state.route] || viewDashboard)();
   if (state.route === 'radar') drawRadarCanvas('radar-canvas', state.selRadarId, null);
@@ -737,7 +743,43 @@ function viewDashboard() {
     </div>`;
 }
 
-// --- 02. PLANTILLA Y SALARIOS ---
+// --- 02. EVOLUCIÓN DE MERCADO (NUEVO) ---
+function viewMarket() {
+  const ranked = state.players.map(p => ({ p, m: getPlayerMetrics(p) })).sort((a, b) => b.m.salary - a.m.salary);
+  const maxVal = ranked[0]?.m.salary || 1;
+
+  return `
+    <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6 ego-glow">
+      <h3 class="font-display text-xl font-bold text-white">📈 Bolsa de Valores & Valoración NEL</h3>
+      <p class="text-xs text-slate-400 mt-1">El valor de mercado se calcula en tiempo real según el OVR efectivo, armas equipadas, goles, asistencias y galardones MVP obtenidos en los partidos.</p>
+    </div>
+    <div class="grid grid-cols-1 gap-4">
+      ${ranked.map(({ p, m }, idx) => {
+        const pct = Math.min(100, Math.max(10, Math.round((m.salary / maxVal) * 100)));
+        return `
+          <div class="bg-ego-panel border border-ego-border rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-ego-blue/20 border border-ego-cyan/40 font-display font-black text-sm text-ego-cyan flex items-center justify-center shrink-0">#${idx + 1}</span>
+              <div class="truncate">
+                <h4 class="font-display text-base font-bold text-white truncate">${p.name} <span class="text-xs font-tactical text-slate-400">[${getPPos(p)}]</span></h4>
+                <p class="text-xs text-slate-400">OVR Efectivo: <strong class="text-ego-cyan">${m.effOVR}</strong> · Goles: <strong class="text-white">${m.goals}</strong> · Asistencias: <strong class="text-white">${m.assists}</strong> · MVP: <strong class="text-amber-400">${m.mvps}</strong></p>
+              </div>
+            </div>
+            <div class="w-full sm:w-72 space-y-1.5 shrink-0">
+              <div class="flex justify-between text-xs">
+                <span class="font-tactical text-slate-400 uppercase">Valor de Mercado</span>
+                <span class="font-display font-bold text-emerald-400">${fmtEUR(m.salary)}</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-ego-bg border border-ego-border overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-ego-blue to-ego-cyan rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+// --- 03. PLANTILLA Y SALARIOS ---
 function viewSquad() {
   return `
     <div class="flex justify-between items-center mb-5">
@@ -786,7 +828,7 @@ function viewSquad() {
     </div>`;
 }
 
-// --- 03. EGO TRAINING ---
+// --- 04. EGO TRAINING ---
 function viewTraining() {
   if (!state.players.length) return `<p class="text-slate-400">Añade jugadores primero.</p>`;
   const p = state.players.find(x => x.id === state.selTrainId) || state.players[0];
@@ -841,7 +883,7 @@ function viewTraining() {
     </div>`;
 }
 
-// --- 04. RADAR TÁCTICO (<canvas>) ---
+// --- 05. RADAR TÁCTICO (<canvas>) ---
 function viewRadar() {
   if (!state.players.length) return `<p class="text-slate-400">Sin jugadores.</p>`;
   state.selRadarId = state.selRadarId || state.players[0].id;
@@ -949,7 +991,7 @@ function drawRadarCanvas(canvasId, idA, idB = null) {
   }
 }
 
-// --- 05. SIMULADOR Y DUELOS ---
+// --- 06. SIMULADOR Y DUELOS ---
 function viewSimulator() {
   if (!state.simIds.length && state.players.length) state.simIds = state.players.slice(0, 5).map(p => p.id);
   const selected = state.simIds.map(id => state.players.find(p => p.id === id)).filter(Boolean);
@@ -1015,7 +1057,7 @@ function viewSimulator() {
     </div>`;
 }
 
-// --- 06. QUÍMICA Y ROLES ---
+// --- 07. QUÍMICA Y ROLES ---
 function viewChemistry() {
   return `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1060,7 +1102,7 @@ function viewChemistry() {
     </div>`;
 }
 
-// --- 07. PARTIDOS ---
+// --- 08. PARTIDOS ---
 function viewMatches() {
   return `
     <div class="flex justify-between items-center mb-5">
@@ -1088,7 +1130,7 @@ function viewMatches() {
     </div>`;
 }
 
-// --- 08. ARMAS DINÁMICAS ---
+// --- 09. ARMAS DINÁMICAS ---
 function viewWeapons() {
   return `
     <div class="flex justify-between items-center mb-5">
@@ -1126,7 +1168,7 @@ function viewWeapons() {
     </div>`;
 }
 
-// --- 09. LEGADO Y REBIRTH ---
+// --- 10. LEGADO Y REBIRTH ---
 function viewRebirth() {
   const maxed = state.players.filter(p => getPlayerMetrics(p).baseOVR >= 99);
   const ready = maxed.length >= 3;
@@ -1160,7 +1202,125 @@ function viewRebirth() {
     </div>`;
 }
 
-// --- 10. DEBILIDADES ---
+// --- 11. TABLÓN EGO (SOLICITUDES) ---
+function viewRequests() {
+  const reqs = state.change_requests || [];
+  return `
+    <div class="flex justify-between items-center mb-5">
+      <p class="text-xs text-slate-400">Canal de comunicación directa entre jugadores y la dirección técnica.</p>
+      <button onclick="openRequestModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">+ Enviar Ego-Mensaje</button>
+    </div>
+    <div class="space-y-3">
+      ${reqs.map(r => `
+        <div class="p-4 rounded-2xl bg-ego-panel border border-ego-border flex items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-tactical uppercase bg-amber-500/15 text-amber-300">${r.status || 'Pendiente'}</span>
+              <h4 class="font-display text-sm font-bold text-white">${r.request_type || 'Petición'}</h4>
+            </div>
+            <p class="text-xs text-slate-300 mt-1">${r.details || r.message || ''}</p>
+          </div>
+          ${isAdmin() ? `<button onclick="resolveRequest('${r.id}')" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border text-xs text-ego-cyan hover:bg-ego-cyan/20">Aprobar</button>` : ''}
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400">No hay solicitudes en el tablón.</p>'}
+    </div>`;
+}
+
+function openRequestModal() {
+  openModal('Nuevo Ego-Mensaje / Solicitud', `
+    <form onsubmit="saveRequest(event)" class="space-y-3 text-xs">
+      <div><label class="text-slate-400">Tipo de Petición</label>
+        <select id="fr-type" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white">
+          <option>Cambio de Rol Táctico</option>
+          <option>Propuesta de Sinergia</option>
+          <option>Entrenamiento Específico</option>
+          <option>Otro Asunto Egoísta</option>
+        </select>
+      </div>
+      <div><label class="text-slate-400">Detalles</label><textarea id="fr-details" required rows="3" placeholder="Explica tu petición al entrenador..." class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg p-3 text-white"></textarea></div>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold uppercase">Enviar Mensaje</button>
+    </form>`);
+}
+
+async function saveRequest(e) {
+  e.preventDefault();
+  const payload = {
+    id: uidText('req'),
+    team_id: state.activeTeamId,
+    user_id: state.user?.id || null,
+    request_type: document.getElementById('fr-type').value,
+    details: document.getElementById('fr-details').value.trim(),
+    status: 'Pendiente',
+    extra_data: {}
+  };
+  if (state.mode === 'supabase' && sb) {
+    const { error } = await sb.from('change_requests').insert(payload);
+    if (error) return toast(error.message, 'error');
+    await syncAll();
+  } else {
+    state.change_requests.unshift(payload);
+    saveCache();
+    renderView();
+  }
+  closeModal();
+  toast('Ego-mensaje enviado con éxito', 'success');
+}
+
+async function resolveRequest(id) {
+  if (state.mode === 'supabase' && sb) {
+    await sb.from('change_requests').update({ status: 'Aprobado' }).eq('id', id);
+    await syncAll();
+  } else {
+    const r = state.change_requests.find(x => x.id === id);
+    if (r) r.status = 'Aprobado';
+    saveCache();
+    renderView();
+  }
+  toast('Solicitud marcada como aprobada', 'success');
+}
+
+// --- 12. SALÓN DE LEYENDAS (HISTORIAL & TROFEOS) ---
+function viewHallOfFame() {
+  const history = state.rebirth_history || [];
+  return `
+    <div class="mb-6 p-6 rounded-2xl bg-ego-panel border border-ego-border ego-glow">
+      <h3 class="font-display text-xl font-bold text-white">🏆 Palmarés y Trofeos del Club</h3>
+      <p class="text-xs text-slate-400 mt-1">Reconocimientos oficiales obtenidos en competiciones NEL y eventos especiales.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+        <div class="p-4 rounded-xl bg-ego-card border border-ego-border text-center">
+          <span class="text-2xl">🥇</span>
+          <p class="font-display font-bold text-sm text-white mt-1">Campeón NEL Fase 1</p>
+          <p class="text-[10px] text-slate-400">Generación GEN 1</p>
+        </div>
+        <div class="p-4 rounded-xl bg-ego-card border border-ego-border text-center">
+          <span class="text-2xl">⚡</span>
+          <p class="font-display font-bold text-sm text-white mt-1">Récord Invicto 5v5</p>
+          <p class="text-[10px] text-slate-400">Laboratorio Táctico</p>
+        </div>
+        <div class="p-4 rounded-xl bg-ego-card border border-ego-border text-center">
+          <span class="text-2xl">🔥</span>
+          <p class="font-display font-bold text-sm text-white mt-1">Protocolo Rebirth</p>
+          <p class="text-[10px] text-slate-400">${history.length} Generaciones Archivadas</p>
+        </div>
+      </div>
+    </div>
+    <h4 class="font-display text-base font-bold text-white mb-3">Historial de Generaciones Anteriores</h4>
+    <div class="space-y-4">
+      ${history.map(r => `
+        <div class="p-5 rounded-2xl bg-ego-panel border border-ego-border space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="font-display font-bold text-ego-cyan text-base">Generación GEN ${r.generation}</span>
+            <span class="text-xs text-slate-400">${(r.created_at || '').slice(0, 10)}</span>
+          </div>
+          <p class="text-xs text-slate-300">${r.snapshot?.summary || 'Sin resumen registrado.'}</p>
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-ego-border">
+            ${(r.snapshot?.players || []).map(pl => `<span class="px-2 py-1 rounded bg-ego-bg text-xs text-white border border-ego-border">${pl.name} (OVR ${pl.ovr || 75})</span>`).join('')}
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400">No hay generaciones pasadas registradas todavía. ¡Ejecuta un Rebirth para crear la primera leyenda!</p>'}`;
+}
+
+// --- 10. DEBILIDADES (MANTENIDO) ---
 function viewWeaknesses() {
   const posCounts = { POR: 0, CIE: 0, ALA: 0, PIV: 0, UNI: 0 };
   state.players.forEach(p => posCounts[getPPos(p)]++);
@@ -1585,7 +1745,8 @@ function exportStandaloneHTML() {
   const snap = JSON.stringify({
     mode: 'offline', teams: state.teams, activeTeamId: state.activeTeamId, players: state.players, weapons: state.weapons,
     lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
-    synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history
+    synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history,
+    change_requests: state.change_requests
   });
   let html = document.documentElement.outerHTML;
   html = html.replace('</body>', `<script>window.__OFFLINE_SNAP__=${snap};Object.assign(state,window.__OFFLINE_SNAP__);state.role='fan';state.profile={display_name:'Copia Offline'};openApp();<\/script></body>`);
