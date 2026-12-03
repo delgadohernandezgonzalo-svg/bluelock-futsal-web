@@ -153,14 +153,15 @@
           <button onclick="go('squad')" data-m="squad" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">03</span> Plantilla y Salarios</button>
           <button onclick="go('training')" data-m="training" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">04</span> Ego Training</button>
           <button onclick="go('radar')" data-m="radar" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">05</span> Radar Táctico</button>
-          <button onclick="go('simulator')" data-m="simulator" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">06</span> Simulador y Duelos</button>
-          <button onclick="go('chemistry')" data-m="chemistry" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">07</span> Química y Roles</button>
-          <button onclick="go('matches')" data-m="matches" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">08</span> Partidos</button>
-          <button onclick="go('weapons')" data-m="weapons" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">09</span> Armas Dinámicas</button>
-          <button onclick="go('rebirth')" data-m="rebirth" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">10</span> Legado y Rebirth</button>
-          <button onclick="go('requests')" data-m="requests" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">11</span> Ego-Mensajes</button>
-          <button onclick="go('halloffame')" data-m="halloffame" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">12</span> Salón de Leyendas</button>
-          <button id="nav-users-btn" onclick="go('users')" data-m="users" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left border border-amber-500/30 bg-amber-500/10 text-amber-300"><span class="font-tactical text-xs text-amber-400 w-5">13</span> Gestión de Usuarios</button>
+          <button onclick="go('board')" data-m="board" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">06</span> Pizarra Táctica 40×20</button>
+          <button onclick="go('simulator')" data-m="simulator" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">07</span> Simulador y Duelos</button>
+          <button onclick="go('chemistry')" data-m="chemistry" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">08</span> Química y Roles</button>
+          <button onclick="go('matches')" data-m="matches" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">09</span> Partidos</button>
+          <button onclick="go('weapons')" data-m="weapons" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">10</span> Armas Dinámicas</button>
+          <button onclick="go('rebirth')" data-m="rebirth" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">11</span> Legado y Rebirth</button>
+          <button onclick="go('requests')" data-m="requests" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">12</span> Ego-Mensajes</button>
+          <button onclick="go('halloffame')" data-m="halloffame" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">13</span> Salón de Leyendas</button>
+          <button id="nav-users-btn" onclick="go('users')" data-m="users" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left border border-amber-500/30 bg-amber-500/10 text-amber-300"><span class="font-tactical text-xs text-amber-400 w-5">14</span> Gestión de Usuarios</button>
         </nav>
       </div>
 
@@ -307,7 +308,24 @@ let state = {
   simIds: [],
   duelA: null,
   duelB: null,
-  dashFormation: '1-2-1'
+  dashFormation: '1-2-1',
+  boardCoords: [
+    { t: 86, l: 50 },
+    { t: 65, l: 50 },
+    { t: 44, l: 22 },
+    { t: 44, l: 78 },
+    { t: 20, l: 50 }
+  ],
+  boardRivals: [
+    { t: 14, l: 50 },
+    { t: 32, l: 50 },
+    { t: 52, l: 25 },
+    { t: 52, l: 75 },
+    { t: 74, l: 50 }
+  ],
+  boardShowRivals: false,
+  boardBall: { t: 50, l: 50 },
+  boardSelectedSlot: null
 };
 
 // ============================================================================
@@ -687,7 +705,8 @@ const MODULES = {
   squad:      ['MÓDULO 03 · PLANTILLA NEL', 'Plantilla y Salarios'],
   training:   ['MÓDULO 04 · EGO TRAINING', 'Entrenamiento y Diagnóstico'],
   radar:      ['MÓDULO 05 · PERFIL HEPTAGONAL', 'Radar Táctico (<canvas>)'],
-  simulator:  ['MÓDULO 06 · LABORATORIO 5V5 & 1V1', 'Simulador y Duelos'],
+  board:      ['MÓDULO 06 · PIZARRA INTERACTIVA LIBRE', 'Pizarra Táctica 40×20'],
+  simulator:  ['MÓDULO 07 · LABORATORIO 5V5 & 1V1', 'Simulador y Duelos'],
   chemistry:  ['MÓDULO 07 · REACCIONES QUÍMICAS', 'Química y Roles Tácticos'],
   matches:    ['MÓDULO 08 · ACTAS OFICIALES', 'Partidos y Rendimiento'],
   weapons:    ['MÓDULO 09 · HABILIDADES ESPECIALES', 'Armas Dinámicas'],
@@ -747,16 +766,116 @@ function renderView() {
   const box = document.getElementById('view-container');
   const map = {
     dashboard: viewDashboard, market: viewMarket, squad: viewSquad, training: viewTraining,
-    radar: viewRadar, simulator: viewSimulator, chemistry: viewChemistry,
+    radar: viewRadar, board: viewTacticalBoard, simulator: viewSimulator, chemistry: viewChemistry,
     matches: viewMatches, weapons: viewWeapons, rebirth: viewRebirth, weaknesses: viewWeaknesses,
     requests: viewRequests, halloffame: viewHallOfFame, users: viewUsers
   };
   box.innerHTML = (map[state.route] || viewDashboard)();
+  if (state.route === 'dashboard') drawTopStatsRadarCanvas('dash-top-radar');
   if (state.route === 'radar') drawRadarCanvas('radar-canvas', state.selRadarId, null);
+  if (state.route === 'board') initBoardInteractions();
   if (state.route === 'simulator' && state.duelA && state.duelB) drawRadarCanvas('duel-canvas', state.duelA, state.duelB);
 }
 
-// --- 01. DASHBOARD MEJORADO ---
+// --- 01. DASHBOARD MEJORADO (CON RADAR DE TOP POR ESTADÍSTICA) ---
+function getTopStatLeaders() {
+  const leaders = {};
+  const metrics = state.players.map(p => ({ p, m: getPlayerMetrics(p) }));
+  for (const k of STATS) {
+    if (!metrics.length) {
+      leaders[k] = { player: null, val: 0 };
+      continue;
+    }
+    const sorted = [...metrics].sort((a, b) => b.m.effStats[k] - a.m.effStats[k] || b.m.effOVR - a.m.effOVR);
+    leaders[k] = { player: sorted[0].p, val: sorted[0].m.effStats[k] };
+  }
+  return leaders;
+}
+
+function drawTopStatsRadarCanvas(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const size = 440;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, size, size);
+
+  const cx = size / 2, cy = size / 2, maxR = 132;
+  const step = (Math.PI * 2) / 7;
+  const start = -Math.PI / 2;
+  const leaders = getTopStatLeaders();
+
+  // Telaraña heptagonal
+  for (let lvl = 1; lvl <= 5; lvl++) {
+    const r = (maxR / 5) * lvl;
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const a = start + i * step;
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = lvl === 5 ? 'rgba(251, 191, 36, 0.35)' : 'rgba(251, 191, 36, 0.14)';
+    ctx.stroke();
+  }
+
+  // Ejes radiales
+  STATS.forEach((k, i) => {
+    const a = start + i * step;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * maxR, cy + Math.sin(a) * maxR);
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.stroke();
+  });
+
+  // Polígono de máximos del club
+  ctx.beginPath();
+  const points = [];
+  STATS.forEach((k, i) => {
+    const val = (leaders[k]?.val || 0) / 100;
+    const a = start + i * step;
+    const x = cx + Math.cos(a) * maxR * val;
+    const y = cy + Math.sin(a) * maxR * val;
+    points.push({ x, y, a, k, leader: leaders[k] });
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#fbbf24';
+  ctx.stroke();
+
+  // Puntos brillantes y etiquetas de cada vértice con el nombre del TOP
+  points.forEach(pt => {
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fill();
+    ctx.strokeStyle = '#03060d';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const lx = cx + Math.cos(pt.a) * (maxR + 36);
+    const ly = cy + Math.sin(pt.a) * (maxR + 36);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '700 12px Rajdhani, sans-serif';
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(`${pt.k.toUpperCase()} · ${pt.leader?.val || 0}`, lx, ly - 7);
+
+    const shortName = pt.leader?.player ? pt.leader.player.name.split(' ')[0] : '---';
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(shortName, lx, ly + 8);
+  });
+}
+
 function viewDashboard() {
   const n = state.players.length;
   const metrics = state.players.map(p => ({ p, m: getPlayerMetrics(p) }));
@@ -773,6 +892,7 @@ function viewDashboard() {
   const topScorer = [...metrics].sort((a, b) => b.m.goals - a.m.goals)[0];
   const topAssister = [...metrics].sort((a, b) => b.m.assists - a.m.assists)[0];
   const topMVP = [...metrics].sort((a, b) => b.m.mvps - a.m.mvps)[0];
+  const statLeaders = getTopStatLeaders();
 
   // Alertas Tácticas Dinámicas
   const pendingReqs = (state.change_requests || []).filter(r => r.status === 'Pendiente').length;
@@ -785,34 +905,6 @@ function viewDashboard() {
     alerts.push(`<button onclick="go('rebirth')" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs flex items-center gap-1.5 hover:bg-emerald-500/25 transition">🔥 ¡Protocolo <strong>Rebirth</strong> desbloqueado! (${maxed99}/3) →</button>`);
   } else if (maxed99 > 0) {
     alerts.push(`<span class="px-3 py-1.5 rounded-xl bg-ego-card border border-ego-border text-slate-300 text-xs">⚡ Progreso Rebirth: <strong class="text-ego-cyan">${maxed99}/3</strong> jugadores al 99 OVR</span>`);
-  }
-
-  // Quinteto Titular y Formación
-  const activeLineup = state.lineups.find(x => x.extra_data?.is_active) || state.lineups[0];
-  const starterIds = activeLineup?.extra_data?.player_ids || state.players.slice(0, 5).map(p => p.id);
-  const starters = starterIds.map(id => state.players.find(p => p.id === id)).filter(Boolean);
-  const formObj = FORMATIONS[state.dashFormation] || FORMATIONS['1-2-1'];
-  const coords = formObj.coords;
-
-  // Calcular Líneas SVG de Química Activa entre titulares
-  const chemLines = [];
-  const activeSynergiesOnPitch = [];
-  for (const syn of state.synergies) {
-    const mIds = getSynergyMemberIds(syn);
-    const inLineupIndices = mIds
-      .map(pid => starters.findIndex(st => st.id === pid))
-      .filter(idx => idx !== -1 && idx < 5);
-
-    if (inLineupIndices.length >= 2) {
-      activeSynergiesOnPitch.push(syn);
-      for (let i = 0; i < inLineupIndices.length; i++) {
-        for (let j = i + 1; j < inLineupIndices.length; j++) {
-          const c1 = coords[inLineupIndices[i]];
-          const c2 = coords[inLineupIndices[j]];
-          chemLines.push({ x1: c1.l, y1: c1.t, x2: c2.l, y2: c2.t, name: syn.name });
-        }
-      }
-    }
   }
 
   const ranked = [...metrics].sort((a, b) => b.m.salary - a.m.salary);
@@ -876,62 +968,35 @@ function viewDashboard() {
       </div>
     </div>
 
-    <!-- PISTA INTERACTIVA 40x20 Y RANKING DE SALARIOS -->
+    <!-- RADAR DE TOPS POR ESTADÍSTICA + RANKING DE SALARIOS -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <div class="lg:col-span-5 bg-ego-panel border border-ego-border rounded-2xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="lg:col-span-5 bg-ego-panel border border-ego-border rounded-2xl p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
           <div>
-            <h3 class="font-display text-base font-bold text-white">Quinteto Titular (40×20)</h3>
-            <p class="text-[11px] text-slate-400">Pulsa un jugador para ver su ficha rápida</p>
+            <h3 class="font-display text-base font-bold text-white">👑 Radar de Líderes NEL</h3>
+            <p class="text-[11px] text-slate-400">El jugador #1 del club en cada atributo individual</p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <select onchange="state.dashFormation=this.value;saveCache();renderView()" class="bg-ego-bg border border-ego-border rounded-lg px-2 py-1 text-xs text-ego-cyan font-tactical">
-              ${Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}" ${state.dashFormation === k ? 'selected' : ''}>${v.label}</option>`).join('')}
-            </select>
-            ${isAdmin() ? `<button onclick="openLineupModal()" class="px-2.5 py-1 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-xs uppercase">Editar 5</button>` : ''}
-          </div>
+          <button onclick="go('board')" class="px-2.5 py-1 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-xs uppercase hover:bg-ego-cyan/25 transition">
+            Pizarra 40×20 →
+          </button>
         </div>
 
-        <div class="relative w-full h-[410px] rounded-2xl bg-gradient-to-b from-[#07152b] to-[#040c1a] border-2 border-ego-cyan/30 overflow-hidden">
-          <!-- Líneas reglamentarias 40x20 -->
-          <div class="absolute inset-x-0 top-1/2 border-t border-ego-cyan/25"></div>
-          <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-ego-cyan/25"></div>
-          <div class="absolute top-0 left-1/2 -translate-x-1/2 w-36 h-12 rounded-b-full border-b border-x border-ego-cyan/20"></div>
-          <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-36 h-12 rounded-t-full border-t border-x border-ego-cyan/20"></div>
+        <div class="flex justify-center my-1">
+          <canvas id="dash-top-radar" width="440" height="440" class="max-w-[330px] w-full h-auto"></canvas>
+        </div>
 
-          <!-- Líneas SVG de Reacciones Químicas Activas -->
-          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
-            ${chemLines.map(ln => `
-              <line x1="${ln.x1}" y1="${ln.y1}" x2="${ln.x2}" y2="${ln.y2}"
-                stroke="#fbbf24" stroke-width="0.9" stroke-dasharray="2.2,1.4" opacity="0.85" />
-            `).join('')}
-          </svg>
-
-          <!-- Nodos de Jugadores -->
-          ${coords.map((c, i) => {
-            const p = starters[i];
-            if (!p) return `<div style="top:${c.t}%;left:${c.l}%" class="absolute -translate-x-1/2 -translate-y-1/2 text-xs text-slate-500">Vacante</div>`;
-            const m = getPlayerMetrics(p);
-            const photoUrl = p.extra_data?.photo_url;
+        <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-ego-border">
+          ${STATS.map(k => {
+            const ld = statLeaders[k];
+            const pl = ld?.player;
             return `
-              <div onclick="openQuickPlayer('${p.id}')" style="top:${c.t}%;left:${c.l}%" class="absolute -translate-x-1/2 -translate-y-1/2 text-center w-28 cursor-pointer group transition-all duration-300">
-                <div class="relative w-13 h-13 w-[52px] h-[52px] rounded-full bg-ego-card border-2 border-ego-cyan group-hover:scale-110 transition-transform flex flex-col items-center justify-center mx-auto shadow-[0_0_16px_rgba(251,191,36,0.4)] overflow-hidden">
-                  ${photoUrl
-                    ? `<img src="${photoUrl}" class="w-full h-full object-cover" alt="${p.name}"/>`
-                    : `<span class="font-display text-xs font-black text-white leading-none">${m.effOVR}</span><span class="font-tactical text-[9px] text-ego-cyan">${getPPos(p)}</span>`
-                  }
-                </div>
-                ${photoUrl ? `<span class="mt-0.5 inline-block px-1.5 py-0.2 rounded bg-ego-cyan text-slate-950 font-display text-[9px] font-black">${m.effOVR} · ${getPPos(p)}</span><br/>` : ''}
-                <span class="mt-0.5 inline-block px-2 py-0.5 rounded bg-ego-bg/95 border border-ego-border group-hover:border-ego-cyan text-[11px] text-white truncate max-w-full">${p.name.split(' ')[0]}</span>
+              <div onclick="${pl ? `openQuickPlayer('${pl.id}')` : ''}" class="px-2.5 py-1.5 rounded-lg bg-ego-bg border border-ego-border hover:border-ego-cyan/50 flex items-center justify-between text-xs cursor-pointer transition">
+                <span class="font-tactical uppercase text-slate-400">${k}</span>
+                <span class="truncate mx-1.5 text-white font-medium">${pl ? pl.name.split(' ')[0] : '---'}</span>
+                <span class="font-display font-bold text-ego-cyan">${ld?.val || 0}</span>
               </div>`;
           }).join('')}
         </div>
-
-        ${activeSynergiesOnPitch.length ? `
-          <div class="mt-3 flex flex-wrap gap-1.5">
-            ${activeSynergiesOnPitch.map(s => `<span class="px-2.5 py-1 rounded-lg bg-ego-cyan/10 border border-ego-cyan/30 text-[11px] font-tactical text-ego-cyan">⚡ Sinergia activa: <strong>${s.name}</strong></span>`).join('')}
-          </div>
-        ` : ''}
       </div>
 
       <div class="lg:col-span-7 bg-ego-panel border border-ego-border rounded-2xl p-5">
@@ -939,7 +1004,7 @@ function viewDashboard() {
           <h3 class="font-display text-base font-bold text-white">Ranking de Salarios NEL</h3>
           <button onclick="go('market')" class="text-xs font-tactical uppercase text-ego-cyan hover:underline">Ver Bolsa Completa →</button>
         </div>
-        <div class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">
+        <div class="space-y-2.5 max-h-[490px] overflow-y-auto pr-1">
           ${ranked.map(({ p, m }, idx) => {
             const pct = Math.min(100, Math.max(8, Math.round((m.salary / maxSalary) * 100)));
             return `
@@ -1265,7 +1330,362 @@ function drawRadarCanvas(canvasId, idA, idB = null) {
   }
 }
 
-// --- 06. SIMULADOR Y DUELOS ---
+// --- 06. PIZARRA TÁCTICA INTERACTIVA 40×20 ---
+function getBoardStarters() {
+  const activeLineup = state.lineups.find(x => x.extra_data?.is_active) || state.lineups[0];
+  const ids = activeLineup?.extra_data?.player_ids || state.players.slice(0, 5).map(p => p.id);
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    out.push(state.players.find(p => p.id === ids[i]) || null);
+  }
+  return out;
+}
+
+function applyFormationToBoard(formKey) {
+  state.dashFormation = formKey;
+  const coords = (FORMATIONS[formKey] || FORMATIONS['1-2-1']).coords;
+  state.boardCoords = coords.map(c => ({ t: c.t, l: c.l }));
+  saveCache();
+  renderView();
+}
+
+function resetBoardPositions() {
+  applyFormationToBoard(state.dashFormation || '1-2-1');
+  state.boardBall = { t: 50, l: 50 };
+  saveCache();
+  renderView();
+}
+
+async function assignPlayerToBoardSlot(slotIndex, newPlayerId) {
+  const activeLineup = state.lineups.find(x => x.extra_data?.is_active) || state.lineups[0];
+  let ids = [...(activeLineup?.extra_data?.player_ids || state.players.slice(0, 5).map(p => p.id))];
+  while (ids.length < 5) ids.push(null);
+
+  const existingIdx = ids.indexOf(newPlayerId);
+  if (existingIdx !== -1 && existingIdx !== slotIndex) {
+    ids[existingIdx] = ids[slotIndex];
+  }
+  ids[slotIndex] = newPlayerId || null;
+  const cleanIds = ids.filter(Boolean).slice(0, 5);
+
+  const extra_data = { ...(activeLineup?.extra_data || {}), player_ids: cleanIds, is_active: true };
+  state.boardSelectedSlot = null;
+
+  if (state.mode === 'supabase' && sb && isAdmin()) {
+    if (activeLineup) {
+      await sb.from('lineups').update({ extra_data }).eq('id', activeLineup.id);
+    } else {
+      await sb.from('lineups').insert({ id: uidText('lnp'), team_id: state.activeTeamId, name: 'Quinteto Titular', extra_data });
+    }
+    await syncAll();
+  } else {
+    if (activeLineup) activeLineup.extra_data = extra_data;
+    else state.lineups = [{ id: 'l1', team_id: state.activeTeamId, name: 'Quinteto Titular', extra_data }];
+    saveCache();
+    renderView();
+  }
+  toast('Jugador actualizado en la pizarra', 'success');
+}
+
+function viewTacticalBoard() {
+  const starters = getBoardStarters();
+  const coords = state.boardCoords || FORMATIONS['1-2-1'].coords;
+  const ball = state.boardBall || { t: 50, l: 50 };
+
+  const chemLines = [];
+  const activeSynergiesOnPitch = [];
+  for (const syn of state.synergies) {
+    const mIds = getSynergyMemberIds(syn);
+    const inLineupIndices = mIds
+      .map(pid => starters.findIndex(st => st && st.id === pid))
+      .filter(idx => idx !== -1 && idx < 5);
+
+    if (inLineupIndices.length >= 2) {
+      activeSynergiesOnPitch.push(syn);
+      for (let i = 0; i < inLineupIndices.length; i++) {
+        for (let j = i + 1; j < inLineupIndices.length; j++) {
+          const c1 = coords[inLineupIndices[i]];
+          const c2 = coords[inLineupIndices[j]];
+          chemLines.push({ x1: c1.l, y1: c1.t, x2: c2.l, y2: c2.t, name: syn.name });
+        }
+      }
+    }
+  }
+
+  const selSlot = state.boardSelectedSlot;
+  const selPlayer = selSlot !== null ? starters[selSlot] : null;
+
+  return `
+    <!-- BARRA DE HERRAMIENTAS DE LA PIZARRA -->
+    <div class="bg-ego-panel border border-ego-border rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3 ego-glow">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-tactical text-xs uppercase text-ego-cyan font-bold mr-1">Esquema Base:</span>
+        ${Object.entries(FORMATIONS).map(([k, v]) => `
+          <button onclick="applyFormationToBoard('${k}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-tactical uppercase font-bold border transition ${state.dashFormation === k ? 'bg-ego-cyan text-slate-950 border-ego-cyan' : 'bg-ego-bg text-slate-300 border-ego-border hover:border-ego-cyan/50'}">
+            ${v.label}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="state.boardShowRivals=!state.boardShowRivals;saveCache();renderView()"
+          class="px-3 py-1.5 rounded-xl text-xs font-tactical uppercase font-bold border transition ${state.boardShowRivals ? 'bg-rose-500/20 text-rose-300 border-rose-500/50' : 'bg-ego-bg text-slate-400 border-ego-border hover:text-white'}">
+          ${state.boardShowRivals ? '● Rivales Activos' : '○ Mostrar Rivales (5)'}
+        </button>
+        <button onclick="resetBoardPositions()"
+          class="px-3 py-1.5 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-border text-xs font-tactical uppercase text-slate-200">
+          ↺ Reiniciar Pizarra
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- CAMPO INTERACTIVO GRANDE -->
+      <div class="lg:col-span-8 bg-ego-panel border border-ego-border rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-xs text-slate-300">
+            🖱️ <strong>Arrastra</strong> cualquier ficha o el balón libremente · 👆 <strong>Haz clic</strong> en una ficha para cambiar al jugador en ese puesto.
+          </p>
+        </div>
+
+        <div id="tactical-pitch" class="relative w-full h-[540px] sm:h-[620px] rounded-2xl bg-gradient-to-b from-[#071934] via-[#061429] to-[#040c1a] border-2 border-ego-cyan/40 overflow-hidden select-none touch-none shadow-inner">
+          <!-- Líneas reglamentarias de Fútbol Sala 40x20 -->
+          <div class="absolute inset-x-0 top-1/2 border-t-2 border-ego-cyan/25 pointer-events-none"></div>
+          <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 rounded-full border-2 border-ego-cyan/25 pointer-events-none"></div>
+          <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-ego-cyan/40 pointer-events-none"></div>
+
+          <!-- Áreas de portería y doble penalti -->
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-20 rounded-b-full border-b-2 border-x-2 border-ego-cyan/25 pointer-events-none"></div>
+          <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-48 h-20 rounded-t-full border-t-2 border-x-2 border-ego-cyan/25 pointer-events-none"></div>
+          <div class="absolute top-[16%] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-ego-cyan/40 pointer-events-none"></div>
+          <div class="absolute top-[25%] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-ego-cyan/30 pointer-events-none"></div>
+          <div class="absolute bottom-[16%] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-ego-cyan/40 pointer-events-none"></div>
+          <div class="absolute bottom-[25%] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-ego-cyan/30 pointer-events-none"></div>
+
+          <!-- Líneas SVG de Reacciones Químicas Activas -->
+          <svg id="board-chem-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+            ${chemLines.map(ln => `
+              <line x1="${ln.x1}" y1="${ln.y1}" x2="${ln.x2}" y2="${ln.y2}"
+                stroke="#fbbf24" stroke-width="0.7" stroke-dasharray="1.8,1.2" opacity="0.8" />
+            `).join('')}
+          </svg>
+
+          <!-- FICHAS RIVALES ARRASTRABLES (OPCIONAL) -->
+          ${state.boardShowRivals ? (state.boardRivals || []).map((rc, rIdx) => `
+            <div data-drag-type="rival" data-drag-idx="${rIdx}" style="top:${rc.t}%;left:${rc.l}%"
+              class="board-draggable absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing z-10">
+              <div class="w-10 h-10 rounded-full bg-rose-950/90 border-2 border-rose-500 flex items-center justify-center shadow-[0_0_12px_rgba(244,63,94,0.45)]">
+                <span class="font-display text-xs font-black text-rose-300">R${rIdx + 1}</span>
+              </div>
+            </div>
+          `).join('') : ''}
+
+          <!-- BALÓN DE FUTSAL ARRASTRABLE -->
+          <div data-drag-type="ball" data-drag-idx="0" style="top:${ball.t}%;left:${ball.l}%"
+            class="board-draggable absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing z-30">
+            <div class="w-8 h-8 rounded-full bg-white text-slate-950 border-2 border-ego-cyan flex items-center justify-center text-base shadow-[0_0_15px_rgba(255,255,255,0.8)]">
+              ⚽
+            </div>
+          </div>
+
+          <!-- 5 FICHAS DE NUESTROS JUGADORES (ARRASTRABLES + CLIC DIRECTO) -->
+          ${coords.map((c, i) => {
+            const p = starters[i];
+            const isSelected = selSlot === i;
+            if (!p) {
+              return `
+                <div data-drag-type="player" data-drag-idx="${i}" style="top:${c.t}%;left:${c.l}%"
+                  class="board-draggable absolute -translate-x-1/2 -translate-y-1/2 text-center w-28 cursor-grab active:cursor-grabbing z-20">
+                  <div class="w-14 h-14 rounded-full bg-ego-bg/90 border-2 border-dashed ${isSelected ? 'border-white scale-110' : 'border-ego-cyan/60'} flex items-center justify-center mx-auto">
+                    <span class="text-xs text-ego-cyan font-bold">+ Elegir</span>
+                  </div>
+                </div>`;
+            }
+            const m = getPlayerMetrics(p);
+            const photoUrl = p.extra_data?.photo_url;
+            return `
+              <div data-drag-type="player" data-drag-idx="${i}" style="top:${c.t}%;left:${c.l}%"
+                class="board-draggable absolute -translate-x-1/2 -translate-y-1/2 text-center w-32 cursor-grab active:cursor-grabbing z-20 group">
+                <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-ego-card border-2 ${isSelected ? 'border-white ring-4 ring-ego-cyan/40 scale-110' : 'border-ego-cyan group-hover:scale-105'} transition-transform flex flex-col items-center justify-center mx-auto shadow-[0_0_18px_rgba(251,191,36,0.45)] overflow-hidden">
+                  ${photoUrl
+                    ? `<img src="${photoUrl}" class="w-full h-full object-cover pointer-events-none" alt="${p.name}"/>`
+                    : `<span class="font-display text-sm font-black text-white leading-none pointer-events-none">${m.effOVR}</span><span class="font-tactical text-[10px] text-ego-cyan pointer-events-none">${getPPos(p)}</span>`
+                  }
+                </div>
+                <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-ego-bg/95 border ${isSelected ? 'border-ego-cyan text-ego-cyan' : 'border-ego-border text-white'} text-[11px] font-semibold max-w-full shadow">
+                  <span class="truncate">${p.name.split(' ')[0]}</span>
+                  <span class="font-tactical text-[9px] text-ego-cyan">[${getPPos(p)}]</span>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- PANEL LATERAL: CAMBIO DIRECTO AL HACER CLIC EN UNA FICHA -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="bg-ego-panel border ${selSlot !== null ? 'border-ego-cyan ego-glow' : 'border-ego-border'} rounded-2xl p-5">
+          ${selSlot !== null ? `
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-ego-border">
+              <div>
+                <span class="font-tactical text-[11px] uppercase text-ego-cyan">Puesto #${selSlot + 1} Seleccionado</span>
+                <h4 class="font-display text-sm font-bold text-white">${selPlayer ? `Cambiar a ${selPlayer.name}` : 'Asignar Jugador al Puesto'}</h4>
+              </div>
+              <button onclick="state.boardSelectedSlot=null;renderView()" class="text-xs text-slate-400 hover:text-white">✕</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">Pulsa sobre el jugador que quieres colocar en esta posición de la pizarra:</p>
+            <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+              ${state.players.map(pl => {
+                const m = getPlayerMetrics(pl);
+                const onPitchIdx = starters.findIndex(st => st && st.id === pl.id);
+                const isCurrent = selPlayer && selPlayer.id === pl.id;
+                return `
+                  <button onclick="assignPlayerToBoardSlot(${selSlot}, '${pl.id}')"
+                    class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition ${isCurrent ? 'bg-ego-cyan/20 border-ego-cyan text-white' : 'bg-ego-bg hover:border-ego-cyan/60 border-ego-border text-slate-200'}">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold truncate">${pl.name} <span class="font-tactical text-ego-cyan">[${getPPos(pl)}]</span></p>
+                      <p class="text-[10px] text-slate-400">${getPRole(pl)}</p>
+                    </div>
+                    <div class="text-right shrink-0 ml-2">
+                      <span class="font-display text-xs font-bold text-white block">OVR ${m.effOVR}</span>
+                      ${onPitchIdx !== -1 ? `<span class="text-[9px] font-tactical text-amber-300 uppercase">En pista (#${onPitchIdx + 1})</span>` : `<span class="text-[9px] font-tactical text-emerald-400 uppercase">Banquillo</span>`}
+                    </div>
+                  </button>`;
+              }).join('')}
+            </div>
+            ${selPlayer ? `
+              <button onclick="openQuickPlayer('${selPlayer.id}')" class="mt-3 w-full py-2 rounded-xl bg-ego-card border border-ego-border hover:border-ego-cyan text-xs font-tactical uppercase text-ego-cyan">
+                Ver Ficha Completa de ${selPlayer.name.split(' ')[0]} →
+              </button>` : ''}
+          ` : `
+            <h4 class="font-display text-sm font-bold text-white mb-1">🎯 Cambio Rápido en Pista</h4>
+            <p class="text-xs text-slate-400 mb-4">Haz clic directamente sobre cualquier ficha de jugador en la pizarra para sustituirlo o intercambiar posiciones al instante.</p>
+            <div class="space-y-2">
+              ${starters.map((st, idx) => `
+                <div onclick="state.boardSelectedSlot=${idx};renderView()"
+                  class="p-2.5 rounded-xl bg-ego-bg hover:border-ego-cyan/60 border border-ego-border flex items-center justify-between cursor-pointer transition">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-6 h-6 rounded-lg bg-ego-cyan/15 text-ego-cyan font-display text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <span class="text-xs font-semibold text-white truncate">${st ? st.name : 'Puesto vacante'}</span>
+                  </div>
+                  <span class="text-[11px] font-tactical text-ego-cyan uppercase">${st ? getPPos(st) : 'Asignar'} ✎</span>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        ${activeSynergiesOnPitch.length ? `
+          <div class="bg-ego-panel border border-ego-border rounded-2xl p-4">
+            <h4 class="font-display text-xs font-bold text-ego-cyan uppercase mb-2">⚡ Sinergias Activas en Pista</h4>
+            <div class="space-y-1.5">
+              ${activeSynergiesOnPitch.map(s => `
+                <div class="p-2 rounded-lg bg-ego-bg border border-ego-cyan/30 text-xs">
+                  <strong class="text-white">${s.name}</strong>
+                  <p class="text-[11px] text-slate-400">${s.description || ''}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    </div>`;
+}
+
+function initBoardInteractions() {
+  const pitch = document.getElementById('tactical-pitch');
+  if (!pitch) return;
+
+  let activeEl = null;
+  let dragType = null;
+  let dragIdx = 0;
+  let startX = 0;
+  let startY = 0;
+  let moved = false;
+
+  const onPointerDown = (e) => {
+    const target = e.target.closest('.board-draggable');
+    if (!target) return;
+    e.preventDefault();
+    activeEl = target;
+    dragType = target.dataset.dragType;
+    dragIdx = Number(target.dataset.dragIdx);
+    const pt = e.touches ? e.touches[0] : e;
+    startX = pt.clientX;
+    startY = pt.clientY;
+    moved = false;
+  };
+
+  const onPointerMove = (e) => {
+    if (!activeEl) return;
+    const pt = e.touches ? e.touches[0] : e;
+    const dx = Math.abs(pt.clientX - startX);
+    const dy = Math.abs(pt.clientY - startY);
+    if (dx > 4 || dy > 4) moved = true;
+
+    if (!moved) return;
+    const rect = pitch.getBoundingClientRect();
+    let leftPct = ((pt.clientX - rect.left) / rect.width) * 100;
+    let topPct = ((pt.clientY - rect.top) / rect.height) * 100;
+
+    leftPct = Math.max(5, Math.min(95, Number(leftPct.toFixed(1))));
+    topPct = Math.max(5, Math.min(95, Number(topPct.toFixed(1))));
+
+    activeEl.style.left = leftPct + '%';
+    activeEl.style.top = topPct + '%';
+
+    if (dragType === 'player') {
+      state.boardCoords[dragIdx] = { t: topPct, l: leftPct };
+      updateBoardChemLinesLive();
+    } else if (dragType === 'rival') {
+      state.boardRivals[dragIdx] = { t: topPct, l: leftPct };
+    } else if (dragType === 'ball') {
+      state.boardBall = { t: topPct, l: leftPct };
+    }
+  };
+
+  const onPointerUp = () => {
+    if (!activeEl) return;
+    if (!moved && dragType === 'player') {
+      state.boardSelectedSlot = (state.boardSelectedSlot === dragIdx) ? null : dragIdx;
+      renderView();
+    } else if (moved) {
+      saveCache();
+    }
+    activeEl = null;
+  };
+
+  pitch.addEventListener('mousedown', onPointerDown);
+  window.addEventListener('mousemove', onPointerMove);
+  window.addEventListener('mouseup', onPointerUp);
+
+  pitch.addEventListener('touchstart', onPointerDown, { passive: false });
+  window.addEventListener('touchmove', onPointerMove, { passive: false });
+  window.addEventListener('touchend', onPointerUp);
+}
+
+function updateBoardChemLinesLive() {
+  const svg = document.getElementById('board-chem-svg');
+  if (!svg) return;
+  const starters = getBoardStarters();
+  const coords = state.boardCoords;
+  const lines = [];
+  for (const syn of state.synergies) {
+    const mIds = getSynergyMemberIds(syn);
+    const idxs = mIds.map(pid => starters.findIndex(st => st && st.id === pid)).filter(idx => idx !== -1 && idx < 5);
+    if (idxs.length >= 2) {
+      for (let i = 0; i < idxs.length; i++) {
+        for (let j = i + 1; j < idxs.length; j++) {
+          lines.push(`<line x1="${coords[idxs[i]].l}" y1="${coords[idxs[i]].t}" x2="${coords[idxs[j]].l}" y2="${coords[idxs[j]].t}" stroke="#fbbf24" stroke-width="0.7" stroke-dasharray="1.8,1.2" opacity="0.8"/>`);
+        }
+      }
+    }
+  }
+  svg.innerHTML = lines.join('');
+}
+
+
+// --- 07. SIMULADOR Y DUELOS ---
 function viewSimulator() {
   if (!state.simIds.length && state.players.length) state.simIds = state.players.slice(0, 5).map(p => p.id);
   const selected = state.simIds.map(id => state.players.find(p => p.id === id)).filter(Boolean);
