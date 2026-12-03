@@ -366,7 +366,11 @@ function getPlayerMetrics(p) {
 
 const fmtEUR = n => '€ ' + Math.round(Number(n) || 0).toLocaleString('es-ES');
 const isAdmin = () => state.mode !== 'offline' && state.role === 'admin';
-const getLinkedPlayer = () => state.players.find(p => p.user_id === state.user?.id || p.id === state.profile?.linked_player_id);
+const getLinkedPlayer = () => {
+  const myMember = state.team_members.find(tm => tm.user_id === state.user?.id && tm.team_id === state.activeTeamId);
+  const linkedId = myMember?.extra_data?.player_id || myMember?.player_id || state.profile?.linked_player_id;
+  return state.players.find(p => p.id === linkedId || p.user_id === state.user?.id);
+};
 const canEditWeapons = pid => {
   if (state.mode === 'offline') return false;
   if (isAdmin()) return true;
@@ -411,7 +415,11 @@ async function submitAuth(e) {
       });
       if (error) throw error;
       if (data.user) {
-        await sb.from('profiles').upsert({ id: data.user.id, display_name: name || email.split('@')[0] });
+        await sb.from('profiles').upsert({
+          id: data.user.id,
+          display_name: name || email.split('@')[0],
+          email: email
+        });
       }
       toast('Registro completado. Espera aprobación en team_members si procede.', 'success');
       if (data.session) await onSupabaseUser(data.user);
@@ -433,14 +441,28 @@ async function onSupabaseUser(user) {
     sb.from('team_members').select('*').eq('user_id', user.id)
   ]);
 
-  state.profile = prof || { id: user.id, display_name: user.email.split('@')[0] };
+  state.profile = prof || { id: user.id, display_name: user.email.split('@')[0], email: user.email };
   state.teams = teams || [];
+
+  // Asegurar que el correo quede guardado en profiles al iniciar sesión
+  if (user.email && (!prof || !prof.email)) {
+    await sb.from('profiles').upsert({
+      id: user.id,
+      display_name: state.profile.display_name || user.email.split('@')[0],
+      email: user.email
+    });
+  }
 
   const myMember = memberships?.[0];
   if (!myMember) {
     const { count } = await sb.from('team_members').select('*', { count: 'exact', head: true });
     if (count === 0 && state.teams[0]) {
-      await sb.from('team_members').insert({ team_id: state.teams[0].id, user_id: user.id, role: 'admin' });
+      await sb.from('team_members').insert({
+        team_id: state.teams[0].id,
+        user_id: user.id,
+        role: 'admin',
+        extra_data: { email: user.email }
+      });
       state.activeTeamId = state.teams[0].id;
       state.role = 'admin';
     } else {
@@ -557,14 +579,14 @@ function seedDemo() {
     { id: 'p5', team_id: state.activeTeamId, name: 'Barou Shoei', position: 'PIV', title: 'Rey Devorador', stats: { pac: 82, dri: 84, sho: 94, def: 58, pas: 69, phy: 93, con: 85 }, career_stats: { goals: 12, assists: 2, starts: 5, mvps: 0 }, extra_data: { dorsal: 13, tactical_role: 'Pívot Referencia' } }
   ];
   state.team_members = [
-    { id: 'tm1', team_id: state.activeTeamId, user_id: 'demo-user-1', role: 'admin', extra_data: { email: 'ego@neomakakos.fc', player_id: 'p3' } },
-    { id: 'tm2', team_id: state.activeTeamId, user_id: 'demo-user-2', role: 'player', extra_data: { email: 'isagi@neomakakos.fc', player_id: 'p3' } },
-    { id: 'tm3', team_id: state.activeTeamId, user_id: 'demo-user-3', role: 'fan', extra_data: { email: 'fan@neomakakos.fc', player_id: null } }
+    { team_id: state.activeTeamId, user_id: 'demo-user-1', role: 'admin', extra_data: { email: 'ego@neomakakos.fc', player_id: 'p3' } },
+    { team_id: state.activeTeamId, user_id: 'demo-user-2', role: 'player', extra_data: { email: 'isagi@neomakakos.fc', player_id: 'p3' } },
+    { team_id: state.activeTeamId, user_id: 'demo-user-3', role: 'fan', extra_data: { email: 'fan@neomakakos.fc', player_id: null } }
   ];
   state.profiles = [
-    { id: 'demo-user-1', display_name: 'Ego Jinpachi' },
-    { id: 'demo-user-2', display_name: 'Isagi Yoichi' },
-    { id: 'demo-user-3', display_name: 'Aficionado Fiel' }
+    { id: 'demo-user-1', display_name: 'Ego Jinpachi', email: 'ego@neomakakos.fc' },
+    { id: 'demo-user-2', display_name: 'Isagi Yoichi', email: 'isagi@neomakakos.fc' },
+    { id: 'demo-user-3', display_name: 'Aficionado Fiel', email: 'fan@neomakakos.fc' }
   ];
   state.weapons = [
     { id: 'w1', team_id: state.activeTeamId, player_id: 'p3', name: 'Meta-Visión 40x20', stat: 'PAS', extra_data: { rarity: 'Meta-Visión', bonuses: { PAS: 5, CON: 5 }, value_bonus: 12000000, description: 'Lectura espacial de toda la pista.', equipped: true } },
@@ -651,7 +673,6 @@ function refreshHeaderInfo() {
 }
 
 function go(m) {
-  // Comprobación de seguridad en navegación para el Módulo 13
   if (m === 'users' && !isAdmin()) {
     toast('Acceso denegado: Se requieren privilegios de Administrador', 'error');
     return;
@@ -670,7 +691,6 @@ function go(m) {
 }
 
 function renderView() {
-  // Seguridad extra al renderizar vista
   if (state.route === 'users' && !isAdmin()) {
     state.route = 'dashboard';
     toast('Acceso no autorizado al Módulo de Usuarios', 'error');
@@ -1350,7 +1370,7 @@ function viewHallOfFame() {
       `).join('') || '<p class="text-xs text-slate-400">No hay generaciones pasadas registradas todavía. ¡Ejecuta un Rebirth para crear la primera leyenda!</p>'}`;
 }
 
-// --- 13. GESTIÓN DE USUARIOS Y PERMISOS (NUEVO MÓDULO) ---
+// --- 13. GESTIÓN DE USUARIOS Y PERMISOS (CORREGIDO) ---
 function viewUsers() {
   if (!isAdmin()) {
     return `<div class="p-6 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-300 text-sm">Acceso restringido exclusivamente a Administradores.</div>`;
@@ -1367,8 +1387,9 @@ function viewUsers() {
 
     <div class="space-y-4">
       ${members.map(m => {
-        const prof = state.profiles.find(p => p.id === m.user_id) || { display_name: 'Usuario sin perfil' };
-        const email = m.extra_data?.email || m.email || 'Correo oculto / Registrado';
+        const prof = state.profiles.find(p => p.id === m.user_id) || {};
+        const email = prof.email || m.extra_data?.email || 'Sin correo sincronizado';
+        const displayName = prof.display_name || (email.includes('@') ? email.split('@')[0] : 'Usuario sin perfil');
         const linkedPlayerId = m.extra_data?.player_id || m.player_id || '';
         const isMe = state.user && m.user_id === state.user.id;
         const isOnlyAdmin = m.role === 'admin' && adminCount <= 1;
@@ -1377,20 +1398,20 @@ function viewUsers() {
           <div class="bg-ego-panel border border-ego-border rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <h4 class="font-display text-base font-bold text-white truncate">${prof.display_name}</h4>
+                <h4 class="font-display text-base font-bold text-white truncate">${displayName}</h4>
                 <span class="px-2 py-0.5 rounded text-[10px] font-tactical font-bold uppercase ${m.role === 'admin' ? 'bg-ego-cyan/20 text-ego-cyan border border-ego-cyan/40' : m.role === 'player' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40' : 'bg-slate-500/20 text-slate-300 border border-slate-500/40'}">
-                  ${m.role.toUpperCase()}
+                  ${(m.role || 'fan').toUpperCase()}
                 </span>
                 ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-tactical">Tú</span>` : ''}
               </div>
-              <p class="text-xs text-slate-400 mt-0.5 truncate">${email}</p>
+              <p class="text-xs text-ego-cyan/90 mt-0.5 truncate">${email}</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
               <!-- Selector de Rol -->
               <div class="flex flex-col text-[11px] text-slate-400">
                 <span>Rol de Acceso</span>
-                <select onchange="updateMemberRole('${m.id}', '${m.user_id}', this.value)" ${isOnlyAdmin ? 'disabled title="No puedes degradar al último administrador"' : ''} class="mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white ${isOnlyAdmin ? 'opacity-50 cursor-not-allowed' : ''}">
+                <select onchange="updateMemberRole('${m.user_id}', this.value)" ${isOnlyAdmin ? 'disabled title="No puedes degradar al último administrador"' : ''} class="mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white ${isOnlyAdmin ? 'opacity-50 cursor-not-allowed' : ''}">
                   <option value="admin" ${m.role === 'admin' ? 'selected' : ''}>ADMIN</option>
                   <option value="player" ${m.role === 'player' ? 'selected' : ''}>PLAYER</option>
                   <option value="fan" ${m.role === 'fan' ? 'selected' : ''}>FAN</option>
@@ -1400,7 +1421,7 @@ function viewUsers() {
               <!-- Vinculación con Jugador -->
               <div class="flex flex-col text-[11px] text-slate-400">
                 <span>Ficha Vinculada</span>
-                <select onchange="updateMemberPlayer('${m.id}', '${m.user_id}', this.value)" class="mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white">
+                <select onchange="updateMemberPlayer('${m.user_id}', this.value)" class="mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white">
                   <option value="">-- Sin Vincular --</option>
                   ${state.players.map(p => `
                     <option value="${p.id}" ${linkedPlayerId === p.id ? 'selected' : ''}>${p.name} [${getPPos(p)}]</option>
@@ -1413,10 +1434,9 @@ function viewUsers() {
     </div>`;
 }
 
-async function updateMemberRole(memberId, targetUserId, newRole) {
+async function updateMemberRole(targetUserId, newRole) {
   if (!isAdmin()) return toast('No autorizado', 'error');
 
-  // Protección: Evitar que el último admin pierda su rol
   const admins = state.team_members.filter(m => m.role === 'admin');
   if (admins.length <= 1 && newRole !== 'admin') {
     toast('Seguridad: El club debe tener al menos un Administrador activo.', 'error');
@@ -1425,17 +1445,22 @@ async function updateMemberRole(memberId, targetUserId, newRole) {
   }
 
   if (state.mode === 'supabase' && sb) {
-    const oldMember = state.team_members.find(m => m.id === memberId);
-    const { error } = await sb.from('team_members').update({ role: newRole }).eq('id', memberId);
+    const oldMember = state.team_members.find(m => m.user_id === targetUserId);
+    const { error } = await sb
+      .from('team_members')
+      .update({ role: newRole })
+      .eq('team_id', state.activeTeamId)
+      .eq('user_id', targetUserId);
+
     if (error) {
       toast(error.message, 'error');
       renderView();
       return;
     }
-    await logAudit('team_members', memberId, 'UPDATE_ROLE', oldMember, { role: newRole });
+    await logAudit('team_members', targetUserId, 'UPDATE_ROLE', oldMember, { role: newRole });
     await syncAll();
   } else {
-    const m = state.team_members.find(x => x.id === memberId);
+    const m = state.team_members.find(x => x.user_id === targetUserId);
     if (m) m.role = newRole;
     saveCache();
     renderView();
@@ -1443,14 +1468,13 @@ async function updateMemberRole(memberId, targetUserId, newRole) {
   toast('Rol de usuario actualizado con éxito', 'success');
 }
 
-async function updateMemberPlayer(memberId, targetUserId, playerId) {
+async function updateMemberPlayer(targetUserId, playerId) {
   if (!isAdmin()) return toast('No autorizado', 'error');
 
-  // Protección: Evitar que dos cuentas queden vinculadas al mismo jugador
   if (playerId) {
     const duplicate = state.team_members.find(m => {
       const pId = m.extra_data?.player_id || m.player_id;
-      return pId === playerId && m.id !== memberId;
+      return pId === playerId && m.user_id !== targetUserId;
     });
     if (duplicate) {
       toast('Este jugador ya está vinculado a otra cuenta de usuario.', 'warning');
@@ -1460,18 +1484,23 @@ async function updateMemberPlayer(memberId, targetUserId, playerId) {
   }
 
   if (state.mode === 'supabase' && sb) {
-    const oldMember = state.team_members.find(m => m.id === memberId);
+    const oldMember = state.team_members.find(m => m.user_id === targetUserId);
     const extra_data = { ...(oldMember?.extra_data || {}), player_id: playerId || null };
-    const { error } = await sb.from('team_members').update({ extra_data }).eq('id', memberId);
+    const { error } = await sb
+      .from('team_members')
+      .update({ extra_data })
+      .eq('team_id', state.activeTeamId)
+      .eq('user_id', targetUserId);
+
     if (error) {
       toast(error.message, 'error');
       renderView();
       return;
     }
-    await logAudit('team_members', memberId, 'UPDATE_PLAYER_LINK', oldMember, { extra_data });
+    await logAudit('team_members', targetUserId, 'UPDATE_PLAYER_LINK', oldMember, { extra_data });
     await syncAll();
   } else {
-    const m = state.team_members.find(x => x.id === memberId);
+    const m = state.team_members.find(x => x.user_id === targetUserId);
     if (m) {
       m.extra_data = { ...(m.extra_data || {}), player_id: playerId || null };
     }
