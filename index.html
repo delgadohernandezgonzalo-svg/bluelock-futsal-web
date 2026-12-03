@@ -1,3 +1,7 @@
+
+
+Icono de HTML
+index
 <!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
@@ -146,7 +150,7 @@
           </div>
         </div>
 
-        <!-- 13 MÓDULOS (INCLUYE GESTIÓN DE USUARIOS) -->
+        <!-- 13 MÓDULOS -->
         <nav id="nav-menu" class="p-3 space-y-1 hidden lg:block">
           <button onclick="go('dashboard')" data-m="dashboard" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">01</span> Dashboard</button>
           <button onclick="go('market')" data-m="market" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">02</span> Evolución de Mercado</button>
@@ -241,10 +245,43 @@ const POS_WEIGHTS = {
 const POS_LABELS = { POR: 'Portero', CIE: 'Cierre', ALA: 'Ala', PIV: 'Pívot', UNI: 'Universal' };
 const ROLES_LIST = ['Portero', 'Portero-Jugador', 'Cierre', 'Ala Izquierdo', 'Ala Derecho', 'Pívot Referencia', 'Pívot Móvil', 'Creador de Juego', 'Revulsivo'];
 
+const FORMATIONS = {
+  '1-2-1': {
+    label: '1-2-1 (Rombo)',
+    coords: [
+      { t: 84, l: 50 }, // POR
+      { t: 64, l: 50 }, // CIE
+      { t: 42, l: 22 }, // ALA IZQ
+      { t: 42, l: 78 }, // ALA DER
+      { t: 18, l: 50 }  // PIV
+    ]
+  },
+  '2-2': {
+    label: '2-2 (Cuadrado)',
+    coords: [
+      { t: 85, l: 50 }, // POR
+      { t: 62, l: 30 }, // CIE 1
+      { t: 62, l: 70 }, // CIE 2
+      { t: 26, l: 30 }, // PIV 1
+      { t: 26, l: 70 }  // PIV 2
+    ]
+  },
+  '5v4': {
+    label: '5v4 (Portero-Jugador)',
+    coords: [
+      { t: 56, l: 50 }, // POR-JUGADOR ADELANTADO
+      { t: 38, l: 18 }, // ALA IZQ
+      { t: 38, l: 82 }, // ALA DER
+      { t: 16, l: 32 }, // PIV 1
+      { t: 16, l: 68 }  // PIV 2
+    ]
+  }
+};
+
 // ============================================================================
 // 3. ESTADO GLOBAL MAPEADO A TUS TABLAS REALES
 // ============================================================================
-const STORAGE_KEY = 'ego_futsal_neomakakos_v6';
+const STORAGE_KEY = 'ego_futsal_neomakakos_v7';
 const uidText = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 let state = {
@@ -272,7 +309,8 @@ let state = {
   selTrainId: null,
   simIds: [],
   duelA: null,
-  duelB: null
+  duelB: null,
+  dashFormation: '1-2-1'
 };
 
 // ============================================================================
@@ -364,6 +402,15 @@ function getPlayerMetrics(p) {
   return { baseStats, effStats, bonuses, baseOVR, effOVR, goals, assists, mvps, starts, salary };
 }
 
+// Obtiene de forma unificada los IDs de los jugadores de una sinergia (tabla synergy_players o extra_data.player_ids)
+function getSynergyMemberIds(syn) {
+  const fromPivot = state.synergy_players
+    .filter(sp => sp.synergy_id === syn.id)
+    .map(sp => sp.player_id);
+  const fromExtra = Array.isArray(syn.extra_data?.player_ids) ? syn.extra_data.player_ids : [];
+  return [...new Set([...fromPivot, ...fromExtra])].filter(Boolean);
+}
+
 const fmtEUR = n => '€ ' + Math.round(Number(n) || 0).toLocaleString('es-ES');
 const isAdmin = () => state.mode !== 'offline' && state.role === 'admin';
 const getLinkedPlayer = () => {
@@ -444,7 +491,6 @@ async function onSupabaseUser(user) {
   state.profile = prof || { id: user.id, display_name: user.email.split('@')[0], email: user.email };
   state.teams = teams || [];
 
-  // Asegurar que el correo quede guardado en profiles al iniciar sesión
   if (user.email && (!prof || !prof.email)) {
     await sb.from('profiles').upsert({
       id: user.id,
@@ -525,7 +571,6 @@ async function syncAll() {
     if (tmRes.data) state.team_members = tmRes.data;
     if (prRes.data) state.profiles = prRes.data;
 
-    // Sincronizar rol actual del usuario autenticado por seguridad
     if (state.user) {
       const me = state.team_members.find(tm => tm.user_id === state.user.id && tm.team_id === state.activeTeamId);
       if (me) state.role = me.role || 'fan';
@@ -594,7 +639,7 @@ function seedDemo() {
   ];
   state.lineups = [{ id: 'l1', team_id: state.activeTeamId, name: 'Quinteto Titular NEL', extra_data: { player_ids: ['p1', 'p2', 'p3', 'p4', 'p5'], is_active: true } }];
   state.synergies = [
-    { id: 's1', team_id: state.activeTeamId, name: 'Ego × Monstruo', description: 'Paredes al primer toque en transición.', synergy_type: 'Dúo', bonus: { chemistry: 15 }, extra_data: {} }
+    { id: 's1', team_id: state.activeTeamId, name: 'Ego × Monstruo', description: 'Paredes al primer toque en transición.', synergy_type: 'Dúo', bonus: { chemistry: 15 }, extra_data: { player_ids: ['p3', 'p4'] } }
   ];
   state.synergy_players = [{ synergy_id: 's1', player_id: 'p3' }, { synergy_id: 's1', player_id: 'p4' }];
   state.matches = [
@@ -609,7 +654,8 @@ function saveCache() {
       teams: state.teams, activeTeamId: state.activeTeamId, players: state.players, weapons: state.weapons,
       lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
       synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history,
-      change_requests: state.change_requests, team_members: state.team_members, profiles: state.profiles
+      change_requests: state.change_requests, team_members: state.team_members, profiles: state.profiles,
+      dashFormation: state.dashFormation
     }));
   } catch (e) {}
 }
@@ -664,7 +710,6 @@ function refreshHeaderInfo() {
   document.getElementById('lbl-user-player').textContent = linked ? `Ficha: ${linked.name}` : 'Sin ficha vinculada';
   document.getElementById('lbl-user-role').textContent = state.role === 'admin' ? 'ADMIN' : state.role === 'player' ? 'JUGADOR' : 'AFICIONADO';
 
-  // Ocultar módulo 13 en menú lateral si no es admin
   const btnUsers = document.getElementById('nav-users-btn');
   if (btnUsers) {
     if (isAdmin()) btnUsers.classList.remove('hidden');
@@ -708,7 +753,7 @@ function renderView() {
   if (state.route === 'simulator' && state.duelA && state.duelB) drawRadarCanvas('duel-canvas', state.duelA, state.duelB);
 }
 
-// --- 01. DASHBOARD ---
+// --- 01. DASHBOARD MEJORADO ---
 function viewDashboard() {
   const n = state.players.length;
   const metrics = state.players.map(p => ({ p, m: getPlayerMetrics(p) }));
@@ -718,15 +763,64 @@ function viewDashboard() {
   const w = state.matches.filter(x => Number(x.home_score) > Number(x.away_score)).length;
   const d = state.matches.filter(x => x.home_score != null && Number(x.home_score) === Number(x.away_score)).length;
   const l = state.matches.filter(x => Number(x.home_score) < Number(x.away_score)).length;
+  const totalMatches = w + d + l;
+  const winRate = totalMatches ? Math.round((w / totalMatches) * 100) : 0;
 
+  // Líderes Estadísticos
+  const topScorer = [...metrics].sort((a, b) => b.m.goals - a.m.goals)[0];
+  const topAssister = [...metrics].sort((a, b) => b.m.assists - a.m.assists)[0];
+  const topMVP = [...metrics].sort((a, b) => b.m.mvps - a.m.mvps)[0];
+
+  // Alertas Tácticas Dinámicas
+  const pendingReqs = (state.change_requests || []).filter(r => r.status === 'Pendiente').length;
+  const maxed99 = metrics.filter(x => x.m.baseOVR >= 99).length;
+  const alerts = [];
+  if (isAdmin() && pendingReqs > 0) {
+    alerts.push(`<button onclick="go('requests')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs flex items-center gap-1.5 hover:bg-amber-500/25 transition">📩 <strong>${pendingReqs}</strong> Ego-Mensaje(s) pendiente(s) →</button>`);
+  }
+  if (maxed99 >= 3) {
+    alerts.push(`<button onclick="go('rebirth')" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs flex items-center gap-1.5 hover:bg-emerald-500/25 transition">🔥 ¡Protocolo <strong>Rebirth</strong> desbloqueado! (${maxed99}/3) →</button>`);
+  } else if (maxed99 > 0) {
+    alerts.push(`<span class="px-3 py-1.5 rounded-xl bg-ego-card border border-ego-border text-slate-300 text-xs">⚡ Progreso Rebirth: <strong class="text-ego-cyan">${maxed99}/3</strong> jugadores al 99 OVR</span>`);
+  }
+
+  // Quinteto Titular y Formación
   const activeLineup = state.lineups.find(x => x.extra_data?.is_active) || state.lineups[0];
   const starterIds = activeLineup?.extra_data?.player_ids || state.players.slice(0, 5).map(p => p.id);
   const starters = starterIds.map(id => state.players.find(p => p.id === id)).filter(Boolean);
-  const coords = [{ t: '83%', l: '50%' }, { t: '62%', l: '50%' }, { t: '40%', l: '22%' }, { t: '40%', l: '78%' }, { t: '18%', l: '50%' }];
+  const formObj = FORMATIONS[state.dashFormation] || FORMATIONS['1-2-1'];
+  const coords = formObj.coords;
+
+  // Calcular Líneas SVG de Química Activa entre titulares
+  const chemLines = [];
+  const activeSynergiesOnPitch = [];
+  for (const syn of state.synergies) {
+    const mIds = getSynergyMemberIds(syn);
+    const inLineupIndices = mIds
+      .map(pid => starters.findIndex(st => st.id === pid))
+      .filter(idx => idx !== -1 && idx < 5);
+
+    if (inLineupIndices.length >= 2) {
+      activeSynergiesOnPitch.push(syn);
+      for (let i = 0; i < inLineupIndices.length; i++) {
+        for (let j = i + 1; j < inLineupIndices.length; j++) {
+          const c1 = coords[inLineupIndices[i]];
+          const c2 = coords[inLineupIndices[j]];
+          chemLines.push({ x1: c1.l, y1: c1.t, x2: c2.l, y2: c2.t, name: syn.name });
+        }
+      }
+    }
+  }
+
   const ranked = [...metrics].sort((a, b) => b.m.salary - a.m.salary);
+  const maxSalary = ranked[0]?.m.salary || 1;
+  const last5 = state.matches.slice(0, 5);
 
   return `
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+    ${alerts.length ? `<div class="flex flex-wrap gap-2 mb-5">${alerts.join('')}</div>` : ''}
+
+    <!-- 4 KPIs PRINCIPALES -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
       <div class="bg-ego-panel border border-ego-border rounded-2xl p-5">
         <p class="font-tactical text-xs uppercase text-slate-400">Total Jugadores</p>
         <p class="font-display text-3xl font-black text-white mt-1">${n}</p>
@@ -740,57 +834,184 @@ function viewDashboard() {
         <p class="font-display text-2xl font-black text-emerald-400 mt-1">${fmtEUR(clubValue)}</p>
       </div>
       <div class="bg-ego-panel border border-ego-border rounded-2xl p-5">
-        <p class="font-tactical text-xs uppercase text-slate-400">Balance (V - E - D)</p>
+        <div class="flex items-center justify-between">
+          <p class="font-tactical text-xs uppercase text-slate-400">Balance (${winRate}% Vic.)</p>
+          <div class="flex gap-1">
+            ${last5.map(m => {
+              const res = Number(m.home_score) > Number(m.away_score) ? 'V' : Number(m.home_score) < Number(m.away_score) ? 'D' : 'E';
+              const cl = res === 'V' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : res === 'D' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+              return `<span class="w-4 h-4 rounded text-[9px] font-display font-bold flex items-center justify-center border ${cl}">${res}</span>`;
+            }).join('')}
+          </div>
+        </div>
         <p class="font-display text-2xl font-black mt-1"><span class="text-emerald-400">${w}V</span> · <span class="text-amber-400">${d}E</span> · <span class="text-rose-400">${l}D</span></p>
       </div>
     </div>
 
+    <!-- 3 LÍDERES ESTADÍSTICOS -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div onclick="openQuickPlayer('${topScorer?.p?.id || ''}')" class="bg-ego-panel/80 hover:border-ego-cyan/50 border border-ego-border rounded-2xl p-4 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <span class="font-tactical text-[11px] uppercase text-ego-cyan tracking-wider">⚽ Pichichi del Club</span>
+          <p class="font-display text-sm font-bold text-white mt-0.5">${topScorer ? topScorer.p.name : 'Sin datos'}</p>
+        </div>
+        <span class="font-display text-2xl font-black text-white">${topScorer ? topScorer.m.goals : 0} <span class="text-xs font-tactical text-slate-400">GOLES</span></span>
+      </div>
+      <div onclick="openQuickPlayer('${topAssister?.p?.id || ''}')" class="bg-ego-panel/80 hover:border-ego-cyan/50 border border-ego-border rounded-2xl p-4 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <span class="font-tactical text-[11px] uppercase text-emerald-400 tracking-wider">🎯 Máximo Asistente</span>
+          <p class="font-display text-sm font-bold text-white mt-0.5">${topAssister ? topAssister.p.name : 'Sin datos'}</p>
+        </div>
+        <span class="font-display text-2xl font-black text-white">${topAssister ? topAssister.m.assists : 0} <span class="text-xs font-tactical text-slate-400">ASIST.</span></span>
+      </div>
+      <div onclick="openQuickPlayer('${topMVP?.p?.id || ''}')" class="bg-ego-panel/80 hover:border-ego-cyan/50 border border-ego-border rounded-2xl p-4 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <span class="font-tactical text-[11px] uppercase text-amber-400 tracking-wider">👑 Rey MVP NEL</span>
+          <p class="font-display text-sm font-bold text-white mt-0.5">${topMVP ? topMVP.p.name : 'Sin datos'}</p>
+        </div>
+        <span class="font-display text-2xl font-black text-amber-400">${topMVP ? topMVP.m.mvps : 0} <span class="text-xs font-tactical text-slate-400">MVPs</span></span>
+      </div>
+    </div>
+
+    <!-- PISTA INTERACTIVA 40x20 Y RANKING DE SALARIOS -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-5 bg-ego-panel border border-ego-border rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-display text-base font-bold text-white">Quinteto Titular (40×20)</h3>
-          ${isAdmin() ? `<button onclick="openLineupModal()" class="px-3 py-1 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-xs uppercase">Editar 5</button>` : ''}
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-display text-base font-bold text-white">Quinteto Titular (40×20)</h3>
+            <p class="text-[11px] text-slate-400">Pulsa un jugador para ver su ficha rápida</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select onchange="state.dashFormation=this.value;saveCache();renderView()" class="bg-ego-bg border border-ego-border rounded-lg px-2 py-1 text-xs text-ego-cyan font-tactical">
+              ${Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}" ${state.dashFormation === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+            </select>
+            ${isAdmin() ? `<button onclick="openLineupModal()" class="px-2.5 py-1 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-xs uppercase">Editar 5</button>` : ''}
+          </div>
         </div>
-        <div class="relative w-full h-96 rounded-2xl bg-gradient-to-b from-[#07152b] to-[#040c1a] border-2 border-ego-cyan/30 overflow-hidden">
+
+        <div class="relative w-full h-[410px] rounded-2xl bg-gradient-to-b from-[#07152b] to-[#040c1a] border-2 border-ego-cyan/30 overflow-hidden">
+          <!-- Líneas reglamentarias 40x20 -->
           <div class="absolute inset-x-0 top-1/2 border-t border-ego-cyan/25"></div>
           <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-ego-cyan/25"></div>
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 w-36 h-12 rounded-b-full border-b border-x border-ego-cyan/20"></div>
+          <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-36 h-12 rounded-t-full border-t border-x border-ego-cyan/20"></div>
+
+          <!-- Líneas SVG de Reacciones Químicas Activas -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+            ${chemLines.map(ln => `
+              <line x1="${ln.x1}" y1="${ln.y1}" x2="${ln.x2}" y2="${ln.y2}"
+                stroke="#fbbf24" stroke-width="0.9" stroke-dasharray="2.2,1.4" opacity="0.85" />
+            `).join('')}
+          </svg>
+
+          <!-- Nodos de Jugadores -->
           ${coords.map((c, i) => {
             const p = starters[i];
-            if (!p) return `<div style="top:${c.t};left:${c.l}" class="absolute -translate-x-1/2 -translate-y-1/2 text-xs text-slate-500">Vacante</div>`;
+            if (!p) return `<div style="top:${c.t}%;left:${c.l}%" class="absolute -translate-x-1/2 -translate-y-1/2 text-xs text-slate-500">Vacante</div>`;
             const m = getPlayerMetrics(p);
+            const photoUrl = p.extra_data?.photo_url;
             return `
-              <div style="top:${c.t};left:${c.l}" class="absolute -translate-x-1/2 -translate-y-1/2 text-center w-28">
-                <div class="w-12 h-12 rounded-full bg-ego-card border-2 border-ego-cyan flex flex-col items-center justify-center mx-auto shadow-[0_0_15px_rgba(251,191,36,0.35)]">
-                  <span class="font-display text-xs font-black text-white">${m.effOVR}</span>
-                  <span class="font-tactical text-[9px] text-ego-cyan">${getPPos(p)}</span>
+              <div onclick="openQuickPlayer('${p.id}')" style="top:${c.t}%;left:${c.l}%" class="absolute -translate-x-1/2 -translate-y-1/2 text-center w-28 cursor-pointer group transition-all duration-300">
+                <div class="relative w-13 h-13 w-[52px] h-[52px] rounded-full bg-ego-card border-2 border-ego-cyan group-hover:scale-110 transition-transform flex flex-col items-center justify-center mx-auto shadow-[0_0_16px_rgba(251,191,36,0.4)] overflow-hidden">
+                  ${photoUrl
+                    ? `<img src="${photoUrl}" class="w-full h-full object-cover" alt="${p.name}"/>`
+                    : `<span class="font-display text-xs font-black text-white leading-none">${m.effOVR}</span><span class="font-tactical text-[9px] text-ego-cyan">${getPPos(p)}</span>`
+                  }
                 </div>
-                <span class="mt-1 inline-block px-2 py-0.5 rounded bg-ego-bg/90 border border-ego-border text-[11px] text-white truncate max-w-full">${p.name.split(' ')[0]}</span>
+                ${photoUrl ? `<span class="mt-0.5 inline-block px-1.5 py-0.2 rounded bg-ego-cyan text-slate-950 font-display text-[9px] font-black">${m.effOVR} · ${getPPos(p)}</span><br/>` : ''}
+                <span class="mt-0.5 inline-block px-2 py-0.5 rounded bg-ego-bg/95 border border-ego-border group-hover:border-ego-cyan text-[11px] text-white truncate max-w-full">${p.name.split(' ')[0]}</span>
+              </div>`;
+          }).join('')}
+        </div>
+
+        ${activeSynergiesOnPitch.length ? `
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            ${activeSynergiesOnPitch.map(s => `<span class="px-2.5 py-1 rounded-lg bg-ego-cyan/10 border border-ego-cyan/30 text-[11px] font-tactical text-ego-cyan">⚡ Sinergia activa: <strong>${s.name}</strong></span>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="lg:col-span-7 bg-ego-panel border border-ego-border rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display text-base font-bold text-white">Ranking de Salarios NEL</h3>
+          <button onclick="go('market')" class="text-xs font-tactical uppercase text-ego-cyan hover:underline">Ver Bolsa Completa →</button>
+        </div>
+        <div class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">
+          ${ranked.map(({ p, m }, idx) => {
+            const pct = Math.min(100, Math.max(8, Math.round((m.salary / maxSalary) * 100)));
+            return `
+              <div onclick="openQuickPlayer('${p.id}')" class="p-3 rounded-xl bg-ego-card/80 hover:border-ego-cyan/50 border ${idx === 0 ? 'border-ego-cyan/50' : 'border-ego-border'} cursor-pointer transition">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-7 h-7 rounded-lg ${idx === 0 ? 'bg-ego-cyan text-slate-950' : 'bg-ego-bg text-slate-300'} font-display font-black text-xs flex items-center justify-center shrink-0">#${idx + 1}</span>
+                    <div class="truncate">
+                      <p class="text-sm font-bold text-white truncate">${p.name} <span class="text-xs font-tactical text-ego-cyan ml-1">[${getPPos(p)}]</span></p>
+                      <p class="text-xs text-slate-400">${getPRole(p)} · ${m.goals}G / ${m.assists}A · ${m.mvps} MVP</p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="font-display text-sm font-bold text-emerald-400">${fmtEUR(m.salary)}</p>
+                    <p class="font-tactical text-xs text-slate-400">OVR <strong class="text-white">${m.effOVR}</strong></p>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-ego-bg mt-2 overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-ego-blue to-ego-cyan rounded-full" style="width:${pct}%"></div>
+                </div>
               </div>`;
           }).join('')}
         </div>
       </div>
+    </div>`;
+}
 
-      <div class="lg:col-span-7 bg-ego-panel border border-ego-border rounded-2xl p-5">
-        <h3 class="font-display text-base font-bold text-white mb-3">Ranking de Salarios NEL</h3>
-        <div class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
-          ${ranked.map(({ p, m }, idx) => `
-            <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-ego-card/80 border ${idx === 0 ? 'border-ego-cyan/50' : 'border-ego-border'}">
-              <div class="flex items-center gap-3 min-w-0">
-                <span class="w-7 h-7 rounded-lg ${idx === 0 ? 'bg-ego-cyan text-slate-950' : 'bg-ego-bg text-slate-300'} font-display font-black text-xs flex items-center justify-center shrink-0">#${idx + 1}</span>
-                <div class="truncate">
-                  <p class="text-sm font-bold text-white truncate">${p.name} <span class="text-xs font-tactical text-ego-cyan ml-1">[${getPPos(p)}]</span></p>
-                  <p class="text-xs text-slate-400">${getPRole(p)} · ${m.goals}G / ${m.assists}A · ${m.mvps} MVP</p>
-                </div>
-              </div>
-              <div class="text-right shrink-0">
-                <p class="font-display text-sm font-bold text-emerald-400">${fmtEUR(m.salary)}</p>
-                <p class="font-tactical text-xs text-slate-400">OVR <strong class="text-white">${m.effOVR}</strong></p>
-              </div>
-            </div>
-          `).join('')}
+function openQuickPlayer(pid) {
+  if (!pid) return;
+  const p = state.players.find(x => x.id === pid);
+  if (!p) return;
+  const m = getPlayerMetrics(p);
+  const myWeapons = state.weapons.filter(w => w.player_id === p.id && isWeaponEquipped(w));
+  const mySynergies = state.synergies.filter(s => getSynergyMemberIds(s).includes(p.id));
+
+  openModal(`Ficha Táctica · ${p.name}`, `
+    <div class="space-y-4 text-xs">
+      <div class="flex items-center justify-between p-4 rounded-xl bg-ego-card border border-ego-border">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-ego-cyan/15 text-ego-cyan font-tactical font-bold uppercase">${POS_LABELS[getPPos(p)]} · ${getPRole(p)}</span>
+          <h4 class="font-display text-lg font-bold text-white mt-1">${p.name}</h4>
+          <p class="text-slate-400">${p.title || 'Jugador NEL'} · ${m.goals} Goles · ${m.assists} Asistencias · ${m.mvps} MVPs</p>
+        </div>
+        <div class="text-right">
+          <span class="block font-display text-3xl font-black text-ego-cyan">${m.effOVR}</span>
+          <span class="font-display text-xs font-bold text-emerald-400">${fmtEUR(m.salary)}</span>
         </div>
       </div>
-    </div>`;
+
+      <div class="grid grid-cols-7 gap-1.5 text-center">
+        ${STATS.map(k => `
+          <div class="p-2 rounded-xl bg-ego-bg border border-ego-border">
+            <span class="block font-tactical text-[10px] text-slate-400 uppercase">${k}</span>
+            <span class="block font-display text-sm font-bold text-white">${m.effStats[k]}</span>
+            ${m.bonuses[k] ? `<span class="block text-[9px] text-emerald-400">+${m.bonuses[k]}</span>` : ''}
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-3 rounded-xl bg-ego-bg border border-ego-border">
+          <p class="font-tactical uppercase text-ego-cyan font-bold mb-1.5">⚡ Armas Equipadas (${myWeapons.length})</p>
+          ${myWeapons.length ? myWeapons.map(w => `<p class="text-slate-300">• ${w.name}</p>`).join('') : '<p class="text-slate-500">Sin armas equipadas</p>'}
+        </div>
+        <div class="p-3 rounded-xl bg-ego-bg border border-ego-border">
+          <p class="font-tactical uppercase text-amber-300 font-bold mb-1.5">🔗 Reacciones Químicas (${mySynergies.length})</p>
+          ${mySynergies.length ? mySynergies.map(s => `<p class="text-slate-300">• ${s.name}</p>`).join('') : '<p class="text-slate-500">Sin sinergias vinculadas</p>'}
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal();state.selRadarId='${p.id}';go('radar')" class="px-4 py-2 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold uppercase">Abrir Radar Heptagonal →</button>
+      </div>
+    </div>
+  `);
 }
 
 // --- 02. EVOLUCIÓN DE MERCADO ---
@@ -1051,7 +1272,7 @@ function viewSimulator() {
 
   let chem = 50;
   for (const syn of state.synergies) {
-    const members = state.synergy_players.filter(sp => sp.synergy_id === syn.id).map(sp => sp.player_id);
+    const members = getSynergyMemberIds(syn);
     if (members.length >= 2 && members.every(id => state.simIds.includes(id))) {
       chem += Number(syn.bonus?.chemistry ?? 12);
     }
@@ -1107,27 +1328,58 @@ function viewSimulator() {
     </div>`;
 }
 
-// --- 07. QUÍMICA Y ROLES ---
+// --- 07. QUÍMICA Y ROLES (CORREGIDO: Muestra miembros con insignias y permite editar/eliminar) ---
 function viewChemistry() {
   return `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-6 bg-ego-panel border border-ego-border rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="font-display text-base font-bold text-white">Reacciones Químicas Activas</h3>
+          <div>
+            <h3 class="font-display text-base font-bold text-white">Reacciones Químicas Activas</h3>
+            <p class="text-[11px] text-slate-400">Conexiones tácticas que potencian la química del equipo</p>
+          </div>
           ${isAdmin() ? `<button onclick="openSynergyModal()" class="px-3 py-1.5 rounded-xl bg-ego-cyan text-slate-950 font-tactical font-bold text-xs uppercase">+ Nueva Sinergia</button>` : ''}
         </div>
         <div class="space-y-3">
           ${state.synergies.map(s => {
-            const pIds = state.synergy_players.filter(sp => sp.synergy_id === s.id).map(sp => sp.player_id);
-            const names = pIds.map(id => state.players.find(x => x.id === id)?.name || '').filter(Boolean);
+            const pIds = getSynergyMemberIds(s);
+            const members = pIds.map(id => state.players.find(x => x.id === id)).filter(Boolean);
             return `
-              <div class="p-4 rounded-xl bg-ego-card border border-ego-cyan/30">
-                <div class="flex justify-between items-center">
-                  <h4 class="font-display text-sm font-bold text-ego-cyan">${s.name}</h4>
-                  <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-tactical text-xs">+${s.bonus?.chemistry ?? 12} Química</span>
+              <div class="p-4 rounded-xl bg-ego-card border border-ego-cyan/30 space-y-2.5">
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <h4 class="font-display text-sm font-bold text-ego-cyan">⚡ ${s.name}</h4>
+                    <p class="text-xs text-slate-300 mt-0.5">${s.description || 'Sinergia táctica del club.'}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-tactical text-xs font-bold">+${s.bonus?.chemistry ?? 12} Química</span>
+                    ${isAdmin() ? `
+                      <button onclick="openSynergyModal('${s.id}')" title="Editar integrantes" class="px-2 py-1 rounded bg-ego-bg border border-ego-border text-xs text-slate-300 hover:text-ego-cyan">✎</button>
+                      <button onclick="deleteSynergy('${s.id}')" title="Eliminar sinergia" class="px-2 py-1 rounded bg-ego-bg border border-ego-border text-xs text-slate-300 hover:text-rose-400">✕</button>
+                    ` : ''}
+                  </div>
                 </div>
-                <p class="text-xs text-slate-300 mt-1">${s.description || ''}</p>
-                <p class="text-[11px] text-slate-400 mt-2">Conexión: <strong class="text-white">${names.join(' + ') || 'Sin asignar'}</strong></p>
+
+                <!-- Integrantes de la Reacción Química -->
+                <div class="pt-2 border-t border-ego-border/70">
+                  <span class="block text-[10px] font-tactical uppercase tracking-wider text-slate-400 mb-1.5">Integrantes de la Reacción (${members.length}):</span>
+                  ${members.length ? `
+                    <div class="flex flex-wrap gap-1.5">
+                      ${members.map(pl => `
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ego-bg border border-ego-cyan/40 text-xs text-white font-medium">
+                          <span class="w-1.5 h-1.5 rounded-full bg-ego-cyan"></span>
+                          ${pl.name}
+                          <span class="font-tactical text-[10px] text-ego-cyan">[${getPPos(pl)}]</span>
+                        </span>
+                      `).join('')}
+                    </div>
+                  ` : `
+                    <div class="flex items-center justify-between bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-1.5">
+                      <span class="text-xs text-rose-300">⚠ Sin jugadores vinculados todavía</span>
+                      ${isAdmin() ? `<button onclick="openSynergyModal('${s.id}')" class="text-xs font-tactical uppercase text-ego-cyan underline">Asignar ahora</button>` : ''}
+                    </div>
+                  `}
+                </div>
               </div>`;
           }).join('') || '<p class="text-xs text-slate-400">No hay sinergias registradas.</p>'}
         </div>
@@ -1370,7 +1622,7 @@ function viewHallOfFame() {
       `).join('') || '<p class="text-xs text-slate-400">No hay generaciones pasadas registradas todavía. ¡Ejecuta un Rebirth para crear la primera leyenda!</p>'}`;
 }
 
-// --- 13. GESTIÓN DE USUARIOS Y PERMISOS (CORREGIDO) ---
+// --- 13. GESTIÓN DE USUARIOS Y PERMISOS ---
 function viewUsers() {
   if (!isAdmin()) {
     return `<div class="p-6 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-300 text-sm">Acceso restringido exclusivamente a Administradores.</div>`;
@@ -1408,7 +1660,6 @@ function viewUsers() {
             </div>
 
             <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
-              <!-- Selector de Rol -->
               <div class="flex flex-col text-[11px] text-slate-400">
                 <span>Rol de Acceso</span>
                 <select onchange="updateMemberRole('${m.user_id}', this.value)" ${isOnlyAdmin ? 'disabled title="No puedes degradar al último administrador"' : ''} class="mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white ${isOnlyAdmin ? 'opacity-50 cursor-not-allowed' : ''}">
@@ -1418,7 +1669,6 @@ function viewUsers() {
                 </select>
               </div>
 
-              <!-- Vinculación con Jugador -->
               <div class="flex flex-col text-[11px] text-slate-400">
                 <span>Ficha Vinculada</span>
                 <select onchange="updateMemberPlayer('${m.user_id}', this.value)" class="mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white">
@@ -1546,7 +1796,7 @@ function viewWeaknesses() {
 }
 
 // ============================================================================
-// 8. CRUD CON SOPORTE DE FOTOS POR URL
+// 8. CRUD COMPLETO (JUGADORES, ARMAS, PARTIDOS Y SINERGIAS)
 // ============================================================================
 function openPlayerModal(id = null) {
   const p = id ? state.players.find(x => x.id === id) : {};
@@ -1831,40 +2081,126 @@ async function saveMatch(e) {
   toast('Partido registrado', 'success');
 }
 
-function openSynergyModal() {
-  openModal('Crear Reacción Química', `
-    <form onsubmit="saveSynergy(event)" class="space-y-3 text-xs">
-      <input id="fs-name" required placeholder="Nombre de la sinergia" class="w-full bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/>
-      <input id="fs-desc" placeholder="Descripción táctica" class="w-full bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/>
-      <div class="grid grid-cols-2 gap-2">
-        ${state.players.map(p => `<label class="flex items-center gap-2 p-2 bg-ego-bg rounded-lg"><input type="checkbox" name="synp" value="${p.id}"/> ${p.name}</label>`).join('')}
+// --- MODAL Y GUARDADO DE REACCIONES QUÍMICAS (CREAR Y EDITAR) ---
+function openSynergyModal(synId = null) {
+  const syn = synId ? state.synergies.find(x => x.id === synId) : null;
+  const curMemberIds = syn ? getSynergyMemberIds(syn) : [];
+  const curChem = syn?.bonus?.chemistry ?? 12;
+
+  openModal(syn ? 'Editar Reacción Química' : 'Crear Reacción Química', `
+    <form onsubmit="saveSynergy(event, '${synId || ''}')" class="space-y-3 text-xs">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-2">
+          <label class="text-slate-400">Nombre de la sinergia</label>
+          <input id="fs-name" required value="${syn ? syn.name : ''}" placeholder="Ej. Dúo Meta-Visión" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/>
+        </div>
+        <div>
+          <label class="text-slate-400">Bono Química (+)</label>
+          <input id="fs-chem" type="number" min="1" max="50" value="${curChem}" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white text-center"/>
+        </div>
       </div>
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold uppercase">Guardar Sinergia</button>
+      <div>
+        <label class="text-slate-400">Descripción táctica</label>
+        <input id="fs-desc" value="${syn ? (syn.description || '') : ''}" placeholder="Ej. Paredes rápidas al primer toque" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/>
+      </div>
+      <div>
+        <label class="block text-slate-400 mb-1.5">Selecciona los jugadores que conforman esta reacción (mínimo 2):</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+          ${state.players.map(p => `
+            <label class="flex items-center justify-between p-2.5 bg-ego-bg border border-ego-border rounded-lg cursor-pointer hover:border-ego-cyan/50">
+              <span class="text-white">${p.name} <span class="text-ego-cyan font-tactical">[${getPPos(p)}]</span></span>
+              <input type="checkbox" name="synp" value="${p.id}" ${curMemberIds.includes(p.id) ? 'checked' : ''} class="accent-amber-400"/>
+            </label>`).join('')}
+        </div>
+      </div>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold uppercase">
+        ${syn ? 'Actualizar Reacción Química' : 'Guardar Reacción Química'}
+      </button>
     </form>`);
 }
 
-async function saveSynergy(e) {
+async function saveSynergy(e, synId) {
   e.preventDefault();
   const ids = [...document.querySelectorAll('input[name="synp"]:checked')].map(el => el.value);
-  const sId = uidText('syn');
-  const payload = {
-    id: sId, team_id: state.activeTeamId,
-    name: document.getElementById('fs-name').value.trim(),
-    description: document.getElementById('fs-desc').value.trim(),
-    synergy_type: 'Táctica', bonus: { chemistry: 12 }, extra_data: {}
-  };
+  if (ids.length < 2) {
+    toast('Selecciona al menos 2 jugadores para formar una reacción química.', 'warning');
+    return;
+  }
+
+  const name = document.getElementById('fs-name').value.trim();
+  const description = document.getElementById('fs-desc').value.trim();
+  const chemBonus = Number(document.getElementById('fs-chem').value) || 12;
+
   if (state.mode === 'supabase' && sb) {
-    const { error } = await sb.from('synergies').insert(payload);
-    if (error) return toast(error.message, 'error');
-    if (ids.length) await sb.from('synergy_players').insert(ids.map(pid => ({ synergy_id: sId, player_id: pid })));
+    const targetId = synId || uidText('syn');
+    const oldSyn = synId ? state.synergies.find(x => x.id === synId) : null;
+    const extra_data = { ...(oldSyn?.extra_data || {}), player_ids: ids };
+
+    if (synId) {
+      const { error } = await sb.from('synergies').update({
+        name, description, synergy_type: ids.length === 2 ? 'Dúo' : 'Colectiva',
+        bonus: { chemistry: chemBonus }, extra_data
+      }).eq('id', synId);
+      if (error) return toast(error.message, 'error');
+
+      await sb.from('synergy_players').delete().eq('synergy_id', synId);
+      const { error: spErr } = await sb.from('synergy_players').insert(ids.map(pid => ({ synergy_id: synId, player_id: pid })));
+      if (spErr) console.warn('Aviso synergy_players:', spErr.message);
+    } else {
+      const payload = {
+        id: targetId, team_id: state.activeTeamId,
+        name, description,
+        synergy_type: ids.length === 2 ? 'Dúo' : 'Colectiva',
+        bonus: { chemistry: chemBonus },
+        extra_data
+      };
+      const { error } = await sb.from('synergies').insert(payload);
+      if (error) return toast(error.message, 'error');
+
+      const { error: spErr } = await sb.from('synergy_players').insert(ids.map(pid => ({ synergy_id: targetId, player_id: pid })));
+      if (spErr) console.warn('Aviso synergy_players:', spErr.message);
+    }
     await syncAll();
   } else {
-    state.synergies.push(payload);
-    ids.forEach(pid => state.synergy_players.push({ synergy_id: sId, player_id: pid }));
+    if (synId) {
+      const s = state.synergies.find(x => x.id === synId);
+      if (s) {
+        s.name = name;
+        s.description = description;
+        s.bonus = { chemistry: chemBonus };
+        s.extra_data = { ...(s.extra_data || {}), player_ids: ids };
+      }
+      state.synergy_players = state.synergy_players.filter(sp => sp.synergy_id !== synId);
+      ids.forEach(pid => state.synergy_players.push({ synergy_id: synId, player_id: pid }));
+    } else {
+      const sId = uidText('syn');
+      state.synergies.push({
+        id: sId, team_id: state.activeTeamId, name, description,
+        synergy_type: ids.length === 2 ? 'Dúo' : 'Colectiva',
+        bonus: { chemistry: chemBonus }, extra_data: { player_ids: ids }
+      });
+      ids.forEach(pid => state.synergy_players.push({ synergy_id: sId, player_id: pid }));
+    }
     saveCache();
     renderView();
   }
   closeModal();
+  toast(synId ? 'Reacción química actualizada' : 'Reacción química creada', 'success');
+}
+
+async function deleteSynergy(synId) {
+  if (!confirm('¿Eliminar esta reacción química?')) return;
+  if (state.mode === 'supabase' && sb) {
+    await sb.from('synergy_players').delete().eq('synergy_id', synId);
+    await sb.from('synergies').delete().eq('id', synId);
+    await syncAll();
+  } else {
+    state.synergy_players = state.synergy_players.filter(sp => sp.synergy_id !== synId);
+    state.synergies = state.synergies.filter(s => s.id !== synId);
+    saveCache();
+    renderView();
+  }
+  toast('Sinergia eliminada', 'success');
 }
 
 function openLineupModal() {
