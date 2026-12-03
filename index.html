@@ -146,7 +146,7 @@
           </div>
         </div>
 
-        <!-- 12 MÓDULOS -->
+        <!-- 13 MÓDULOS (INCLUYE GESTIÓN DE USUARIOS) -->
         <nav id="nav-menu" class="p-3 space-y-1 hidden lg:block">
           <button onclick="go('dashboard')" data-m="dashboard" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">01</span> Dashboard</button>
           <button onclick="go('market')" data-m="market" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">02</span> Evolución de Mercado</button>
@@ -160,6 +160,7 @@
           <button onclick="go('rebirth')" data-m="rebirth" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">10</span> Legado y Rebirth</button>
           <button onclick="go('requests')" data-m="requests" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">11</span> Ego-Mensajes</button>
           <button onclick="go('halloffame')" data-m="halloffame" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">12</span> Salón de Leyendas</button>
+          <button id="nav-users-btn" onclick="go('users')" data-m="users" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left border border-amber-500/30 bg-amber-500/10 text-amber-300"><span class="font-tactical text-xs text-amber-400 w-5">13</span> Gestión de Usuarios</button>
         </nav>
       </div>
 
@@ -243,7 +244,7 @@ const ROLES_LIST = ['Portero', 'Portero-Jugador', 'Cierre', 'Ala Izquierdo', 'Al
 // ============================================================================
 // 3. ESTADO GLOBAL MAPEADO A TUS TABLAS REALES
 // ============================================================================
-const STORAGE_KEY = 'ego_futsal_neomakakos_v5';
+const STORAGE_KEY = 'ego_futsal_neomakakos_v6';
 const uidText = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 let state = {
@@ -461,7 +462,7 @@ async function onSupabaseUser(user) {
 
 function setupRealtime() {
   if (!sb) return;
-  const tables = ['players', 'weapons', 'matches', 'match_contributions', 'lineups', 'synergies', 'synergy_players', 'rebirth_history', 'change_requests'];
+  const tables = ['players', 'weapons', 'matches', 'match_contributions', 'lineups', 'synergies', 'synergy_players', 'rebirth_history', 'change_requests', 'team_members', 'profiles'];
   const ch = sb.channel('ego-neomakakos-live');
   tables.forEach(t => ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => syncAll()));
   ch.subscribe();
@@ -502,6 +503,12 @@ async function syncAll() {
     if (tmRes.data) state.team_members = tmRes.data;
     if (prRes.data) state.profiles = prRes.data;
 
+    // Sincronizar rol actual del usuario autenticado por seguridad
+    if (state.user) {
+      const me = state.team_members.find(tm => tm.user_id === state.user.id && tm.team_id === state.activeTeamId);
+      if (me) state.role = me.role || 'fan';
+    }
+
     saveCache();
     document.getElementById('badge-sync').textContent = '● EN VIVO (SUPABASE)';
     refreshHeaderInfo();
@@ -526,7 +533,7 @@ async function logAudit(tableName, recordId, action, oldData, newData) {
 function startDemo() {
   state.mode = 'demo';
   if (!loadCache() || !state.players.length) seedDemo();
-  state.profile = { id: 'demo-user', display_name: 'Ego Jinpachi (Demo)', linked_player_id: state.players[2]?.id };
+  state.profile = { id: 'demo-user', display_name: 'Ego Jinpachi (Demo)' };
   state.role = 'admin';
   document.getElementById('demo-role-switcher').classList.remove('hidden');
   document.getElementById('badge-sync').textContent = '● MODO DEMO LOCAL';
@@ -549,21 +556,25 @@ function seedDemo() {
     { id: 'p4', team_id: state.activeTeamId, name: 'Bachira Meguru', position: 'ALA', title: 'Monstruo del Regate', stats: { pac: 90, dri: 95, sho: 81, def: 64, pas: 88, phy: 70, con: 91 }, career_stats: { goals: 6, assists: 9, starts: 6, mvps: 1 }, extra_data: { dorsal: 8, tactical_role: 'Ala Izquierdo' } },
     { id: 'p5', team_id: state.activeTeamId, name: 'Barou Shoei', position: 'PIV', title: 'Rey Devorador', stats: { pac: 82, dri: 84, sho: 94, def: 58, pas: 69, phy: 93, con: 85 }, career_stats: { goals: 12, assists: 2, starts: 5, mvps: 0 }, extra_data: { dorsal: 13, tactical_role: 'Pívot Referencia' } }
   ];
+  state.team_members = [
+    { id: 'tm1', team_id: state.activeTeamId, user_id: 'demo-user-1', role: 'admin', extra_data: { email: 'ego@neomakakos.fc', player_id: 'p3' } },
+    { id: 'tm2', team_id: state.activeTeamId, user_id: 'demo-user-2', role: 'player', extra_data: { email: 'isagi@neomakakos.fc', player_id: 'p3' } },
+    { id: 'tm3', team_id: state.activeTeamId, user_id: 'demo-user-3', role: 'fan', extra_data: { email: 'fan@neomakakos.fc', player_id: null } }
+  ];
+  state.profiles = [
+    { id: 'demo-user-1', display_name: 'Ego Jinpachi' },
+    { id: 'demo-user-2', display_name: 'Isagi Yoichi' },
+    { id: 'demo-user-3', display_name: 'Aficionado Fiel' }
+  ];
   state.weapons = [
     { id: 'w1', team_id: state.activeTeamId, player_id: 'p3', name: 'Meta-Visión 40x20', stat: 'PAS', extra_data: { rarity: 'Meta-Visión', bonuses: { PAS: 5, CON: 5 }, value_bonus: 12000000, description: 'Lectura espacial de toda la pista.', equipped: true } },
-    { id: 'w2', team_id: state.activeTeamId, player_id: 'p3', name: 'Tiro Directo Egoísta', stat: 'SHO', extra_data: { rarity: 'Flujo', bonuses: { SHO: 6, CON: 3 }, value_bonus: 10000000, description: 'Remate al primer toque sin control.', equipped: true } },
-    { id: 'w3', team_id: state.activeTeamId, player_id: 'p4', name: 'Regate Elástico Z', stat: 'DRI', extra_data: { rarity: 'Épica', bonuses: { DRI: 5, PAC: 4 }, value_bonus: 8000000, description: 'Cambio de ritmo en baldosa.', equipped: true } },
-    { id: 'w4', team_id: state.activeTeamId, player_id: 'p2', name: 'Muralla de Hierro', stat: 'DEF', extra_data: { rarity: 'Épica', bonuses: { DEF: 5, PHY: 4 }, value_bonus: 7500000, description: 'Anticipación e intercepción.', equipped: true } }
+    { id: 'w2', team_id: state.activeTeamId, player_id: 'p3', name: 'Tiro Directo Egoísta', stat: 'SHO', extra_data: { rarity: 'Flujo', bonuses: { SHO: 6, CON: 3 }, value_bonus: 10000000, description: 'Remate al primer toque sin control.', equipped: true } }
   ];
   state.lineups = [{ id: 'l1', team_id: state.activeTeamId, name: 'Quinteto Titular NEL', extra_data: { player_ids: ['p1', 'p2', 'p3', 'p4', 'p5'], is_active: true } }];
   state.synergies = [
-    { id: 's1', team_id: state.activeTeamId, name: 'Ego × Monstruo', description: 'Paredes al primer toque en transición.', synergy_type: 'Dúo', bonus: { chemistry: 15 }, extra_data: {} },
-    { id: 's2', team_id: state.activeTeamId, name: 'Devorador de Sombras', description: 'Arrastre de marcas y remate en el área.', synergy_type: 'Ataque', bonus: { chemistry: 12 }, extra_data: {} }
+    { id: 's1', team_id: state.activeTeamId, name: 'Ego × Monstruo', description: 'Paredes al primer toque en transición.', synergy_type: 'Dúo', bonus: { chemistry: 15 }, extra_data: {} }
   ];
-  state.synergy_players = [
-    { synergy_id: 's1', player_id: 'p3' }, { synergy_id: 's1', player_id: 'p4' },
-    { synergy_id: 's2', player_id: 'p3' }, { synergy_id: 's2', player_id: 'p5' }
-  ];
+  state.synergy_players = [{ synergy_id: 's1', player_id: 'p3' }, { synergy_id: 's1', player_id: 'p4' }];
   state.matches = [
     { id: 'm1', team_id: state.activeTeamId, opponent: 'Bastard Futsal', match_date: '2026-11-28', home_score: 6, away_score: 4, mvp_player_id: 'p3', notes: 'Remontada épica.', extra_data: {} }
   ];
@@ -576,7 +587,7 @@ function saveCache() {
       teams: state.teams, activeTeamId: state.activeTeamId, players: state.players, weapons: state.weapons,
       lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
       synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history,
-      change_requests: state.change_requests
+      change_requests: state.change_requests, team_members: state.team_members, profiles: state.profiles
     }));
   } catch (e) {}
 }
@@ -597,7 +608,7 @@ async function doLogout() {
 }
 
 // ============================================================================
-// 7. NAVEGACIÓN Y VISTAS DE LOS 12 MÓDULOS
+// 7. NAVEGACIÓN Y VISTAS DE LOS 13 MÓDULOS
 // ============================================================================
 const MODULES = {
   dashboard:  ['MÓDULO 01 · CENTRO DE MANDO', 'Dashboard Neoegoísta'],
@@ -611,7 +622,8 @@ const MODULES = {
   weapons:    ['MÓDULO 09 · HABILIDADES ESPECIALES', 'Armas Dinámicas'],
   rebirth:    ['MÓDULO 10 · GENERACIONES', 'Legado y Rebirth'],
   requests:   ['MÓDULO 11 · TABLÓN EGO', 'Solicitudes y Ego-Mensajes'],
-  halloffame: ['MÓDULO 12 · LEGADO HISTÓRICO', 'Salón de Leyendas y Trofeos']
+  halloffame: ['MÓDULO 12 · LEGADO HISTÓRICO', 'Salón de Leyendas y Trofeos'],
+  users:      ['MÓDULO 13 · CONTROL DE ACCESO', 'Gestión de Usuarios y Permisos']
 };
 
 function openApp() {
@@ -629,9 +641,21 @@ function refreshHeaderInfo() {
   const linked = getLinkedPlayer();
   document.getElementById('lbl-user-player').textContent = linked ? `Ficha: ${linked.name}` : 'Sin ficha vinculada';
   document.getElementById('lbl-user-role').textContent = state.role === 'admin' ? 'ADMIN' : state.role === 'player' ? 'JUGADOR' : 'AFICIONADO';
+
+  // Ocultar módulo 13 en menú lateral si no es admin
+  const btnUsers = document.getElementById('nav-users-btn');
+  if (btnUsers) {
+    if (isAdmin()) btnUsers.classList.remove('hidden');
+    else btnUsers.classList.add('hidden');
+  }
 }
 
 function go(m) {
+  // Comprobación de seguridad en navegación para el Módulo 13
+  if (m === 'users' && !isAdmin()) {
+    toast('Acceso denegado: Se requieren privilegios de Administrador', 'error');
+    return;
+  }
   state.route = m;
   document.getElementById('hdr-kicker').textContent = MODULES[m][0];
   document.getElementById('hdr-title').textContent = MODULES[m][1];
@@ -646,12 +670,18 @@ function go(m) {
 }
 
 function renderView() {
+  // Seguridad extra al renderizar vista
+  if (state.route === 'users' && !isAdmin()) {
+    state.route = 'dashboard';
+    toast('Acceso no autorizado al Módulo de Usuarios', 'error');
+  }
+
   const box = document.getElementById('view-container');
   const map = {
     dashboard: viewDashboard, market: viewMarket, squad: viewSquad, training: viewTraining,
     radar: viewRadar, simulator: viewSimulator, chemistry: viewChemistry,
     matches: viewMatches, weapons: viewWeapons, rebirth: viewRebirth, weaknesses: viewWeaknesses,
-    requests: viewRequests, halloffame: viewHallOfFame
+    requests: viewRequests, halloffame: viewHallOfFame, users: viewUsers
   };
   box.innerHTML = (map[state.route] || viewDashboard)();
   if (state.route === 'radar') drawRadarCanvas('radar-canvas', state.selRadarId, null);
@@ -743,7 +773,7 @@ function viewDashboard() {
     </div>`;
 }
 
-// --- 02. EVOLUCIÓN DE MERCADO (NUEVO) ---
+// --- 02. EVOLUCIÓN DE MERCADO ---
 function viewMarket() {
   const ranked = state.players.map(p => ({ p, m: getPlayerMetrics(p) })).sort((a, b) => b.m.salary - a.m.salary);
   const maxVal = ranked[0]?.m.salary || 1;
@@ -1279,7 +1309,7 @@ async function resolveRequest(id) {
   toast('Solicitud marcada como aprobada', 'success');
 }
 
-// --- 12. SALÓN DE LEYENDAS (HISTORIAL & TROFEOS) ---
+// --- 12. SALÓN DE LEYENDAS ---
 function viewHallOfFame() {
   const history = state.rebirth_history || [];
   return `
@@ -1320,7 +1350,138 @@ function viewHallOfFame() {
       `).join('') || '<p class="text-xs text-slate-400">No hay generaciones pasadas registradas todavía. ¡Ejecuta un Rebirth para crear la primera leyenda!</p>'}`;
 }
 
-// --- 10. DEBILIDADES (MANTENIDO) ---
+// --- 13. GESTIÓN DE USUARIOS Y PERMISOS (NUEVO MÓDULO) ---
+function viewUsers() {
+  if (!isAdmin()) {
+    return `<div class="p-6 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-300 text-sm">Acceso restringido exclusivamente a Administradores.</div>`;
+  }
+
+  const members = state.team_members || [];
+  const adminCount = members.filter(m => m.role === 'admin').length;
+
+  return `
+    <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6 ego-glow">
+      <h3 class="font-display text-xl font-bold text-white">🛡️ Control de Acceso y Gestión de Usuarios</h3>
+      <p class="text-xs text-slate-400 mt-1">Administra los roles corporativos (ADMIN, PLAYER, FAN) y vincula cuentas de usuario con fichas de jugadores del club en tiempo real.</p>
+    </div>
+
+    <div class="space-y-4">
+      ${members.map(m => {
+        const prof = state.profiles.find(p => p.id === m.user_id) || { display_name: 'Usuario sin perfil' };
+        const email = m.extra_data?.email || m.email || 'Correo oculto / Registrado';
+        const linkedPlayerId = m.extra_data?.player_id || m.player_id || '';
+        const isMe = state.user && m.user_id === state.user.id;
+        const isOnlyAdmin = m.role === 'admin' && adminCount <= 1;
+
+        return `
+          <div class="bg-ego-panel border border-ego-border rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h4 class="font-display text-base font-bold text-white truncate">${prof.display_name}</h4>
+                <span class="px-2 py-0.5 rounded text-[10px] font-tactical font-bold uppercase ${m.role === 'admin' ? 'bg-ego-cyan/20 text-ego-cyan border border-ego-cyan/40' : m.role === 'player' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40' : 'bg-slate-500/20 text-slate-300 border border-slate-500/40'}">
+                  ${m.role.toUpperCase()}
+                </span>
+                ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-tactical">Tú</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5 truncate">${email}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+              <!-- Selector de Rol -->
+              <div class="flex flex-col text-[11px] text-slate-400">
+                <span>Rol de Acceso</span>
+                <select onchange="updateMemberRole('${m.id}', '${m.user_id}', this.value)" ${isOnlyAdmin ? 'disabled title="No puedes degradar al último administrador"' : ''} class="mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white ${isOnlyAdmin ? 'opacity-50 cursor-not-allowed' : ''}">
+                  <option value="admin" ${m.role === 'admin' ? 'selected' : ''}>ADMIN</option>
+                  <option value="player" ${m.role === 'player' ? 'selected' : ''}>PLAYER</option>
+                  <option value="fan" ${m.role === 'fan' ? 'selected' : ''}>FAN</option>
+                </select>
+              </div>
+
+              <!-- Vinculación con Jugador -->
+              <div class="flex flex-col text-[11px] text-slate-400">
+                <span>Ficha Vinculada</span>
+                <select onchange="updateMemberPlayer('${m.id}', '${m.user_id}', this.value)" class="mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white">
+                  <option value="">-- Sin Vincular --</option>
+                  ${state.players.map(p => `
+                    <option value="${p.id}" ${linkedPlayerId === p.id ? 'selected' : ''}>${p.name} [${getPPos(p)}]</option>
+                  `).join('')}
+                </select>
+              </div>
+            </div>
+          </div>`;
+      }).join('') || '<p class="text-xs text-slate-400">No hay usuarios registrados en este equipo.</p>'}
+    </div>`;
+}
+
+async function updateMemberRole(memberId, targetUserId, newRole) {
+  if (!isAdmin()) return toast('No autorizado', 'error');
+
+  // Protección: Evitar que el último admin pierda su rol
+  const admins = state.team_members.filter(m => m.role === 'admin');
+  if (admins.length <= 1 && newRole !== 'admin') {
+    toast('Seguridad: El club debe tener al menos un Administrador activo.', 'error');
+    renderView();
+    return;
+  }
+
+  if (state.mode === 'supabase' && sb) {
+    const oldMember = state.team_members.find(m => m.id === memberId);
+    const { error } = await sb.from('team_members').update({ role: newRole }).eq('id', memberId);
+    if (error) {
+      toast(error.message, 'error');
+      renderView();
+      return;
+    }
+    await logAudit('team_members', memberId, 'UPDATE_ROLE', oldMember, { role: newRole });
+    await syncAll();
+  } else {
+    const m = state.team_members.find(x => x.id === memberId);
+    if (m) m.role = newRole;
+    saveCache();
+    renderView();
+  }
+  toast('Rol de usuario actualizado con éxito', 'success');
+}
+
+async function updateMemberPlayer(memberId, targetUserId, playerId) {
+  if (!isAdmin()) return toast('No autorizado', 'error');
+
+  // Protección: Evitar que dos cuentas queden vinculadas al mismo jugador
+  if (playerId) {
+    const duplicate = state.team_members.find(m => {
+      const pId = m.extra_data?.player_id || m.player_id;
+      return pId === playerId && m.id !== memberId;
+    });
+    if (duplicate) {
+      toast('Este jugador ya está vinculado a otra cuenta de usuario.', 'warning');
+      renderView();
+      return;
+    }
+  }
+
+  if (state.mode === 'supabase' && sb) {
+    const oldMember = state.team_members.find(m => m.id === memberId);
+    const extra_data = { ...(oldMember?.extra_data || {}), player_id: playerId || null };
+    const { error } = await sb.from('team_members').update({ extra_data }).eq('id', memberId);
+    if (error) {
+      toast(error.message, 'error');
+      renderView();
+      return;
+    }
+    await logAudit('team_members', memberId, 'UPDATE_PLAYER_LINK', oldMember, { extra_data });
+    await syncAll();
+  } else {
+    const m = state.team_members.find(x => x.id === memberId);
+    if (m) {
+      m.extra_data = { ...(m.extra_data || {}), player_id: playerId || null };
+    }
+    saveCache();
+    renderView();
+  }
+  toast('Vinculación de jugador actualizada', 'success');
+}
+
+// --- DEBILIDADES ---
 function viewWeaknesses() {
   const posCounts = { POR: 0, CIE: 0, ALA: 0, PIV: 0, UNI: 0 };
   state.players.forEach(p => posCounts[getPPos(p)]++);
@@ -1746,7 +1907,7 @@ function exportStandaloneHTML() {
     mode: 'offline', teams: state.teams, activeTeamId: state.activeTeamId, players: state.players, weapons: state.weapons,
     lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
     synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history,
-    change_requests: state.change_requests
+    change_requests: state.change_requests, team_members: state.team_members, profiles: state.profiles
   });
   let html = document.documentElement.outerHTML;
   html = html.replace('</body>', `<script>window.__OFFLINE_SNAP__=${snap};Object.assign(state,window.__OFFLINE_SNAP__);state.role='fan';state.profile={display_name:'Copia Offline'};openApp();<\/script></body>`);
