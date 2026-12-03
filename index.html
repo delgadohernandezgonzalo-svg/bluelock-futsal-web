@@ -307,6 +307,7 @@ let state = {
   app_settings: [],
   selRadarId: null,
   selTrainId: null,
+  selWeaponPlayerId: null,
   simIds: [],
   duelA: null,
   duelB: null,
@@ -528,12 +529,18 @@ async function onSupabaseUser(user) {
   setupRealtime();
 }
 
+let realtimeChannel = null;
 function setupRealtime() {
   if (!sb) return;
+  if (realtimeChannel) {
+    sb.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
   const tables = ['players', 'weapons', 'matches', 'match_contributions', 'lineups', 'synergies', 'synergy_players', 'rebirth_history', 'change_requests', 'team_members', 'profiles'];
-  const ch = sb.channel('ego-neomakakos-live');
+  const ch = sb.channel('ego-neomakakos-live-' + Date.now());
   tables.forEach(t => ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => syncAll()));
   ch.subscribe();
+  realtimeChannel = ch;
 }
 
 async function syncAll() {
@@ -1432,42 +1439,150 @@ function viewMatches() {
     </div>`;
 }
 
-// --- 09. ARMAS DINÁMICAS ---
+// --- 09. ARMAS DINÁMICAS (VISTA POR JUGADOR + ARMERÍA COMPARTIDA) ---
 function viewWeapons() {
+  if (!state.players.length) {
+    return `<div class="p-6 bg-ego-panel border border-ego-border rounded-2xl text-xs text-slate-400">No hay jugadores en la plantilla todavía.</div>`;
+  }
+
+  // Por defecto seleccionamos el jugador vinculado al usuario o el primero de la plantilla
+  if (!state.selWeaponPlayerId || !state.players.some(p => p.id === state.selWeaponPlayerId)) {
+    const linked = getLinkedPlayer();
+    state.selWeaponPlayerId = linked ? linked.id : state.players[0].id;
+  }
+
+  const selPlayer = state.players.find(p => p.id === state.selWeaponPlayerId) || state.players[0];
+  const playerWeapons = state.weapons.filter(w => w.player_id === selPlayer.id);
+  const canManagePlayer = canEditWeapons(selPlayer.id);
+
+  // Agrupar catálogo único de armas sin repetir nombres idénticos
+  const catalogMap = new Map();
+  for (const w of state.weapons) {
+    const key = w.name.trim().toLowerCase();
+    if (!catalogMap.has(key)) {
+      catalogMap.set(key, { sample: w, owners: [] });
+    }
+    const owner = state.players.find(p => p.id === w.player_id);
+    if (owner && !catalogMap.get(key).owners.some(o => o.id === owner.id)) {
+      catalogMap.get(key).owners.push(owner);
+    }
+  }
+  const uniqueCatalog = [...catalogMap.values()];
+
   return `
-    <div class="flex justify-between items-center mb-5">
-      <p class="text-xs text-slate-400">Los jugadores pueden equipar/desequipar sus propias armas.</p>
-      ${isAdmin() ? `<button onclick="openWeaponModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">+ Forjar Arma</button>` : ''}
+    <!-- SELECTOR DE JUGADOR -->
+    <div class="bg-ego-panel border border-ego-border rounded-2xl p-5 mb-6 ego-glow">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex-1">
+          <label class="block font-tactical text-xs uppercase tracking-wider text-ego-cyan mb-1.5">Seleccionar Jugador para ver sus Armas</label>
+          <div class="flex flex-wrap gap-2">
+            ${state.players.map(p => {
+              const count = state.weapons.filter(w => w.player_id === p.id).length;
+              const active = p.id === selPlayer.id;
+              return `
+                <button onclick="state.selWeaponPlayerId='${p.id}';renderView()"
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 border ${active ? 'bg-ego-cyan text-slate-950 border-ego-cyan font-bold shadow-[0_0_15px_rgba(251,191,36,0.3)]' : 'bg-ego-bg text-slate-300 border-ego-border hover:border-ego-cyan/50'}">
+                  <span>${p.name}</span>
+                  <span class="px-1.5 py-0.2 rounded-full text-[10px] font-display ${active ? 'bg-slate-950/20 text-slate-950' : 'bg-ego-card text-ego-cyan'}">${count}</span>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>
+        ${isAdmin() ? `
+          <div class="shrink-0">
+            <button onclick="openWeaponModal('${selPlayer.id}')" class="w-full md:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">
+              + Asignar / Forjar Arma
+            </button>
+          </div>` : ''}
+      </div>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      ${state.weapons.map(w => {
-        const owner = state.players.find(p => p.id === w.player_id);
-        const equipped = isWeaponEquipped(w);
-        const canToggle = owner && canEditWeapons(owner.id);
-        const bonuses = getWeaponBonuses(w);
-        return `
-          <div class="bg-ego-panel border ${equipped ? 'border-ego-cyan/50' : 'border-ego-border'} rounded-2xl p-5 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded text-[11px] font-tactical uppercase bg-ego-cyan/15 text-ego-cyan">${w.extra_data?.rarity || w.stat || 'Arma'}</span>
-                <span class="text-xs font-display text-emerald-400">+${fmtEUR(w.extra_data?.value_bonus ?? 4000000)}</span>
-              </div>
-              <h4 class="font-display text-base font-bold text-white mt-2">⚡ ${w.name}</h4>
-              <p class="text-xs text-slate-400 mt-1">${w.extra_data?.description || ''}</p>
-              <div class="flex flex-wrap gap-1.5 mt-3">
-                ${Object.entries(bonuses).filter(([,v]) => v > 0).map(([k, v]) => `<span class="px-2 py-0.5 rounded bg-ego-bg border border-ego-border text-xs font-tactical text-emerald-400">+${v} ${k.toUpperCase()}</span>`).join('')}
-              </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-ego-border flex items-center justify-between">
-              <span class="text-xs text-slate-400">Portador: <strong class="text-white">${owner ? owner.name : 'Libre'}</strong></span>
-              ${canToggle ? `
-                <button onclick="toggleWeapon('${w.id}')" class="px-3 py-1 rounded-lg text-xs font-tactical uppercase font-bold ${equipped ? 'bg-emerald-500/20 text-emerald-300' : 'bg-ego-card text-slate-300 border border-ego-border'}">
-                  ${equipped ? 'Equipada' : 'Equipar'}
-                </button>` : ''}
-            </div>
-          </div>`;
-      }).join('')}
-    </div>`;
+
+    <!-- ARMAS DEL JUGADOR SELECCIONADO -->
+    <div class="mb-8">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-display text-lg font-bold text-white">⚡ Arsenal de <span class="text-ego-cyan">${selPlayer.name}</span></h3>
+          <p class="text-xs text-slate-400">Mostrando únicamente las armas que posee ${selPlayer.name} (${playerWeapons.length} en total).</p>
+        </div>
+      </div>
+
+      ${playerWeapons.length ? `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${playerWeapons.map(w => {
+            const equipped = isWeaponEquipped(w);
+            const bonuses = getWeaponBonuses(w);
+            return `
+              <div class="bg-ego-panel border ${equipped ? 'border-ego-cyan/60' : 'border-ego-border'} rounded-2xl p-5 flex flex-col justify-between transition">
+                <div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded text-[11px] font-tactical uppercase bg-ego-cyan/15 text-ego-cyan">${w.extra_data?.rarity || w.stat || 'Arma'}</span>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-display text-emerald-400">+${fmtEUR(w.extra_data?.value_bonus ?? 4000000)}</span>
+                      ${isAdmin() ? `<button onclick="deleteWeapon('${w.id}')" title="Eliminar esta arma" class="w-7 h-7 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 flex items-center justify-center text-xs transition">✕</button>` : ''}
+                    </div>
+                  </div>
+                  <h4 class="font-display text-base font-bold text-white mt-2">⚡ ${w.name}</h4>
+                  <p class="text-xs text-slate-400 mt-1">${w.extra_data?.description || 'Habilidad especial de campo.'}</p>
+                  <div class="flex flex-wrap gap-1.5 mt-3">
+                    ${Object.entries(bonuses).filter(([,v]) => v > 0).map(([k, v]) => `<span class="px-2 py-0.5 rounded bg-ego-bg border border-ego-border text-xs font-tactical text-emerald-400">+${v} ${k.toUpperCase()}</span>`).join('')}
+                  </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-ego-border flex items-center justify-between">
+                  <span class="text-[11px] font-tactical uppercase ${equipped ? 'text-emerald-400' : 'text-slate-500'}">${equipped ? '● Activa en Stats' : '○ Guardada'}</span>
+                  ${canManagePlayer ? `
+                    <button onclick="toggleWeapon('${w.id}')" class="px-3 py-1.5 rounded-lg text-xs font-tactical uppercase font-bold transition ${equipped ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-ego-card text-slate-300 border border-ego-border hover:border-ego-cyan'}">
+                      ${equipped ? 'Equipada' : 'Equipar'}
+                    </button>` : ''}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      ` : `
+        <div class="p-8 rounded-2xl bg-ego-panel/60 border border-dashed border-ego-border text-center">
+          <p class="text-sm text-slate-400">${selPlayer.name} todavía no tiene armas asignadas.</p>
+          ${isAdmin() ? `<button onclick="openWeaponModal('${selPlayer.id}')" class="mt-3 px-4 py-2 rounded-xl bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-xs uppercase font-bold">+ Asignar primera arma a ${selPlayer.name}</button>` : ''}
+        </div>
+      `}
+    </div>
+
+    <!-- CATÁLOGO ÚNICO SIN DUPLICADOS (PARA CLONAR A OTROS JUGADORES O BORRAR EN LOTE) -->
+    ${uniqueCatalog.length ? `
+      <div class="pt-6 border-t border-ego-border">
+        <div class="mb-4">
+          <h4 class="font-display text-sm font-bold text-slate-300 uppercase tracking-wider">📚 Catálogo Único de Armas del Club (${uniqueCatalog.length} tipos distintos)</h4>
+          <p class="text-xs text-slate-400">Sin repeticiones: consulta qué jugadores comparten cada arma y asígnala con un clic.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${uniqueCatalog.map(({ sample, owners }) => {
+            const bonuses = getWeaponBonuses(sample);
+            const alreadyHas = owners.some(o => o.id === selPlayer.id);
+            return `
+              <div class="p-4 rounded-xl bg-ego-card/70 border border-ego-border flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-display text-sm font-bold text-white">⚡ ${sample.name}</span>
+                    <span class="text-[10px] font-tactical uppercase px-2 py-0.5 rounded bg-ego-bg text-ego-cyan border border-ego-border">${sample.extra_data?.rarity || 'Arma'}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1 mt-2">
+                    ${Object.entries(bonuses).filter(([,v]) => v > 0).map(([k, v]) => `<span class="text-[10px] font-tactical text-emerald-400 bg-ego-bg px-1.5 py-0.5 rounded">+${v} ${k.toUpperCase()}</span>`).join('')}
+                  </div>
+                  <div class="mt-2.5 flex flex-wrap gap-1 items-center">
+                    <span class="text-[10px] text-slate-400">La tienen:</span>
+                    ${owners.map(o => `<span class="px-1.5 py-0.5 rounded bg-ego-bg border border-ego-border text-[10px] text-slate-200">${o.name.split(' ')[0]}</span>`).join('')}
+                  </div>
+                </div>
+                ${isAdmin() ? `
+                  <div class="flex items-center justify-between pt-2 border-t border-ego-border/60">
+                    ${!alreadyHas
+                      ? `<button onclick="cloneWeaponToPlayer('${sample.id}', '${selPlayer.id}')" class="text-[11px] font-tactical uppercase text-ego-cyan hover:underline font-bold">+ Dar a ${selPlayer.name.split(' ')[0]}</button>`
+                      : `<span class="text-[11px] font-tactical text-emerald-400">✓ Ya la tiene ${selPlayer.name.split(' ')[0]}</span>`}
+                    <button onclick="deleteWeaponByName('${sample.name.replace(/'/g, "\'")}')" class="text-[11px] font-tactical uppercase text-rose-400 hover:underline">Eliminar todas</button>
+                  </div>` : ''}
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}`;
 }
 
 // --- 10. LEGADO Y REBIRTH ---
@@ -1960,52 +2075,97 @@ async function toggleWeapon(wId) {
   }
 }
 
-function openWeaponModal() {
-  openModal('Forjar Nueva Arma Dinámica', `
+function openWeaponModal(defaultPlayerId = null) {
+  const preselected = defaultPlayerId || state.selWeaponPlayerId || state.players[0]?.id || '';
+  openModal('Forjar / Asignar Arma Dinámica', `
     <form onsubmit="saveWeapon(event)" class="space-y-3 text-xs">
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="text-slate-400">Nombre del Arma</label><input id="fw-name" required class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/></div>
-        <div><label class="text-slate-400">Jugador Portador</label>
-          <select id="fw-player" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white">
-            ${state.players.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-slate-400">Nombre del Arma</label><input id="fw-name" required placeholder="Ej. Meta-Visión 40x20" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/></div>
         <div><label class="text-slate-400">Rareza</label>
           <select id="fw-rarity" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white">
             <option>Rara</option><option>Épica</option><option>Meta-Visión</option><option>Flujo</option>
           </select>
         </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-slate-400">Descripción breve</label><input id="fw-desc" placeholder="Efecto en pista..." class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/></div>
         <div><label class="text-slate-400">Bono Valor (€)</label><input id="fw-val" type="number" value="5000000" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-3 py-2 text-white"/></div>
+      </div>
+      <div>
+        <label class="block text-slate-400 mb-1.5">Asignar a uno o varios jugadores:</label>
+        <div class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto p-2 rounded-xl bg-ego-bg border border-ego-border">
+          ${state.players.map(p => `
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-ego-card border border-ego-border cursor-pointer">
+              <span class="text-white truncate">${p.name}</span>
+              <input type="checkbox" name="fw-players" value="${p.id}" ${p.id === preselected ? 'checked' : ''} class="accent-amber-400"/>
+            </label>
+          `).join('')}
+        </div>
       </div>
       <div class="grid grid-cols-7 gap-1.5">
         ${STATS.map(k => `<div><label class="uppercase text-slate-400">+${k}</label><input id="fw-${k}" type="number" value="0" min="0" max="15" class="w-full mt-1 bg-ego-bg border border-ego-border rounded-lg px-1 py-1 text-center text-white"/></div>`).join('')}
       </div>
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold uppercase">Asignar Arma</button>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold uppercase">Guardar y Asignar Arma</button>
     </form>`);
 }
 
 async function saveWeapon(e) {
   e.preventDefault();
+  const targetPlayers = [...document.querySelectorAll('input[name="fw-players"]:checked')].map(el => el.value);
+  if (!targetPlayers.length) {
+    toast('Selecciona al menos un jugador para asignar el arma.', 'warning');
+    return;
+  }
+
   const bonuses = {};
   let mainStat = 'SHO';
   STATS.forEach(k => {
     const v = Number(document.getElementById('fw-' + k).value);
     if (v > 0) { bonuses[k.toUpperCase()] = v; mainStat = k.toUpperCase(); }
   });
-  const wId = uidText('wpn');
-  const payload = {
-    id: wId, team_id: state.activeTeamId,
-    player_id: document.getElementById('fw-player').value,
-    name: document.getElementById('fw-name').value.trim(),
+
+  const name = document.getElementById('fw-name').value.trim();
+  const rarity = document.getElementById('fw-rarity').value;
+  const description = document.getElementById('fw-desc').value.trim();
+  const value_bonus = Number(document.getElementById('fw-val').value) || 0;
+
+  const rows = targetPlayers.map(pid => ({
+    id: uidText('wpn'),
+    team_id: state.activeTeamId,
+    player_id: pid,
+    name,
     stat: mainStat,
-    extra_data: {
-      rarity: document.getElementById('fw-rarity').value,
-      value_bonus: Number(document.getElementById('fw-val').value) || 0,
-      bonuses, equipped: true
-    }
+    extra_data: { rarity, description, value_bonus, bonuses, equipped: true }
+  }));
+
+  if (state.mode === 'supabase' && sb) {
+    const { error } = await sb.from('weapons').insert(rows);
+    if (error) return toast(error.message, 'error');
+    await syncAll();
+  } else {
+    state.weapons.push(...rows);
+    saveCache();
+    renderView();
+  }
+  state.selWeaponPlayerId = targetPlayers[0];
+  closeModal();
+  toast(rows.length > 1 ? `Arma asignada a ${rows.length} jugadores` : 'Arma creada y asignada', 'success');
+}
+
+async function cloneWeaponToPlayer(sampleWeaponId, targetPlayerId) {
+  if (!isAdmin()) return toast('Solo los administradores pueden asignar armas.', 'error');
+  const sample = state.weapons.find(w => w.id === sampleWeaponId);
+  if (!sample) return;
+
+  const payload = {
+    id: uidText('wpn'),
+    team_id: state.activeTeamId,
+    player_id: targetPlayerId,
+    name: sample.name,
+    stat: sample.stat || 'SHO',
+    extra_data: { ...(sample.extra_data || {}), equipped: true }
   };
+
   if (state.mode === 'supabase' && sb) {
     const { error } = await sb.from('weapons').insert(payload);
     if (error) return toast(error.message, 'error');
@@ -2015,8 +2175,44 @@ async function saveWeapon(e) {
     saveCache();
     renderView();
   }
-  closeModal();
-  toast('Arma creada', 'success');
+  toast(`"${sample.name}" añadida al jugador`, 'success');
+}
+
+async function deleteWeapon(wId) {
+  if (!isAdmin()) return toast('Solo los administradores pueden eliminar armas.', 'error');
+  const w = state.weapons.find(x => x.id === wId);
+  if (!w || !confirm(`¿Eliminar "${w.name}" de este jugador?`)) return;
+
+  if (state.mode === 'supabase' && sb) {
+    const { error } = await sb.from('weapons').delete().eq('id', wId);
+    if (error) return toast(error.message, 'error');
+    await logAudit('weapons', wId, 'DELETE', w, null);
+    await syncAll();
+  } else {
+    state.weapons = state.weapons.filter(x => x.id !== wId);
+    saveCache();
+    renderView();
+  }
+  toast('Arma eliminada', 'success');
+}
+
+async function deleteWeaponByName(weaponName) {
+  if (!isAdmin()) return toast('Solo los administradores pueden eliminar armas.', 'error');
+  const matching = state.weapons.filter(w => w.name.trim().toLowerCase() === weaponName.trim().toLowerCase());
+  if (!matching.length || !confirm(`¿Eliminar "${weaponName}" de TODOS los jugadores (${matching.length} copias)?`)) return;
+
+  if (state.mode === 'supabase' && sb) {
+    const ids = matching.map(x => x.id);
+    const { error } = await sb.from('weapons').delete().in('id', ids);
+    if (error) return toast(error.message, 'error');
+    await syncAll();
+  } else {
+    const ids = new Set(matching.map(x => x.id));
+    state.weapons = state.weapons.filter(x => !ids.has(x.id));
+    saveCache();
+    renderView();
+  }
+  toast(`Se eliminaron todas las copias de "${weaponName}"`, 'success');
 }
 
 function openMatchModal() {
