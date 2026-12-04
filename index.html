@@ -261,9 +261,9 @@ const FORMATIONS = {
 };
 
 // ============================================================================
-// 3. ESTADO GLOBAL
+// 3. ESTADO GLOBAL Y CACHÉ SEGURA
 // ============================================================================
-const STORAGE_KEY = 'ego_futsal_neomakakos_v8';
+const STORAGE_KEY_PREFIX = 'ego_futsal_neomakakos_v9_';
 const uidText = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 let state = {
@@ -430,7 +430,7 @@ const getLinkedPlayer = () => {
 };
 
 // ============================================================================
-// 5. AUTENTICACIÓN Y SINCRONIZACIÓN
+// 5. AUTENTICACIÓN Y CACHÉ SEGURA
 // ============================================================================
 function setAuthTab(t) {
   state.authTab = t;
@@ -474,27 +474,44 @@ async function submitAuth(e) {
 
 async function onSupabaseUser(user) {
   state.user = user;
-  const [{ data: prof }, { data: teams }, { data: memberships }] = await Promise.all([
-    sb.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+  const userId = user.id;
+
+  const [{ data: prof }, { data: teams }, { data: memberships }, { error: memErr }] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', userId).maybeSingle(),
     sb.from('teams').select('*'),
-    sb.from('team_members').select('*').eq('user_id', user.id)
+    sb.from('team_members').select('*').eq('user_id', userId),
+    sb.from('team_members').select('*', { count: 'exact', head: true })
   ]);
 
-  state.profile = prof || { id: user.id, display_name: user.email.split('@')[0], email: user.email };
+  state.profile = prof || { id: userId, display_name: user.email.split('@')[0], email: user.email };
   state.teams = teams || [];
 
   if (user.email && (!prof || !prof.email)) {
-    await sb.from('profiles').upsert({ id: user.id, display_name: state.profile.display_name || user.email.split('@')[0], email: user.email });
+    await sb.from('profiles').upsert({ id: userId, display_name: state.profile.display_name || user.email.split('@')[0], email: user.email });
   }
 
   const myMember = memberships?.[0];
   if (!myMember) {
+    // Si no hay membresías en absoluto, verificamos si la tabla team_members está vacía
     const { count } = await sb.from('team_members').select('*', { count: 'exact', head: true });
     if (count === 0 && state.teams[0]) {
-      await sb.from('team_members').insert({ team_id: state.teams[0].id, user_id: user.id, role: 'admin', extra_data: { email: user.email } });
+      // Primer usuario del sistema: se le asigna rol admin por bootstrap seguro
+      const { error: insErr } = await sb.from('team_members').insert({
+        team_id: state.teams[0].id,
+        user_id: userId,
+        role: 'admin',
+        extra_data: { email: user.email }
+      });
+      if (insErr) {
+        toast('Error al inicializar permisos de administrador: ' + insErr.message, 'error');
+        document.getElementById('pending-msg').classList.remove('hidden');
+        await sb.auth.signOut();
+        return;
+      }
       state.activeTeamId = state.teams[0].id;
       state.role = 'admin';
     } else {
+      // Cuenta pendiente de aprobación por RLS o por administrador
       document.getElementById('pending-msg').classList.remove('hidden');
       await sb.auth.signOut();
       return;
@@ -505,7 +522,7 @@ async function onSupabaseUser(user) {
   }
 
   state.mode = 'supabase';
-  loadCache();
+  loadCache(); // Carga exclusiva para el usuario/equipo activo
   openApp();
   await syncAll();
   setupRealtime();
@@ -527,6 +544,8 @@ async function syncAll() {
   try {
     document.getElementById('badge-sync').textContent = '↻ SINCRONIZANDO...';
     const tid = state.activeTeamId;
+    if (!tid) return;
+
     const [pRes, avLogsRes, ovrSnapRes, wRes, lRes, mRes, mcRes, sRes, spRes, rRes, crRes, tmRes, prRes] = await Promise.all([
       sb.from('players').select('*').eq('team_id', tid),
       sb.from('player_availability_logs').select('*').eq('team_id', tid).order('created_at', { ascending: false }).limit(200),
@@ -543,9 +562,18 @@ async function syncAll() {
       sb.from('profiles').select('*')
     ]);
 
+    // Comprobación estricta de errores de sincronización remota
+    const errors = [pRes.error, wRes.error, mRes.error, mcRes.error, tmRes.error].filter(Boolean);
+    if (errors.length > 0) {
+      console.error('Errores en syncAll:', errors);
+      document.getElementById('badge-sync').textContent = '⚠ ERROR DE SINCRONIZACIÓN';
+      toast('Error al sincronizar con Supabase. Verifique su conexión.', 'warning');
+      return; // No sobrescribimos con datos corruptos si la red falló
+    }
+
     if (pRes.data) state.players = pRes.data;
-    if (!avLogsRes.error && avLogsRes.data) state.player_availability_logs = avLogsRes.data;
-    if (!ovrSnapRes.error && ovrSnapRes.data) state.player_ovr_snapshots = ovrSnapRes.data;
+    if (avLogsRes.data) state.player_availability_logs = avLogsRes.data;
+    if (ovrSnapRes.data) state.player_ovr_snapshots = ovrSnapRes.data;
     if (wRes.data) state.weapons = wRes.data;
     if (lRes.data) state.lineups = lRes.data;
     if (mRes.data) state.matches = mRes.data;
@@ -568,17 +596,26 @@ async function syncAll() {
     renderView();
   } catch (err) {
     console.error(err);
-    document.getElementById('badge-sync').textContent = '⚠ CACHÉ LOCAL';
+    document.getElementById('badge-sync').textContent = '⚠ SIN CONEXIÓN (CACHÉ SEGURA)';
+    toast('Fallo de red al sincronizar. Manteniendo datos locales seguros.', 'warning');
   }
 }
 
 // ============================================================================
-// 6. MODO DEMO LOCAL & CACHÉ
+// 6. MODO DEMO LOCAL & CACHÉ SEGURA POR USUARIO/EQUIPO
 // ============================================================================
+function getStorageKey() {
+  const userId = state.user?.id || 'demo_user';
+  const teamId = state.activeTeamId || 'default_team';
+  return `${STORAGE_KEY_PREFIX}_${userId}_${teamId}`;
+}
+
 function startDemo() {
   state.mode = 'demo';
+  state.user = { id: 'demo-user-1', email: 'ego@neomakakos.fc' };
+  state.activeTeamId = '00000000-0000-0000-0000-000000000001';
   if (!loadCache() || !state.players.length) seedDemo();
-  state.profile = { id: 'demo-user', display_name: 'Ego Jinpachi (Demo)' };
+  state.profile = { id: 'demo-user-1', display_name: 'Ego Jinpachi (Demo)' };
   state.role = 'admin';
   document.getElementById('demo-role-switcher').classList.remove('hidden');
   document.getElementById('badge-sync').textContent = '● MODO DEMO LOCAL';
@@ -592,7 +629,6 @@ function changeDemoRole(r) {
 }
 
 function seedDemo() {
-  state.activeTeamId = '00000000-0000-0000-0000-000000000001';
   state.teams = [{ id: state.activeTeamId, name: 'Neo Makakos FC', slug: 'neo-makakos-fc' }];
   const nowIso = new Date().toISOString();
   state.players = [
@@ -629,7 +665,8 @@ function seedDemo() {
 
 function saveCache() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    const key = getStorageKey();
+    localStorage.setItem(key, JSON.stringify({
       teams: state.teams, activeTeamId: state.activeTeamId, players: state.players,
       player_availability_logs: state.player_availability_logs, player_ovr_snapshots: state.player_ovr_snapshots,
       weapons: state.weapons, lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
@@ -642,15 +679,32 @@ function saveCache() {
 
 function loadCache() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const key = getStorageKey();
+    const raw = localStorage.getItem(key);
     if (!raw) return false;
-    Object.assign(state, JSON.parse(raw));
+    const data = JSON.parse(raw);
+    // Preservamos identidad y rol actual de Supabase si aplica, sin sobrescribir con caché ajena
+    state.players = data.players || state.players;
+    state.player_availability_logs = data.player_availability_logs || state.player_availability_logs;
+    state.player_ovr_snapshots = data.player_ovr_snapshots || state.player_ovr_snapshots;
+    state.weapons = data.weapons || state.weapons;
+    state.lineups = data.lineups || state.lineups;
+    state.matches = data.matches || state.matches;
+    state.match_contributions = data.match_contributions || state.match_contributions;
+    state.synergies = data.synergies || state.synergies;
+    state.synergy_players = data.synergy_players || state.synergy_players;
+    state.rebirth_history = data.rebirth_history || state.rebirth_history;
+    state.change_requests = data.change_requests || state.change_requests;
+    state.team_members = data.team_members || state.team_members;
+    state.profiles = data.profiles || state.profiles;
     return true;
   } catch (e) { return false; }
 }
 
 async function doLogout() {
   if (sb && state.mode === 'supabase') await sb.auth.signOut();
+  state.user = null;
+  state.mode = 'auth';
   document.getElementById('app-view').classList.add('hidden');
   document.getElementById('auth-view').classList.remove('hidden');
 }
@@ -748,7 +802,7 @@ function renderView() {
 }
 
 // ============================================================================
-// FUNCIONES DE RENDERIZADO DE TODOS LOS MÓDULOS (COMPLETAS)
+// FUNCIONES DE RENDERIZADO DE TODOS LOS MÓDULOS Y CORRECCIONES
 // ============================================================================
 
 // --- 01. DASHBOARD ---
@@ -900,21 +954,21 @@ function viewDashboard() {
       <div onclick="openHistoryForPlayer('${topScorer?.p?.id || ''}')" class="bg-ego-panel/80 hover:border-ego-cyan/50 border border-ego-border rounded-2xl p-4 flex items-center justify-between cursor-pointer transition">
         <div>
           <span class="font-tactical text-[11px] uppercase text-ego-cyan tracking-wider">⚽ Pichichi del Club</span>
-          <p class="font-display text-sm font-bold text-white mt-0.5">${topScorer ? topScorer.p.name : 'Sin datos'}</p>
+          <p class="font-display text-sm font-bold text-white mt-0.5">${topScorer ? escapeHtml(topScorer.p.name) : 'Sin datos'}</p>
         </div>
         <span class="font-display text-2xl font-black text-white">${topScorer ? topScorer.m.goals : 0} <span class="text-xs font-tactical text-slate-400">GOLES</span></span>
       </div>
       <div onclick="openHistoryForPlayer('${topAssister?.p?.id || ''}')" class="bg-ego-panel/80 hover:border-ego-cyan/50 border border-ego-border rounded-2xl p-4 flex items-center justify-between cursor-pointer transition">
         <div>
           <span class="font-tactical text-[11px] uppercase text-emerald-400 tracking-wider">🎯 Máximo Asistente</span>
-          <p class="font-display text-sm font-bold text-white mt-0.5">${topAssister ? topAssister.p.name : 'Sin datos'}</p>
+          <p class="font-display text-sm font-bold text-white mt-0.5">${topAssister ? escapeHtml(topAssister.p.name) : 'Sin datos'}</p>
         </div>
         <span class="font-display text-2xl font-black text-white">${topAssister ? topAssister.m.assists : 0} <span class="text-xs font-tactical text-slate-400">ASIST.</span></span>
       </div>
       <div onclick="openHistoryForPlayer('${topMVP?.p?.id || ''}')" class="bg-ego-panel/80 hover:border-ego-cyan/50 border border-ego-border rounded-2xl p-4 flex items-center justify-between cursor-pointer transition">
         <div>
           <span class="font-tactical text-[11px] uppercase text-amber-400 tracking-wider">👑 Rey MVP NEL</span>
-          <p class="font-display text-sm font-bold text-white mt-0.5">${topMVP ? topMVP.p.name : 'Sin datos'}</p>
+          <p class="font-display text-sm font-bold text-white mt-0.5">${topMVP ? escapeHtml(topMVP.p.name) : 'Sin datos'}</p>
         </div>
         <span class="font-display text-2xl font-black text-amber-400">${topMVP ? topMVP.m.mvps : 0} <span class="text-xs font-tactical text-slate-400">MVPs</span></span>
       </div>
@@ -944,7 +998,6 @@ function viewDashboard() {
         <div class="space-y-2.5 max-h-[490px] overflow-y-auto pr-1">
           ${ranked.map(({ p, m }, idx) => {
             const maxSalaryVal = maxSalary || 1;
-            const pct = Math.min(100, Math.max(8, Math.round((m.salary / maxSalaryVal) * 100)));
             return `
               <div onclick="openHistoryForPlayer('${p.id}')" class="p-3 rounded-xl bg-ego-card/80 hover:border-ego-cyan/50 border border-ego-border cursor-pointer transition">
                 <div class="flex items-center justify-between gap-3">
@@ -952,7 +1005,7 @@ function viewDashboard() {
                     <span class="w-7 h-7 rounded-lg ${idx === 0 ? 'bg-ego-cyan text-slate-950' : 'bg-ego-bg text-slate-300'} font-display font-black text-xs flex items-center justify-center shrink-0">#${idx + 1}</span>
                     <div class="truncate">
                       <p class="text-sm font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-xs font-tactical text-ego-cyan ml-1">[${getPPos(p)}]</span></p>
-                      <p class="text-xs text-slate-400">${getPRole(p)} · ${m.goals}G / ${m.assists}A</p>
+                      <p class="text-xs text-slate-400">${escapeHtml(getPRole(p))} · ${m.goals}G / ${m.assists}A</p>
                     </div>
                   </div>
                   <div class="text-right shrink-0">
@@ -998,7 +1051,7 @@ function viewMarket() {
               </div>
               <div>
                 <h4 class="font-bold text-white text-sm">${escapeHtml(p.name)} <span class="text-xs font-tactical text-ego-cyan">[${getPPos(p)}]</span></h4>
-                <p class="text-[11px] text-slate-400">${getPRole(p)} · ${m.goals} Goles / ${m.assists} Asist.</p>
+                <p class="text-[11px] text-slate-400">${escapeHtml(getPRole(p))} · ${m.goals} Goles / ${m.assists} Asist.</p>
               </div>
             </div>
             <div class="text-right">
@@ -1011,7 +1064,7 @@ function viewMarket() {
     </div>`;
 }
 
-// --- 03. PLANTILLA Y SALARIOS (CON EDICIÓN COMPLETA DE MEDIAS Y FICHA) ---
+// --- 03. PLANTILLA Y SALARIOS (CON EDICIÓN COMPLETA Y ROBUSTA) ---
 function viewSquad() {
   return `
     <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
@@ -1032,7 +1085,7 @@ function viewSquad() {
                   </div>
                   <div>
                     <h3 class="font-display text-base font-bold text-white hover:text-ego-cyan transition">${escapeHtml(p.name)}</h3>
-                    <p class="text-xs text-slate-400">${getPRole(p)} · <span class="${av.meta.accentText}">${av.meta.emoji} ${av.meta.label}</span></p>
+                    <p class="text-xs text-slate-400">${escapeHtml(getPRole(p))} · <span class="${av.meta.accentText}">${av.meta.emoji} ${av.meta.label}</span></p>
                   </div>
                 </div>
               </div>
@@ -1123,7 +1176,6 @@ function openPlayerModal(playerId = null) {
         </div>
       </div>
 
-      <!-- EDITOR DE MEDIAS (7 ATRIBUTOS + OVR EN VIVO) -->
       <div class="p-4 rounded-2xl bg-ego-bg border border-ego-cyan/40">
         <div class="flex items-center justify-between mb-3 pb-2 border-b border-ego-border">
           <span class="font-tactical text-xs uppercase tracking-wider text-ego-cyan font-bold">Atributos Base (1 - 99)</span>
@@ -1147,7 +1199,7 @@ function openPlayerModal(playerId = null) {
       </div>
     </form>`;
 
-  openModal(isEdit ? `Editar Ficha y Medias: ${p.name}` : 'Nuevo Jugador NEL', html);
+  openModal(isEdit ? `Editar Ficha y Medias: ${escapeHtml(p.name)}` : 'Nuevo Jugador NEL', html);
 }
 
 async function savePlayerModal(e, playerId) {
@@ -1170,38 +1222,46 @@ async function savePlayerModal(e, playerId) {
     const p = state.players.find(x => x.id === playerId);
     if (p) {
       const oldOVR = p.ovr ? Number(p.ovr) : calcOVR(p.stats || newStats, getPPos(p));
+      const updatedExtra = { ...(p.extra_data || {}), dorsal, tactical_role, photo_url: photo_url || undefined };
+
+      if (sb && state.mode === 'supabase') {
+        const { error } = await sb.from('players').update({
+          name, position, title, stats: newStats, ovr: newOVR, extra_data: updatedExtra
+        }).eq('id', playerId);
+        if (error) { toast('Error al guardar en Supabase: ' + error.message, 'error'); return; }
+
+        if (oldOVR !== newOVR) {
+          const { error: snapErr } = await sb.from('player_ovr_snapshots').insert({
+            team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: newStats, recorded_at: nowIso
+          });
+          if (!snapErr) {
+            state.player_ovr_snapshots.push({
+              id: uidText('snap'), team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: newStats, recorded_at: nowIso
+            });
+          }
+        }
+      } else {
+        if (oldOVR !== newOVR) {
+          state.player_ovr_snapshots.push({
+            id: uidText('snap'), team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: newStats, recorded_at: nowIso
+          });
+        }
+      }
+
+      // Actualización segura local post-confirmación remota
       p.name = name;
       p.position = position;
       p.title = title;
       p.stats = newStats;
       p.ovr = newOVR;
-      if (!p.extra_data) p.extra_data = {};
-      p.extra_data.dorsal = dorsal;
-      p.extra_data.tactical_role = tactical_role;
-      if (photo_url) p.extra_data.photo_url = photo_url;
-      else delete p.extra_data.photo_url;
+      p.extra_data = updatedExtra;
 
-      if (sb && state.mode === 'supabase') {
-        const { error } = await sb.from('players').update({
-          name, position, title, stats: newStats, ovr: newOVR, extra_data: p.extra_data
-        }).eq('id', playerId);
-        if (error) { toast('Error al guardar en Supabase: ' + error.message, 'error'); return; }
-
-        if (oldOVR !== newOVR) {
-          await sb.from('player_ovr_snapshots').insert({
-            team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: newStats, recorded_at: nowIso
-          });
-        }
-      } else if (oldOVR !== newOVR) {
-        state.player_ovr_snapshots.push({
-          id: uidText('snap'), team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: newStats, recorded_at: nowIso
-        });
-      }
-      toast(`Medias y ficha de ${name} actualizadas (OVR ${newOVR})`, 'success');
+      toast(`Medias y ficha de ${escapeHtml(name)} actualizadas (OVR ${newOVR})`, 'success');
     }
   } else {
+    const newPlayerId = uidText('player');
     const newPlayer = {
-      id: uidText('player'),
+      id: newPlayerId,
       team_id: state.activeTeamId,
       name,
       position,
@@ -1217,6 +1277,7 @@ async function savePlayerModal(e, playerId) {
 
     if (sb && state.mode === 'supabase') {
       const { data, error } = await sb.from('players').insert({
+        id: newPlayerId,
         team_id: state.activeTeamId, name, position, title, ovr: newOVR, stats: newStats,
         availability_status: 'available', extra_data: newPlayer.extra_data
       }).select().single();
@@ -1225,7 +1286,7 @@ async function savePlayerModal(e, playerId) {
     } else {
       state.players.push(newPlayer);
     }
-    toast(`Jugador ${name} añadido con OVR ${newOVR}`, 'success');
+    toast(`Jugador ${escapeHtml(name)} añadido con OVR ${newOVR}`, 'success');
   }
 
   closeModal();
@@ -1235,10 +1296,13 @@ async function savePlayerModal(e, playerId) {
 
 async function deletePlayer(playerId) {
   if (!confirm('¿Seguro que deseas eliminar a este jugador de la plantilla?')) return;
-  state.players = state.players.filter(x => x.id !== playerId);
+  
   if (sb && state.mode === 'supabase') {
-    await sb.from('players').delete().eq('id', playerId);
+    const { error } = await sb.from('players').delete().eq('id', playerId);
+    if (error) { toast('Error al eliminar en Supabase: ' + error.message, 'error'); return; }
   }
+
+  state.players = state.players.filter(x => x.id !== playerId);
   closeModal();
   toast('Jugador eliminado de la plantilla', 'info');
   saveCache();
@@ -1298,7 +1362,7 @@ function openAvailabilityModal(playerId) {
       </div>
       <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">Actualizar Parte Médico</button>
     </form>`;
-  openModal(`Actualizar Disponibilidad: ${p.name}`, html);
+  openModal(`Actualizar Disponibilidad: ${escapeHtml(p.name)}`, html);
 }
 
 async function saveAvailability(e, playerId) {
@@ -1308,20 +1372,33 @@ async function saveAvailability(e, playerId) {
   const now = new Date().toISOString();
 
   const p = state.players.find(x => x.id === playerId);
-  if (p) {
-    p.availability_status = status;
-    p.availability_note = note;
-    p.availability_updated_at = now;
-    if (!p.extra_data) p.extra_data = {};
-    p.extra_data.availability_status = status;
-    p.extra_data.availability_note = note;
-    p.extra_data.availability_updated_at = now;
+  if (!p) return;
 
-    if (sb && state.mode === 'supabase') {
-      await sb.from('players').update({ availability_status: status, availability_note: note, availability_updated_at: now, extra_data: p.extra_data }).eq('id', playerId);
-      await sb.from('player_availability_logs').insert({ team_id: state.activeTeamId, player_id: playerId, status, note, created_at: now });
-    }
+  const updatedExtra = { ...(p.extra_data || {}), availability_status: status, availability_note: note, availability_updated_at: now };
+
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.from('players').update({
+      availability_status: status,
+      availability_note: note,
+      availability_updated_at: now,
+      extra_data: updatedExtra
+    }).eq('id', playerId);
+    if (error) { toast('Error al actualizar disponibilidad en Supabase: ' + error.message, 'error'); return; }
+
+    await sb.from('player_availability_logs').insert({
+      team_id: state.activeTeamId,
+      player_id: playerId,
+      status,
+      note,
+      created_at: now
+    });
   }
+
+  p.availability_status = status;
+  p.availability_note = note;
+  p.availability_updated_at = now;
+  p.extra_data = updatedExtra;
+
   closeModal();
   toast('Parte médico actualizado correctamente', 'success');
   saveCache();
@@ -1343,7 +1420,7 @@ function viewTraining() {
         </div>
         <div>
           <select onchange="state.selTrainId=this.value;renderView()" class="bg-ego-bg border border-ego-border rounded-xl px-4 py-2 text-sm text-white">
-            ${state.players.map(pl => `<option value="${pl.id}" ${pl.id === p?.id ? 'selected' : ''}>${pl.name} [${getPPos(pl)}]</option>`).join('')}
+            ${state.players.map(pl => `<option value="${pl.id}" ${pl.id === p?.id ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
           </select>
         </div>
       </div>
@@ -1353,7 +1430,7 @@ function viewTraining() {
           <div class="lg:col-span-5 bg-ego-bg border border-ego-border rounded-2xl p-5 flex flex-col items-center justify-center text-center">
             <span class="font-tactical text-xs uppercase text-slate-400">Expediente Activo</span>
             <h4 class="font-display text-2xl font-black text-white mt-1">${escapeHtml(p.name)}</h4>
-            <p class="text-xs text-ego-cyan font-tactical mt-0.5">${POS_LABELS[getPPos(p)]} · ${getPRole(p)}</p>
+            <p class="text-xs text-ego-cyan font-tactical mt-0.5">${POS_LABELS[getPPos(p)]} · ${escapeHtml(getPRole(p))}</p>
             <div class="my-6 p-6 rounded-2xl bg-ego-card border border-ego-cyan/40 w-full max-w-xs">
               <span class="block font-tactical text-xs uppercase text-slate-400">OVR Actual</span>
               <span class="font-display text-5xl font-black text-ego-cyan mt-1 block">${m.effOVR}</span>
@@ -1394,26 +1471,48 @@ function viewTraining() {
 async function triggerIntensiveTraining(playerId) {
   const p = state.players.find(x => x.id === playerId);
   if (!p) return;
-  if (!p.stats) p.stats = { pac: 75, dri: 75, sho: 75, def: 75, pas: 75, phy: 75, con: 75 };
+  const currentStats = p.stats ? JSON.parse(JSON.stringify(p.stats)) : { pac: 75, dri: 75, sho: 75, def: 75, pas: 75, phy: 75, con: 75 };
   const keys = STATS;
   const randKey = keys[Math.floor(Math.random() * keys.length)];
-  p.stats[randKey] = Math.min(99, (Number(p.stats[randKey]) || 70) + 1);
+  const oldVal = Number(currentStats[randKey]) || 70;
+  currentStats[randKey] = Math.min(99, oldVal + 1);
 
   const pos = getPPos(p);
-  const newOVR = calcOVR(p.stats, pos);
-  p.ovr = newOVR;
+  const oldOVR = p.ovr ? Number(p.ovr) : calcOVR(p.stats || currentStats, pos);
+  const newOVR = calcOVR(currentStats, pos);
+  const nowIso = new Date().toISOString();
 
   if (sb && state.mode === 'supabase') {
-    await sb.from('players').update({ stats: p.stats, ovr: newOVR }).eq('id', playerId);
-    await sb.from('player_ovr_snapshots').insert({ team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: p.stats, recorded_at: new Date().toISOString() });
+    const { error } = await sb.from('players').update({ stats: currentStats, ovr: newOVR }).eq('id', playerId);
+    if (error) { toast('Error en entrenamiento en Supabase: ' + error.message, 'error'); return; }
+
+    if (oldOVR !== newOVR) {
+      const { error: snapErr } = await sb.from('player_ovr_snapshots').insert({
+        team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: currentStats, recorded_at: nowIso
+      });
+      if (!snapErr) {
+        state.player_ovr_snapshots.push({
+          id: uidText('snap'), team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: currentStats, recorded_at: nowIso
+        });
+      }
+    }
+  } else {
+    if (oldOVR !== newOVR) {
+      state.player_ovr_snapshots.push({
+        id: uidText('snap'), team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: currentStats, recorded_at: nowIso
+      });
+    }
   }
+
+  p.stats = currentStats;
+  p.ovr = newOVR;
 
   toast(`¡Entrenamiento exitoso! ${randKey.toUpperCase()} mejorado en +1`, 'success');
   saveCache();
   renderView();
 }
 
-// --- 06. RADAR TÁCTICO (VERSIÓN CARTA DE JUGADOR + HUD META-VISIÓN) ---
+// --- 06. RADAR TÁCTICO (CARTA DE JUGADOR + META-VISIÓN) ---
 function getPlayerArchetype(effStats) {
   const sorted = STATS.map(k => ({ k, v: effStats[k] })).sort((a, b) => b.v - a.v);
   const top1 = sorted[0].k, top2 = sorted[1].k;
@@ -1450,7 +1549,6 @@ function viewRadar() {
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6 relative overflow-hidden">
       <div class="absolute -top-28 -right-28 w-80 h-80 bg-ego-cyan/10 rounded-full blur-3xl pointer-events-none"></div>
 
-      <!-- SELECTORES SUPERIORES -->
       <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6 pb-4 border-b border-ego-border relative z-10">
         <div>
           <span class="font-tactical text-[11px] uppercase tracking-widest text-ego-cyan">ESCÁNER BIOMÉTRICO NEL</span>
@@ -1460,23 +1558,21 @@ function viewRadar() {
           <div class="flex-1 sm:flex-initial">
             <label class="block font-tactical text-[10px] uppercase text-ego-cyan mb-1">Jugador Analizado</label>
             <select onchange="state.selRadarId=this.value;renderView()" class="w-full bg-ego-bg border border-ego-cyan/50 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none">
-              ${state.players.map(pl => `<option value="${pl.id}" ${pl.id === p.id ? 'selected' : ''}>#${pl.extra_data?.dorsal || '-'} ${pl.name} [${getPPos(pl)}]</option>`).join('')}
+              ${state.players.map(pl => `<option value="${pl.id}" ${pl.id === p.id ? 'selected' : ''}>#${pl.extra_data?.dorsal || '-'} ${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
             </select>
           </div>
           <div class="flex-1 sm:flex-initial">
             <label class="block font-tactical text-[10px] uppercase text-emerald-400 mb-1">Comparar con</label>
             <select onchange="state.selRadarCompareId=this.value||null;renderView()" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-xs text-slate-300 focus:outline-none">
               <option value="">-- Ninguno --</option>
-              ${state.players.filter(pl => pl.id !== p.id).map(pl => `<option value="${pl.id}" ${pl.id === state.selRadarCompareId ? 'selected' : ''}>${pl.name} [${getPPos(pl)}]</option>`).join('')}
+              ${state.players.filter(pl => pl.id !== p.id).map(pl => `<option value="${pl.id}" ${pl.id === state.selRadarCompareId ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
             </select>
           </div>
         </div>
       </div>
 
-      <!-- TARJETA DE IDENTIDAD DEL JUGADOR (FOTO + DORSAL + ESTADO + ARMAS) -->
       <div class="bg-gradient-to-r from-ego-bg via-ego-card to-ego-bg border border-ego-cyan/40 rounded-2xl p-5 mb-6 relative z-10 shadow-lg">
         <div class="flex flex-col md:flex-row items-center gap-5">
-          <!-- Foto de perfil con marco OVR y dorsal -->
           <div class="relative shrink-0">
             <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-ego-panel border-2 border-ego-cyan overflow-hidden flex items-center justify-center shadow-[0_0_20px_rgba(251,191,36,0.25)]">
               ${photoUrl
@@ -1487,21 +1583,18 @@ function viewRadar() {
                    </div>`
               }
             </div>
-            <!-- Badge de Dorsal -->
             <span class="absolute -top-2 -left-2 px-2 py-0.5 rounded-lg bg-ego-cyan text-slate-950 font-display font-black text-xs shadow">
               #${escapeHtml(String(dorsal))}
             </span>
-            <!-- Badge de OVR -->
             <span class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-lg bg-ego-panel border border-ego-cyan text-ego-cyan font-display font-black text-xs shadow">
               OVR ${m.effOVR}
             </span>
           </div>
 
-          <!-- Datos Biográficos y Tácticos -->
           <div class="flex-1 text-center md:text-left min-w-0">
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-1.5">
               <span class="px-2.5 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold uppercase text-xs border border-ego-cyan/40">
-                ${POS_LABELS[getPPos(p)]} · ${getPRole(p)}
+                ${POS_LABELS[getPPos(p)]} · ${escapeHtml(getPRole(p))}
               </span>
               <span class="px-2.5 py-0.5 rounded-full border text-xs font-tactical uppercase ${av.meta.badgeClass}">
                 ${av.meta.emoji} ${av.meta.label}
@@ -1516,7 +1609,6 @@ function viewRadar() {
               ${p.title ? `"${escapeHtml(p.title)}" · ` : ''}Goles: <strong class="text-white">${m.goals}</strong> · Asistencias: <strong class="text-white">${m.assists}</strong> · MVPs: <strong class="text-amber-400">${m.mvps}</strong>
             </p>
 
-            <!-- Armas Equipadas -->
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-3">
               ${myWeapons.length
                 ? myWeapons.map(w => `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-tactical text-[11px] flex items-center gap-1">⚡ ${escapeHtml(w.name)}</span>`).join('')
@@ -1525,7 +1617,6 @@ function viewRadar() {
             </div>
           </div>
 
-          <!-- Valor de Mercado y Acceso a Ficha -->
           <div class="flex flex-row md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-ego-border shrink-0">
             <div class="text-left md:text-right">
               <span class="block font-tactical text-[10px] uppercase text-slate-400">Valor NEL</span>
@@ -1538,13 +1629,10 @@ function viewRadar() {
         </div>
       </div>
 
-      <!-- ZONA INFERIOR: GRÁFICA RADAR + DESGLOSE DE ATRIBUTOS -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch relative z-10">
-        <!-- CANVAS RADAR -->
         <div class="lg:col-span-6 flex flex-col items-center justify-between bg-ego-bg/90 border border-ego-border rounded-2xl p-5">
           <canvas id="radar-canvas" width="480" height="480" class="max-w-[395px] w-full h-auto my-auto"></canvas>
 
-          <!-- Leyenda -->
           <div class="flex flex-wrap items-center justify-center gap-4 pt-3 mt-2 border-t border-ego-border w-full text-[11px] font-tactical">
             <span class="flex items-center gap-1.5 text-ego-cyan font-bold">
               <span class="w-3 h-3 rounded-sm bg-ego-cyan/40 border border-ego-cyan inline-block"></span> ${escapeHtml(p.name)}
@@ -1560,7 +1648,6 @@ function viewRadar() {
           </div>
         </div>
 
-        <!-- TELEMETRÍA DETALLADA -->
         <div class="lg:col-span-6 bg-ego-bg/90 border border-ego-border rounded-2xl p-5 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-ego-border">
@@ -1879,13 +1966,13 @@ function viewSimulator() {
         <div class="bg-ego-bg border border-ego-border rounded-2xl p-5">
           <label class="block font-tactical text-xs uppercase text-ego-cyan mb-2">Egoísta A (Izquierda)</label>
           <select onchange="state.duelA=this.value;renderView()" class="w-full bg-ego-panel border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white">
-            ${players.map(pl => `<option value="${pl.id}" ${pl.id === state.duelA ? 'selected' : ''}>${pl.name} [${getPPos(pl)}]</option>`).join('')}
+            ${players.map(pl => `<option value="${pl.id}" ${pl.id === state.duelA ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
           </select>
         </div>
         <div class="bg-ego-bg border border-ego-border rounded-2xl p-5">
           <label class="block font-tactical text-xs uppercase text-emerald-400 mb-2">Egoísta B (Derecha)</label>
           <select onchange="state.duelB=this.value;renderView()" class="w-full bg-ego-panel border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white">
-            ${players.map(pl => `<option value="${pl.id}" ${pl.id === state.duelB ? 'selected' : ''}>${pl.name} [${getPPos(pl)}]</option>`).join('')}
+            ${players.map(pl => `<option value="${pl.id}" ${pl.id === state.duelB ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
           </select>
         </div>
       </div>
@@ -1943,7 +2030,7 @@ function viewChemistry() {
           <div class="p-5 rounded-2xl bg-ego-bg border border-ego-border flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between mb-2">
-                <span class="px-2.5 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold uppercase text-[11px] border border-ego-cyan/40">${s.synergy_type || 'Dúo'}</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold uppercase text-[11px] border border-ego-cyan/40">${escapeHtml(s.synergy_type || 'Dúo')}</span>
                 <span class="font-display font-bold text-emerald-400 text-xs">+15% Química</span>
               </div>
               <h4 class="font-display font-bold text-white text-base">${escapeHtml(s.name)}</h4>
@@ -1978,19 +2065,22 @@ async function saveSynergy(e) {
   e.preventDefault();
   const name = document.getElementById('syn-name').value.trim();
   const description = document.getElementById('syn-desc').value.trim();
-  const newSyn = { id: uidText('syn'), team_id: state.activeTeamId, name, description, synergy_type: 'Dúo', bonus: { chemistry: 15 } };
+  const newSynId = uidText('syn');
+  const newSyn = { id: newSynId, team_id: state.activeTeamId, name, description, synergy_type: 'Dúo', bonus: { chemistry: 15 } };
+
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.from('synergies').insert(newSyn);
+    if (error) { toast('Error al guardar sinergia en Supabase: ' + error.message, 'error'); return; }
+  }
 
   state.synergies.push(newSyn);
-  if (sb && state.mode === 'supabase') {
-    await sb.from('synergies').insert(newSyn);
-  }
   closeModal();
   toast('Sinergia registrada correctamente', 'success');
   saveCache();
   renderView();
 }
 
-// --- 10. PARTIDOS & ACTAS ---
+// --- 10. PARTIDOS & ACTAS (CON REGISTRO COMPLETO DE CONTRIBUCIONES INDIVIDUALES) ---
 function viewMatches() {
   const matches = state.matches || [];
   return `
@@ -2010,6 +2100,10 @@ function viewMatches() {
           const won = gf > ga;
           const draw = gf === ga;
           const resBadge = won ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">VICTORIA</span>' : draw ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold">EMPATE</span>' : '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold">DERROTA</span>';
+          const matchContribs = state.match_contributions.filter(mc => mc.match_id === m.id);
+          const mvpContrib = matchContribs.find(mc => mc.mvp);
+          const mvpPlayer = mvpContrib ? state.players.find(p => p.id === mvpContrib.player_id) : null;
+
           return `
             <div class="p-5 rounded-2xl bg-ego-bg border border-ego-border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
               <div>
@@ -2019,9 +2113,10 @@ function viewMatches() {
                 </div>
                 <h4 class="font-display text-lg font-bold text-white">Neo Makakos FC <span class="text-ego-cyan">${gf} - ${ga}</span> ${escapeHtml(m.opponent)}</h4>
                 <p class="text-xs text-slate-300 mt-1 italic">${m.notes ? `"${escapeHtml(m.notes)}"` : 'Sin observaciones arbitrales.'}</p>
+                ${mvpPlayer ? `<p class="text-xs text-amber-400 mt-1 font-tactical">👑 MVP del Partido: <strong>${escapeHtml(mvpPlayer.name)}</strong></p>` : ''}
               </div>
               <div class="flex items-center gap-3">
-                <span class="px-3 py-1.5 rounded-xl bg-ego-card border border-ego-border text-xs font-tactical text-slate-300">Acta Oficial Certificada</span>
+                <span class="px-3 py-1.5 rounded-xl bg-ego-card border border-ego-border text-xs font-tactical text-slate-300">${matchContribs.length} Jugadores con acta</span>
               </div>
             </div>`;
         }).join('')}
@@ -2030,6 +2125,31 @@ function viewMatches() {
 }
 
 function openMatchModal() {
+  const playersHtml = state.players.map(p => `
+    <div class="p-3 rounded-xl bg-ego-bg border border-ego-border grid grid-cols-1 sm:grid-cols-6 gap-2 items-center text-xs">
+      <div class="sm:col-span-2">
+        <span class="font-bold text-white block truncate">${escapeHtml(p.name)}</span>
+        <span class="font-tactical text-[10px] text-ego-cyan">[${getPPos(p)}]</span>
+      </div>
+      <div>
+        <label class="block text-[9px] font-tactical text-slate-400 uppercase">Titular</label>
+        <input type="checkbox" name="mat-started-${p.id}" value="1" class="rounded bg-ego-panel border-ego-border text-ego-cyan focus:ring-0" />
+      </div>
+      <div>
+        <label class="block text-[9px] font-tactical text-slate-400 uppercase">Goles</label>
+        <input type="number" min="0" value="0" name="mat-goals-${p.id}" class="w-full bg-ego-panel border border-ego-border rounded px-2 py-1 text-white font-display text-xs" />
+      </div>
+      <div>
+        <label class="block text-[9px] font-tactical text-slate-400 uppercase">Asist.</label>
+        <input type="number" min="0" value="0" name="mat-assists-${p.id}" class="w-full bg-ego-panel border border-ego-border rounded px-2 py-1 text-white font-display text-xs" />
+      </div>
+      <div>
+        <label class="block text-[9px] font-tactical text-slate-400 uppercase">¿MVP?</label>
+        <input type="radio" name="mat-mvp-radio" value="${p.id}" class="text-amber-500 focus:ring-0" />
+      </div>
+    </div>
+  `).join('');
+
   const html = `
     <form onsubmit="saveMatch(event)" class="space-y-4">
       <div>
@@ -2050,9 +2170,15 @@ function openMatchModal() {
         <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Fecha del Partido</label>
         <input id="mat-date" type="date" required value="${new Date().toISOString().split('T')[0]}" class="w-full bg-ego-bg border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white" />
       </div>
-      <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">Guardar Acta</button>
+      <div>
+        <label class="block text-xs font-tactical uppercase text-slate-400 mb-2">Acta de Rendimiento Individual por Jugador</label>
+        <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+          ${playersHtml}
+        </div>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">Guardar Acta Oficial</button>
     </form>`;
-  openModal('Registrar Partido Oficial', html);
+  openModal('Registrar Partido y Estadísticas Individuales', html);
 }
 
 async function saveMatch(e) {
@@ -2061,15 +2187,58 @@ async function saveMatch(e) {
   const home_score = Number(document.getElementById('mat-gf').value);
   const away_score = Number(document.getElementById('mat-ga').value);
   const match_date = document.getElementById('mat-date').value;
+  const matchId = uidText('match');
 
-  const newMatch = { id: uidText('match'), team_id: state.activeTeamId, opponent, home_score, away_score, match_date, notes: 'Encuentro oficial NEL.' };
-  state.matches.unshift(newMatch);
+  const selectedMvp = document.querySelector('input[name="mat-mvp-radio"]:checked')?.value || null;
+
+  const contributionsPayload = [];
+  state.players.forEach(p => {
+    const started = document.querySelector(`input[name="mat-started-${p.id}"]`)?.checked || false;
+    const goals = Number(document.querySelector(`input[name="mat-goals-${p.id}"]`)?.value) || 0;
+    const assists = Number(document.querySelector(`input[name="mat-assists-${p.id}"]`)?.value) || 0;
+    const mvp = (selectedMvp === p.id);
+    const appearances = started || goals > 0 || assists > 0 || mvp;
+
+    if (appearances) {
+      contributionsPayload.push({
+        id: uidText('mc'),
+        team_id: state.activeTeamId,
+        match_id: matchId,
+        player_id: p.id,
+        goals,
+        assists,
+        started,
+        appearances,
+        mvp
+      });
+    }
+  });
+
+  const newMatch = {
+    id: matchId,
+    team_id: state.activeTeamId,
+    opponent,
+    home_score,
+    away_score,
+    match_date,
+    notes: 'Encuentro oficial NEL certificado.'
+  };
 
   if (sb && state.mode === 'supabase') {
-    await sb.from('matches').insert(newMatch);
+    const { error: matchErr } = await sb.from('matches').insert(newMatch);
+    if (matchErr) { toast('Error al guardar partido en Supabase: ' + matchErr.message, 'error'); return; }
+
+    if (contributionsPayload.length > 0) {
+      const { error: mcErr } = await sb.from('match_contributions').insert(contributionsPayload);
+      if (mcErr) { toast('Error al guardar estadísticas individuales: ' + mcErr.message, 'error'); return; }
+    }
   }
+
+  state.matches.unshift(newMatch);
+  state.match_contributions.push(...contributionsPayload);
+
   closeModal();
-  toast('Acta de partido registrada', 'success');
+  toast('Acta de partido y estadísticas individuales guardadas', 'success');
   saveCache();
   renderView();
 }
@@ -2117,7 +2286,7 @@ function openWeaponModal() {
       <div>
         <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Egoísta</label>
         <select id="w-player" class="w-full bg-ego-bg border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white">
-          ${state.players.map(p => `<option value="${p.id}">${p.name} [${getPPos(p)}]</option>`).join('')}
+          ${state.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)} [${getPPos(p)}]</option>`).join('')}
         </select>
       </div>
       <div>
@@ -2133,12 +2302,15 @@ async function saveWeapon(e) {
   e.preventDefault();
   const player_id = document.getElementById('w-player').value;
   const name = document.getElementById('w-name').value.trim();
-  const newW = { id: uidText('weapon'), team_id: state.activeTeamId, player_id, name, stat: 'SHO', bonus: { SHO: 6 }, equipped: true, extra_data: { description: 'Arma dinámica recién equipada.' } };
+  const newWId = uidText('weapon');
+  const newW = { id: newWId, team_id: state.activeTeamId, player_id, name, stat: 'SHO', bonus: { SHO: 6 }, equipped: true, extra_data: { description: 'Arma dinámica recién equipada.' } };
+
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.from('weapons').insert(newW);
+    if (error) { toast('Error al equipar arma en Supabase: ' + error.message, 'error'); return; }
+  }
 
   state.weapons.push(newW);
-  if (sb && state.mode === 'supabase') {
-    await sb.from('weapons').insert(newW);
-  }
   closeModal();
   toast('Arma equipada correctamente', 'success');
   saveCache();
@@ -2235,7 +2407,7 @@ function viewHallOfFame() {
           <div onclick="openHistoryForPlayer('${p.id}')" class="p-6 rounded-2xl bg-ego-bg border border-ego-cyan/40 cursor-pointer hover:border-ego-cyan transition text-center">
             <span class="inline-block px-3 py-1 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold text-xs mb-3">LEYENDA #${idx + 1}</span>
             <h4 class="font-display text-xl font-bold text-white">${escapeHtml(p.name)}</h4>
-            <p class="text-xs text-slate-400 mt-1">${getPRole(p)}</p>
+            <p class="text-xs text-slate-400 mt-1">${escapeHtml(getPRole(p))}</p>
             <div class="mt-4 pt-4 border-t border-ego-border flex justify-around text-xs font-tactical">
               <div><span class="block text-slate-400">OVR</span><strong class="text-white text-base">${m.effOVR}</strong></div>
               <div><span class="block text-slate-400">GOLES</span><strong class="text-ego-cyan text-base">${m.goals}</strong></div>
@@ -2247,10 +2419,18 @@ function viewHallOfFame() {
     </div>`;
 }
 
-// --- 15. HISTORIAL INDIVIDUAL (EXPEDIENTE PROFESIONAL) ---
+// --- 15. HISTORIAL INDIVIDUAL (EXPEDIENTE PROFESIONAL CORREGIDO) ---
 function viewIndividualHistory() {
   const players = state.players || [];
   if (!players.length) return `<div class="p-8 text-center text-slate-400">No hay jugadores registrados en la plantilla.</div>`;
+
+  // Control de permisos estrictos: si es rol player, solo puede ver su propio expediente vinculado
+  if (state.role === 'player') {
+    const linked = getLinkedPlayer();
+    if (linked) {
+      state.selHistoryPlayerId = linked.id;
+    }
+  }
 
   if (!state.selHistoryPlayerId || !players.some(p => p.id === state.selHistoryPlayerId)) {
     const linked = getLinkedPlayer();
@@ -2261,11 +2441,13 @@ function viewIndividualHistory() {
   const m = getPlayerMetrics(p);
   const av = getPAvailability(p);
   const photoUrl = p.extra_data?.photo_url;
-  const joinedDate = p.extra_data?.joined_date || p.created_at || '2025-09-01';
+  
+  // Fecha real de incorporación o fecha del primer registro disponible (sin inventar 2025-09-01 por defecto)
+  const realJoinedDate = p.extra_data?.joined_date || p.created_at || null;
 
   const playerContribs = state.match_contributions.filter(mc => mc.player_id === p.id);
   const matchIds = playerContribs.map(mc => mc.match_id);
-  const matchesPlayed = state.matches.filter(mt => matchIds.includes(mt.id));
+  const matchesPlayed = state.matches.filter(mt => matchIds.includes(mt.id)).sort((a, b) => new Date(a.match_date) - new Date(b.match_date));
 
   let wins = 0, draws = 0, losses = 0;
   matchesPlayed.forEach(mt => {
@@ -2285,15 +2467,18 @@ function viewIndividualHistory() {
     if (a > maxAssistsInMatch) maxAssistsInMatch = a;
   });
 
+  // Snapshots ordenados cronológicamente
   const snapshots = (state.player_ovr_snapshots || []).filter(sn => sn.player_id === p.id).sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
   const peakOVR = Math.max(m.effOVR, ...snapshots.map(sn => Number(sn.ovr) || 0), Number(p.peak_ovr) || 0);
 
+  // Trayectoria cronológica estricta a partir de datos reales
   const timeline = [];
-  timeline.push({ date: fmtShortDate(joinedDate), title: 'Incorporación a Neo Makakos FC', desc: `Fichaje oficial y alta en el Sistema Táctico Ego con rol de ${POS_LABELS[getPPos(p)]}.`, icon: '📥' });
-  
+  if (realJoinedDate) {
+    timeline.push({ date: fmtShortDate(realJoinedDate), title: 'Incorporación a Neo Makakos FC', desc: `Fichaje oficial y alta en el Sistema Táctico Ego con rol de ${POS_LABELS[getPPos(p)]}.`, icon: '📥' });
+  }
+
   if (matchesPlayed.length > 0) {
-    const sortedMatches = [...matchesPlayed].sort((a, b) => new Date(a.match_date) - new Date(b.match_date));
-    timeline.push({ date: fmtShortDate(sortedMatches[0].match_date), title: 'Debut Oficial en Partido', desc: `Primer encuentro disputado contra ${sortedMatches[0].opponent || 'Rival'}.`, icon: '⚽' });
+    timeline.push({ date: fmtShortDate(matchesPlayed[0].match_date), title: 'Debut Oficial en Partido', desc: `Primer encuentro disputado contra ${escapeHtml(matchesPlayed[0].opponent || 'Rival')}.`, icon: '⚽' });
   }
 
   const firstGoalMatch = matchesPlayed.find(mt => {
@@ -2301,15 +2486,15 @@ function viewIndividualHistory() {
     return c && Number(c.goals) > 0;
   });
   if (firstGoalMatch) {
-    timeline.push({ date: fmtShortDate(firstGoalMatch.match_date), title: 'Primer Gol Oficial', desc: `Anotó frente a ${firstGoalMatch.opponent}.`, icon: '🎯' });
+    timeline.push({ date: fmtShortDate(firstGoalMatch.match_date), title: 'Primer Gol Oficial', desc: `Anotó frente a ${escapeHtml(firstGoalMatch.opponent)}.`, icon: '🎯' });
   }
 
   const firstMvpMatch = matchesPlayed.find(mt => {
     const c = state.match_contributions.find(x => x.match_id === mt.id && x.player_id === p.id);
     return c && c.mvp;
   });
-  if (firstMvpMatch || m.mvps > 0) {
-    timeline.push({ date: fmtShortDate(firstMvpMatch?.match_date || joinedDate), title: 'Reconocimiento MVP', desc: 'Galardonado como Jugador Más Valioso en partido oficial NEL.', icon: '👑' });
+  if (firstMvpMatch) {
+    timeline.push({ date: fmtShortDate(firstMvpMatch.match_date), title: 'Reconocimiento MVP', desc: 'Galardonado como Jugador Más Valioso en partido oficial NEL.', icon: '👑' });
   }
 
   snapshots.forEach(sn => {
@@ -2317,19 +2502,21 @@ function viewIndividualHistory() {
   });
 
   return `
-    <div class="bg-ego-panel border border-ego-border rounded-2xl p-5 mb-6 ego-glow flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-      <div class="flex-1">
-        <label class="block font-tactical text-xs uppercase tracking-wider text-ego-cyan mb-1.5">Seleccionar Expediente de Jugador</label>
-        <select onchange="state.selHistoryPlayerId=this.value;renderView()" class="w-full bg-ego-bg border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-ego-cyan">
-          ${players.map(pl => `<option value="${pl.id}" ${pl.id === p.id ? 'selected' : ''}>${pl.name} [${getPPos(pl)}] - OVR ${getPlayerMetrics(pl).effOVR}</option>`).join('')}
-        </select>
+    ${state.role !== 'player' ? `
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-5 mb-6 ego-glow flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div class="flex-1">
+          <label class="block font-tactical text-xs uppercase tracking-wider text-ego-cyan mb-1.5">Seleccionar Expediente de Jugador</label>
+          <select onchange="state.selHistoryPlayerId=this.value;renderView()" class="w-full bg-ego-bg border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-ego-cyan">
+            ${players.map(pl => `<option value="${pl.id}" ${pl.id === p.id ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}] - OVR ${getPlayerMetrics(pl).effOVR}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="px-3 py-2 rounded-xl bg-ego-bg border border-ego-border text-xs font-tactical text-slate-300">
+            🔒 Rol Activo: ${state.role.toUpperCase()}
+          </span>
+        </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <span class="px-3 py-2 rounded-xl bg-ego-bg border border-ego-border text-xs font-tactical text-slate-300">
-          🔒 Ficha Profesional Protegida (Rol: ${state.role.toUpperCase()})
-        </span>
-      </div>
-    </div>
+    ` : ''}
 
     <div class="bg-gradient-to-r from-ego-panel via-ego-card to-ego-panel border-2 border-ego-cyan/50 rounded-2xl p-6 mb-6 shadow-2xl relative overflow-hidden">
       <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-ego-cyan/5 rounded-full blur-3xl pointer-events-none"></div>
@@ -2345,19 +2532,19 @@ function viewIndividualHistory() {
         <div class="flex-1 text-center md:text-left min-w-0">
           <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-1">
             <span class="px-3 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold uppercase text-xs border border-ego-cyan/40">
-              ${POS_LABELS[getPPos(p)]} · ${getPRole(p)}
+              ${POS_LABELS[getPPos(p)]} · ${escapeHtml(getPRole(p))}
             </span>
             <span class="px-2.5 py-0.5 rounded-full border text-xs font-tactical uppercase ${av.meta.badgeClass}">
               ${av.meta.emoji} ${av.meta.label}
             </span>
           </div>
           <h2 class="font-display text-2xl sm:text-3xl font-black text-white truncate">${escapeHtml(p.name)}</h2>
-          <p class="text-xs text-slate-400 mt-0.5 italic">"${escapeHtml(p.title || 'Egoísta en Pista')}" · Incorporación: ${fmtShortDate(joinedDate)}</p>
+          <p class="text-xs text-slate-400 mt-0.5 italic">"${escapeHtml(p.title || 'Egoísta en Pista')}" · Incorporación: ${realJoinedDate ? fmtShortDate(realJoinedDate) : 'No especificada'}</p>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-ego-border">
             <div class="bg-ego-bg/80 border border-ego-border rounded-xl p-2.5 text-center">
-              <span class="block font-tactical text-[10px] text-slate-400 uppercase">Partidos</span>
-              <span class="font-display text-lg font-bold text-white">${matchesPlayed.length || m.starts}</span>
+              <span class="block font-tactical text-[10px] text-slate-400 uppercase">Partidos Jugados</span>
+              <span class="font-display text-lg font-bold text-white">${matchesPlayed.length}</span>
             </div>
             <div class="bg-ego-bg/80 border border-ego-border rounded-xl p-2.5 text-center">
               <span class="block font-tactical text-[10px] text-slate-400 uppercase">Goles / Asist.</span>
@@ -2428,7 +2615,7 @@ function viewIndividualHistory() {
 
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
       <h3 class="font-display text-base font-bold text-white mb-2">📈 Evolución Deportiva y OVR</h3>
-      <p class="text-xs text-slate-400 mb-4">Historial de progresión y snapshots registrados en el club.</p>
+      <p class="text-xs text-slate-400 mb-4">Historial de progresión cronológica y snapshots registrados en el club.</p>
       
       ${snapshots.length ? `
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -2445,7 +2632,7 @@ function viewIndividualHistory() {
         </div>
       ` : `
         <div class="p-8 rounded-xl bg-ego-bg border border-dashed border-ego-border text-center">
-          <p class="text-sm text-slate-400">Todavía no hay suficientes snapshots históricos de OVR registrados para este jugador en Supabase.</p>
+          <p class="text-sm text-slate-400">No hay snapshots históricos de OVR registrados para este jugador.</p>
           <p class="text-xs text-slate-500 mt-1">El rendimiento actual se mantiene en OVR ${m.effOVR}.</p>
         </div>
       `}
@@ -2459,10 +2646,10 @@ function viewIndividualHistory() {
             <span class="w-7 h-7 rounded-full bg-ego-card border border-ego-cyan flex items-center justify-center text-xs shrink-0 z-10 shadow">${item.icon}</span>
             <div class="bg-ego-bg border border-ego-border rounded-xl p-4 flex-1">
               <div class="flex items-center justify-between gap-2">
-                <h4 class="font-display text-sm font-bold text-white">${item.title}</h4>
-                <span class="font-tactical text-xs text-ego-cyan">${item.date}</span>
+                <h4 class="font-display text-sm font-bold text-white">${escapeHtml(item.title)}</h4>
+                <span class="font-tactical text-xs text-ego-cyan">${escapeHtml(item.date)}</span>
               </div>
-              <p class="text-xs text-slate-300 mt-1">${item.desc}</p>
+              <p class="text-xs text-slate-300 mt-1">${escapeHtml(item.desc)}</p>
             </div>
           </div>
         `).join('')}
@@ -2470,8 +2657,9 @@ function viewIndividualHistory() {
     </div>`;
 }
 
-// --- 16. GESTIÓN DE USUARIOS (ADMIN) ---
+// --- 16. GESTIÓN DE USUARIOS & PERMISOS (CON VALIDACIÓN ESTRICTA Y PROTECCIÓN DE ADMIN) ---
 function viewUsers() {
+  if (!isAdmin()) return `<div class="p-8 text-center text-rose-400">Acceso denegado: Se requieren privilegios de Administrador.</div>`;
   const members = state.team_members || [];
   return `
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
@@ -2489,7 +2677,7 @@ function viewUsers() {
             <div class="p-4 rounded-xl bg-ego-bg border border-ego-border flex items-center justify-between">
               <div>
                 <h4 class="font-bold text-white text-sm">${escapeHtml(prof.display_name)} <span class="text-xs font-tactical text-ego-cyan">(${escapeHtml(prof.email || '')})</span></h4>
-                <p class="text-[11px] text-slate-400">Rol actual: <strong class="text-white uppercase">${tm.role}</strong></p>
+                <p class="text-[11px] text-slate-400">Rol actual: <strong class="text-white uppercase">${escapeHtml(tm.role)}</strong></p>
               </div>
               <div class="flex gap-2">
                 <select onchange="updateMemberRole('${tm.user_id}', this.value)" class="bg-ego-panel border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white">
@@ -2505,16 +2693,51 @@ function viewUsers() {
 }
 
 async function updateMemberRole(userId, newRole) {
-  const mem = state.team_members.find(x => x.user_id === userId && x.team_id === state.activeTeamId);
-  if (mem) {
-    mem.role = newRole;
-    if (sb && state.mode === 'supabase') {
-      await sb.from('team_members').update({ role: newRole }).eq('user_id', userId).eq('team_id', state.activeTeamId);
-    }
-    toast('Rol actualizado correctamente', 'success');
-    saveCache();
-    renderView();
+  if (!isAdmin()) {
+    toast('Acceso denegado: solo los administradores pueden cambiar roles', 'error');
+    return;
   }
+
+  // Validación estricta de roles permitidos
+  const validRoles = ['admin', 'player', 'fan'];
+  if (!validRoles.includes(newRole)) {
+    toast('Rol inválido especificado', 'error');
+    return;
+  }
+
+  // Protección para impedir quitar el último administrador del equipo
+  if (newRole !== 'admin') {
+    const adminCount = state.team_members.filter(tm => tm.role === 'admin' && tm.team_id === state.activeTeamId).length;
+    if (adminCount <= 1) {
+      toast('Operación bloqueada: el equipo debe conservar al menos un Administrador.', 'error');
+      renderView();
+      return;
+    }
+  }
+
+  const mem = state.team_members.find(x => x.user_id === userId && x.team_id === state.activeTeamId);
+  if (!mem) return;
+
+  const oldRole = mem.role;
+
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.from('team_members')
+      .update({ role: newRole })
+      .eq('user_id', userId)
+      .eq('team_id', state.activeTeamId);
+
+    if (error) {
+      toast('Error al actualizar rol en Supabase (Verifique RLS): ' + error.message, 'error');
+      mem.role = oldRole; // Reversión segura local
+      renderView();
+      return;
+    }
+  }
+
+  mem.role = newRole;
+  toast('Rol actualizado y guardado correctamente en Supabase', 'success');
+  saveCache();
+  renderView();
 }
 
 function showIframeModal() {
