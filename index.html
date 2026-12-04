@@ -1011,11 +1011,11 @@ function viewMarket() {
     </div>`;
 }
 
-// --- 03. PLANTILLA Y SALARIOS ---
+// --- 03. PLANTILLA Y SALARIOS (CON EDICIÓN COMPLETA DE MEDIAS Y FICHA) ---
 function viewSquad() {
   return `
-    <div class="flex justify-between items-center mb-5">
-      <p class="text-xs text-slate-400">Haz clic en cualquier tarjeta para abrir el Expediente Profesional del jugador.</p>
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+      <p class="text-xs text-slate-400">Haz clic en "Editar" para modificar las medias (PAC, DRI, SHO, DEF, PAS, PHY, CON) o datos del jugador.</p>
       ${isAdmin() ? `<button onclick="openPlayerModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">+ Nuevo Jugador</button>` : ''}
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -1051,13 +1051,198 @@ function viewSquad() {
                 </div>
               </div>
             </div>
-            <div class="pt-4 mt-4 border-t border-ego-border flex items-center justify-between">
+            <div class="pt-4 mt-4 border-t border-ego-border flex items-center justify-between gap-2">
               <span class="font-display text-sm font-bold text-emerald-400">${fmtEUR(m.salary)}</span>
-              <button onclick="openHistoryForPlayer('${p.id}')" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border text-xs font-tactical uppercase text-ego-cyan hover:bg-ego-cyan/20">Ver Historial →</button>
+              <div class="flex items-center gap-2">
+                ${isAdmin() ? `<button onclick="openPlayerModal('${p.id}')" class="px-3 py-1.5 rounded-lg bg-ego-cyan/15 hover:bg-ego-cyan/30 border border-ego-cyan/40 text-xs font-tactical uppercase text-ego-cyan font-bold transition">✏️ Editar</button>` : ''}
+                <button onclick="openHistoryForPlayer('${p.id}')" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border text-xs font-tactical uppercase text-slate-300 hover:text-white transition">Historial →</button>
+              </div>
             </div>
           </div>`;
       }).join('')}
     </div>`;
+}
+
+function previewModalOVR() {
+  const pos = document.getElementById('pl-pos')?.value || 'ALA';
+  const tempStats = {};
+  for (const k of STATS) {
+    tempStats[k] = Math.min(99, Math.max(1, Number(document.getElementById('pl-stat-' + k)?.value) || 65));
+  }
+  const el = document.getElementById('pl-ovr-preview');
+  if (el) el.textContent = calcOVR(tempStats, pos);
+}
+
+function openPlayerModal(playerId = null) {
+  const isEdit = Boolean(playerId);
+  const p = isEdit ? state.players.find(x => x.id === playerId) : null;
+  const pos = p ? getPPos(p) : 'ALA';
+  const role = p ? getPRole(p) : 'Ala Izquierdo';
+  const dorsal = p?.extra_data?.dorsal || '';
+  const photoUrl = p?.extra_data?.photo_url || '';
+  const baseStats = {};
+  for (const k of STATS) baseStats[k] = p ? getPBaseStat(p, k) : 75;
+  const currentOVR = calcOVR(baseStats, pos);
+
+  const html = `
+    <form onsubmit="savePlayerModal(event, ${isEdit ? `'${p.id}'` : 'null'})" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Nombre del Jugador</label>
+          <input id="pl-name" type="text" required value="${escapeHtml(p?.name || '')}" placeholder="Ej. Isagi Yoichi" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Dorsal</label>
+          <input id="pl-dorsal" type="number" min="1" max="99" value="${escapeHtml(String(dorsal))}" placeholder="10" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Posición Base</label>
+          <select id="pl-pos" onchange="previewModalOVR()" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white">
+            ${Object.entries(POS_LABELS).map(([k, lbl]) => `<option value="${k}" ${pos === k ? 'selected' : ''}>${k} · ${lbl}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Rol Táctico</label>
+          <select id="pl-role" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white">
+            ${ROLES_LIST.map(r => `<option value="${r}" ${role === r ? 'selected' : ''}>${r}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Apodo / Título Ego</label>
+          <input id="pl-title" type="text" value="${escapeHtml(p?.title || '')}" placeholder="Ej. Corazón del Ego" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">URL Foto de Perfil (Opcional)</label>
+          <input id="pl-photo" type="url" value="${escapeHtml(photoUrl)}" placeholder="https://..." class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
+        </div>
+      </div>
+
+      <!-- EDITOR DE MEDIAS (7 ATRIBUTOS + OVR EN VIVO) -->
+      <div class="p-4 rounded-2xl bg-ego-bg border border-ego-cyan/40">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-ego-border">
+          <span class="font-tactical text-xs uppercase tracking-wider text-ego-cyan font-bold">Atributos Base (1 - 99)</span>
+          <span class="font-tactical text-xs text-slate-300">OVR Base Calculado: <strong id="pl-ovr-preview" class="font-display text-lg text-ego-cyan ml-1">${currentOVR}</strong></span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${STATS.map(k => `
+            <div class="bg-ego-panel p-2.5 rounded-xl border border-ego-border">
+              <label class="block font-tactical text-[11px] uppercase text-slate-400 mb-1">${STAT_NAMES[k]}</label>
+              <input id="pl-stat-${k}" type="number" min="1" max="99" required value="${baseStats[k]}" oninput="previewModalOVR()" class="w-full bg-ego-bg border border-ego-border rounded-lg px-2.5 py-1.5 font-display font-bold text-sm text-white focus:border-ego-cyan focus:outline-none" />
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        ${isEdit ? `<button type="button" onclick="deletePlayer('${p.id}')" class="px-4 py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-display font-bold text-xs uppercase">Eliminar</button>` : ''}
+        <button type="submit" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">
+          ${isEdit ? 'Guardar Cambios y Medias' : 'Registrar Jugador'}
+        </button>
+      </div>
+    </form>`;
+
+  openModal(isEdit ? `Editar Ficha y Medias: ${p.name}` : 'Nuevo Jugador NEL', html);
+}
+
+async function savePlayerModal(e, playerId) {
+  e.preventDefault();
+  const name = document.getElementById('pl-name').value.trim();
+  const dorsal = document.getElementById('pl-dorsal').value.trim();
+  const position = document.getElementById('pl-pos').value;
+  const tactical_role = document.getElementById('pl-role').value;
+  const title = document.getElementById('pl-title').value.trim();
+  const photo_url = document.getElementById('pl-photo').value.trim();
+
+  const newStats = {};
+  for (const k of STATS) {
+    newStats[k] = Math.min(99, Math.max(1, Number(document.getElementById('pl-stat-' + k).value) || 65));
+  }
+  const newOVR = calcOVR(newStats, position);
+  const nowIso = new Date().toISOString();
+
+  if (playerId) {
+    const p = state.players.find(x => x.id === playerId);
+    if (p) {
+      const oldOVR = p.ovr ? Number(p.ovr) : calcOVR(p.stats || newStats, getPPos(p));
+      p.name = name;
+      p.position = position;
+      p.title = title;
+      p.stats = newStats;
+      p.ovr = newOVR;
+      if (!p.extra_data) p.extra_data = {};
+      p.extra_data.dorsal = dorsal;
+      p.extra_data.tactical_role = tactical_role;
+      if (photo_url) p.extra_data.photo_url = photo_url;
+      else delete p.extra_data.photo_url;
+
+      if (sb && state.mode === 'supabase') {
+        const { error } = await sb.from('players').update({
+          name, position, title, stats: newStats, ovr: newOVR, extra_data: p.extra_data
+        }).eq('id', playerId);
+        if (error) { toast('Error al guardar en Supabase: ' + error.message, 'error'); return; }
+
+        if (oldOVR !== newOVR) {
+          await sb.from('player_ovr_snapshots').insert({
+            team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: newStats, recorded_at: nowIso
+          });
+        }
+      } else if (oldOVR !== newOVR) {
+        state.player_ovr_snapshots.push({
+          id: uidText('snap'), team_id: state.activeTeamId, player_id: playerId, ovr: newOVR, stats: newStats, recorded_at: nowIso
+        });
+      }
+      toast(`Medias y ficha de ${name} actualizadas (OVR ${newOVR})`, 'success');
+    }
+  } else {
+    const newPlayer = {
+      id: uidText('player'),
+      team_id: state.activeTeamId,
+      name,
+      position,
+      title,
+      ovr: newOVR,
+      stats: newStats,
+      availability_status: 'available',
+      availability_note: '',
+      availability_updated_at: nowIso,
+      career_stats: { goals: 0, assists: 0, starts: 0, mvps: 0 },
+      extra_data: { dorsal, tactical_role, photo_url: photo_url || undefined, joined_date: nowIso.split('T')[0] }
+    };
+
+    if (sb && state.mode === 'supabase') {
+      const { data, error } = await sb.from('players').insert({
+        team_id: state.activeTeamId, name, position, title, ovr: newOVR, stats: newStats,
+        availability_status: 'available', extra_data: newPlayer.extra_data
+      }).select().single();
+      if (error) { toast('Error al crear jugador: ' + error.message, 'error'); return; }
+      if (data) state.players.push(data);
+    } else {
+      state.players.push(newPlayer);
+    }
+    toast(`Jugador ${name} añadido con OVR ${newOVR}`, 'success');
+  }
+
+  closeModal();
+  saveCache();
+  renderView();
+}
+
+async function deletePlayer(playerId) {
+  if (!confirm('¿Seguro que deseas eliminar a este jugador de la plantilla?')) return;
+  state.players = state.players.filter(x => x.id !== playerId);
+  if (sb && state.mode === 'supabase') {
+    await sb.from('players').delete().eq('id', playerId);
+  }
+  closeModal();
+  toast('Jugador eliminado de la plantilla', 'info');
+  saveCache();
+  renderView();
 }
 
 // --- 04. DISPONIBILIDAD Y PARTE MÉDICO ---
@@ -1429,7 +1614,6 @@ function drawRadarCanvas(canvasId, playerIdA, playerIdB) {
   const start = -Math.PI / 2;
   const compId = playerIdB || state.selRadarCompareId;
 
-  // Fondo radial de escáner
   const bgGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, maxR + 20);
   bgGrad.addColorStop(0, 'rgba(251, 191, 36, 0.08)');
   bgGrad.addColorStop(1, 'rgba(3, 6, 13, 0)');
@@ -1438,7 +1622,6 @@ function drawRadarCanvas(canvasId, playerIdA, playerIdB) {
   ctx.arc(cx, cy, maxR + 20, 0, Math.PI * 2);
   ctx.fill();
 
-  // Anillos concéntricos con escala
   for (let lvl = 1; lvl <= 5; lvl++) {
     const r = (maxR / 5) * lvl;
     ctx.beginPath();
@@ -1460,7 +1643,6 @@ function drawRadarCanvas(canvasId, playerIdA, playerIdB) {
     }
   }
 
-  // Ejes radiales
   STATS.forEach((k, i) => {
     const a = start + i * step;
     ctx.beginPath();
@@ -1471,7 +1653,6 @@ function drawRadarCanvas(canvasId, playerIdA, playerIdB) {
     ctx.stroke();
   });
 
-  // Polígono de Comparación
   if (compId) {
     const pB = state.players.find(x => x.id === compId);
     if (pB) {
@@ -1493,7 +1674,6 @@ function drawRadarCanvas(canvasId, playerIdA, playerIdB) {
     }
   }
 
-  // Polígono Base + Principal
   const pA = state.players.find(x => x.id === playerIdA);
   if (pA) {
     const mA = getPlayerMetrics(pA);
@@ -2336,8 +2516,6 @@ async function updateMemberRole(userId, newRole) {
     renderView();
   }
 }
-
-function openPlayerModal() { alert('Modal de creación de jugador.'); }
 
 function showIframeModal() {
   const url = window.location.href.split('?')[0];
