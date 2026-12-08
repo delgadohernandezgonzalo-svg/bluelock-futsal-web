@@ -321,6 +321,34 @@ const getPPos = p => {
 
 const getPRole = p => p.extra_data?.tactical_role || p.title || POS_LABELS[getPPos(p)];
 
+const getPPhoto = p => {
+  const raw = (p?.extra_data?.photo_url || p?.avatar_url || p?.photo_url || '').trim();
+  if (!raw) return '';
+  if (/^(https?:\/\/|data:image\/|blob:)/i.test(raw)) return raw;
+  return '';
+};
+
+function renderPlayerAvatar(p, sizeClass = 'w-12 h-12', textClass = 'text-sm') {
+  const photo = getPPhoto(p);
+  const initials = escapeHtml((p?.name || 'JG').trim().slice(0, 2).toUpperCase());
+  const pos = escapeHtml(getPPos(p));
+  if (!photo) {
+    return `<div class="${sizeClass} rounded-xl bg-ego-blue/20 border border-ego-cyan/50 flex flex-col items-center justify-center shrink-0 overflow-hidden">
+      <span class="font-display font-black ${textClass} text-white leading-none">${initials}</span>
+      <span class="font-tactical text-[9px] text-ego-cyan leading-tight mt-0.5">${pos}</span>
+    </div>`;
+  }
+  return `<div class="${sizeClass} rounded-xl bg-ego-bg border border-ego-cyan/50 flex items-center justify-center shrink-0 overflow-hidden relative">
+    <img src="${escapeHtml(photo)}" alt="${escapeHtml(p.name)}" loading="lazy"
+      onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');"
+      class="w-full h-full object-cover" />
+    <div class="hidden w-full h-full bg-ego-blue/20 flex flex-col items-center justify-center">
+      <span class="font-display font-black ${textClass} text-white leading-none">${initials}</span>
+      <span class="font-tactical text-[9px] text-ego-cyan leading-tight mt-0.5">${pos}</span>
+    </div>
+  </div>`;
+}
+
 function getPAvailability(p) {
   const rawStatus = p.availability_status || p.extra_data?.availability_status || 'available';
   const status = AVAILABILITY_STATES[rawStatus] ? rawStatus : 'available';
@@ -476,11 +504,10 @@ async function onSupabaseUser(user) {
   state.user = user;
   const userId = user.id;
 
-  const [{ data: prof }, { data: teams }, { data: memberships }, { error: memErr }] = await Promise.all([
+  const [{ data: prof }, { data: teams }, { data: memberships }] = await Promise.all([
     sb.from('profiles').select('*').eq('id', userId).maybeSingle(),
     sb.from('teams').select('*'),
-    sb.from('team_members').select('*').eq('user_id', userId),
-    sb.from('team_members').select('*', { count: 'exact', head: true })
+    sb.from('team_members').select('*').eq('user_id', userId)
   ]);
 
   state.profile = prof || { id: userId, display_name: user.email.split('@')[0], email: user.email };
@@ -492,10 +519,8 @@ async function onSupabaseUser(user) {
 
   const myMember = memberships?.[0];
   if (!myMember) {
-    // Si no hay membresías en absoluto, verificamos si la tabla team_members está vacía
     const { count } = await sb.from('team_members').select('*', { count: 'exact', head: true });
     if (count === 0 && state.teams[0]) {
-      // Primer usuario del sistema: se le asigna rol admin por bootstrap seguro
       const { error: insErr } = await sb.from('team_members').insert({
         team_id: state.teams[0].id,
         user_id: userId,
@@ -511,7 +536,6 @@ async function onSupabaseUser(user) {
       state.activeTeamId = state.teams[0].id;
       state.role = 'admin';
     } else {
-      // Cuenta pendiente de aprobación por RLS o por administrador
       document.getElementById('pending-msg').classList.remove('hidden');
       await sb.auth.signOut();
       return;
@@ -522,7 +546,7 @@ async function onSupabaseUser(user) {
   }
 
   state.mode = 'supabase';
-  loadCache(); // Carga exclusiva para el usuario/equipo activo
+  loadCache();
   openApp();
   await syncAll();
   setupRealtime();
@@ -557,18 +581,17 @@ async function syncAll() {
       sb.from('synergies').select('*').eq('team_id', tid),
       sb.from('synergy_players').select('*'),
       sb.from('rebirth_history').select('*').eq('team_id', tid).order('generation', { ascending: false }),
-      sb.from('change_requests').select('*').eq('team_id', tid),
+      sb.from('change_requests').select('*').eq('team_id', tid).order('created_at', { ascending: false }),
       sb.from('team_members').select('*').eq('team_id', tid),
       sb.from('profiles').select('*')
     ]);
 
-    // Comprobación estricta de errores de sincronización remota
     const errors = [pRes.error, wRes.error, mRes.error, mcRes.error, tmRes.error].filter(Boolean);
     if (errors.length > 0) {
       console.error('Errores en syncAll:', errors);
       document.getElementById('badge-sync').textContent = '⚠ ERROR DE SINCRONIZACIÓN';
       toast('Error al sincronizar con Supabase. Verifique su conexión.', 'warning');
-      return; // No sobrescribimos con datos corruptos si la red falló
+      return;
     }
 
     if (pRes.data) state.players = pRes.data;
@@ -581,7 +604,7 @@ async function syncAll() {
     if (sRes.data) state.synergies = sRes.data;
     if (spRes.data) state.synergy_players = spRes.data;
     if (rRes.data) state.rebirth_history = rRes.data;
-    if (crRes.data) state.change_requests = crRes.data;
+    if (!crRes.error && crRes.data) state.change_requests = crRes.data;
     if (tmRes.data) state.team_members = tmRes.data;
     if (prRes.data) state.profiles = prRes.data;
 
@@ -660,6 +683,9 @@ function seedDemo() {
     { id: 'mc1', team_id: state.activeTeamId, match_id: 'm1', player_id: 'p3', goals: 3, assists: 2, started: true, appearances: true, mvp: true },
     { id: 'mc2', team_id: state.activeTeamId, match_id: 'm2', player_id: 'p3', goals: 1, assists: 2, started: true, appearances: true, mvp: false }
   ];
+  state.change_requests = [
+    { id: 'cr1', team_id: state.activeTeamId, author_name: 'Isagi Yoichi', player_id: 'p3', msg_type: 'Ego-Aviso', title: 'Presión alta tras pérdida en campo rival', message: 'Si cerramos las líneas de pase interior en los primeros 3 segundos robamos arriba.', status: 'open', created_at: nowIso }
+  ];
   saveCache();
 }
 
@@ -672,7 +698,8 @@ function saveCache() {
       weapons: state.weapons, lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
       synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history,
       change_requests: state.change_requests, team_members: state.team_members, profiles: state.profiles,
-      dashFormation: state.dashFormation
+      dashFormation: state.dashFormation,
+      boardCoords: state.boardCoords, boardRivals: state.boardRivals, boardShowRivals: state.boardShowRivals, boardBall: state.boardBall
     }));
   } catch (e) {}
 }
@@ -683,7 +710,6 @@ function loadCache() {
     const raw = localStorage.getItem(key);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    // Preservamos identidad y rol actual de Supabase si aplica, sin sobrescribir con caché ajena
     state.players = data.players || state.players;
     state.player_availability_logs = data.player_availability_logs || state.player_availability_logs;
     state.player_ovr_snapshots = data.player_ovr_snapshots || state.player_ovr_snapshots;
@@ -697,6 +723,10 @@ function loadCache() {
     state.change_requests = data.change_requests || state.change_requests;
     state.team_members = data.team_members || state.team_members;
     state.profiles = data.profiles || state.profiles;
+    if (Array.isArray(data.boardCoords) && data.boardCoords.length === 5) state.boardCoords = data.boardCoords;
+    if (Array.isArray(data.boardRivals) && data.boardRivals.length === 5) state.boardRivals = data.boardRivals;
+    if (typeof data.boardShowRivals === 'boolean') state.boardShowRivals = data.boardShowRivals;
+    if (data.boardBall && typeof data.boardBall.t === 'number' && typeof data.boardBall.l === 'number') state.boardBall = data.boardBall;
     return true;
   } catch (e) { return false; }
 }
@@ -997,12 +1027,12 @@ function viewDashboard() {
         </div>
         <div class="space-y-2.5 max-h-[490px] overflow-y-auto pr-1">
           ${ranked.map(({ p, m }, idx) => {
-            const maxSalaryVal = maxSalary || 1;
             return `
               <div onclick="openHistoryForPlayer('${p.id}')" class="p-3 rounded-xl bg-ego-card/80 hover:border-ego-cyan/50 border border-ego-border cursor-pointer transition">
                 <div class="flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="w-7 h-7 rounded-lg ${idx === 0 ? 'bg-ego-cyan text-slate-950' : 'bg-ego-bg text-slate-300'} font-display font-black text-xs flex items-center justify-center shrink-0">#${idx + 1}</span>
+                    ${renderPlayerAvatar(p, 'w-9 h-9', 'text-xs')}
                     <div class="truncate">
                       <p class="text-sm font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-xs font-tactical text-ego-cyan ml-1">[${getPPos(p)}]</span></p>
                       <p class="text-xs text-slate-400">${escapeHtml(getPRole(p))} · ${m.goals}G / ${m.assists}A</p>
@@ -1044,17 +1074,15 @@ function viewMarket() {
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         ${metrics.map(({ p, m }) => `
-          <div onclick="openHistoryForPlayer('${p.id}')" class="p-4 rounded-xl bg-ego-bg hover:border-ego-cyan border border-ego-border cursor-pointer transition flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-ego-card border border-ego-cyan/30 flex items-center justify-center font-display font-bold text-ego-cyan text-sm">
-                ${m.effOVR}
-              </div>
-              <div>
-                <h4 class="font-bold text-white text-sm">${escapeHtml(p.name)} <span class="text-xs font-tactical text-ego-cyan">[${getPPos(p)}]</span></h4>
-                <p class="text-[11px] text-slate-400">${escapeHtml(getPRole(p))} · ${m.goals} Goles / ${m.assists} Asist.</p>
+          <div onclick="openHistoryForPlayer('${p.id}')" class="p-4 rounded-xl bg-ego-bg hover:border-ego-cyan border border-ego-border cursor-pointer transition flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderPlayerAvatar(p, 'w-11 h-11', 'text-xs')}
+              <div class="min-w-0">
+                <h4 class="font-bold text-white text-sm truncate">${escapeHtml(p.name)} <span class="text-xs font-tactical text-ego-cyan">[${getPPos(p)}]</span> · <span class="text-ego-cyan font-display text-xs">OVR ${m.effOVR}</span></h4>
+                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(getPRole(p))} · ${m.goals} Goles / ${m.assists} Asist.</p>
               </div>
             </div>
-            <div class="text-right">
+            <div class="text-right shrink-0">
               <span class="font-display text-sm font-bold text-emerald-400">${fmtEUR(m.salary)}</span>
               <span class="block font-tactical text-[10px] text-slate-400">Tasación NEL</span>
             </div>
@@ -1064,29 +1092,34 @@ function viewMarket() {
     </div>`;
 }
 
-// --- 03. PLANTILLA Y SALARIOS (CON EDICIÓN COMPLETA Y ROBUSTA) ---
+// --- 03. PLANTILLA Y SALARIOS (CON IMÁGENES VISIBLES Y EDICIÓN COMPLETA) ---
 function viewSquad() {
   return `
     <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
-      <p class="text-xs text-slate-400">Haz clic en "Editar" para modificar las medias (PAC, DRI, SHO, DEF, PAS, PHY, CON) o datos del jugador.</p>
+      <p class="text-xs text-slate-400">Haz clic en "Editar" para modificar las medias, foto o datos del jugador.</p>
       ${isAdmin() ? `<button onclick="openPlayerModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">+ Nuevo Jugador</button>` : ''}
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
       ${state.players.map(p => {
         const m = getPlayerMetrics(p);
         const av = getPAvailability(p);
+        const dorsal = p.extra_data?.dorsal || p.number;
         return `
           <div class="bg-ego-panel border border-ego-border hover:border-ego-cyan/50 rounded-2xl p-5 flex flex-col justify-between transition">
             <div>
-              <div class="flex items-center justify-between pb-3 border-b border-ego-border">
-                <div class="flex items-center gap-3 cursor-pointer" onclick="openHistoryForPlayer('${p.id}')">
-                  <div class="w-12 h-12 rounded-xl bg-ego-blue/20 border border-ego-cyan/50 flex items-center justify-center font-display font-black text-white">
-                    ${m.effOVR}
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-ego-border">
+                <div class="flex items-center gap-3 min-w-0 cursor-pointer" onclick="openHistoryForPlayer('${p.id}')">
+                  ${renderPlayerAvatar(p, 'w-14 h-14', 'text-base')}
+                  <div class="min-w-0">
+                    <h3 class="font-display text-base font-bold text-white hover:text-ego-cyan transition truncate">
+                      ${dorsal ? `<span class="text-ego-cyan mr-1">#${escapeHtml(String(dorsal))}</span>` : ''}${escapeHtml(p.name)}
+                    </h3>
+                    <p class="text-xs text-slate-400 truncate">${escapeHtml(getPRole(p))} · <span class="${av.meta.accentText}">${av.meta.emoji} ${av.meta.label}</span></p>
                   </div>
-                  <div>
-                    <h3 class="font-display text-base font-bold text-white hover:text-ego-cyan transition">${escapeHtml(p.name)}</h3>
-                    <p class="text-xs text-slate-400">${escapeHtml(getPRole(p))} · <span class="${av.meta.accentText}">${av.meta.emoji} ${av.meta.label}</span></p>
-                  </div>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-xl bg-ego-bg border border-ego-cyan/40 text-center shrink-0">
+                  <span class="block font-tactical text-[9px] uppercase text-slate-400">OVR</span>
+                  <span class="font-display font-black text-base text-ego-cyan leading-none">${m.effOVR}</span>
                 </div>
               </div>
               <div class="grid grid-cols-3 gap-2 mt-4 text-center">
@@ -1124,6 +1157,16 @@ function previewModalOVR() {
   }
   const el = document.getElementById('pl-ovr-preview');
   if (el) el.textContent = calcOVR(tempStats, pos);
+
+  const photoVal = (document.getElementById('pl-photo')?.value || '').trim();
+  const prevBox = document.getElementById('pl-photo-preview');
+  if (prevBox) {
+    if (/^(https?:\/\/|data:image\/|blob:)/i.test(photoVal)) {
+      prevBox.innerHTML = `<img src="${escapeHtml(photoVal)}" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-rose-400 font-tactical\\'>URL inválida</span>'" class="w-full h-full object-cover" />`;
+    } else {
+      prevBox.innerHTML = `<span class="text-[10px] text-slate-500 font-tactical uppercase">Sin foto</span>`;
+    }
+  }
 }
 
 function openPlayerModal(playerId = null) {
@@ -1131,8 +1174,8 @@ function openPlayerModal(playerId = null) {
   const p = isEdit ? state.players.find(x => x.id === playerId) : null;
   const pos = p ? getPPos(p) : 'ALA';
   const role = p ? getPRole(p) : 'Ala Izquierdo';
-  const dorsal = p?.extra_data?.dorsal || '';
-  const photoUrl = p?.extra_data?.photo_url || '';
+  const dorsal = p?.extra_data?.dorsal || p?.number || '';
+  const photoUrl = p ? getPPhoto(p) : '';
   const baseStats = {};
   for (const k of STATS) baseStats[k] = p ? getPBaseStat(p, k) : 75;
   const currentOVR = calcOVR(baseStats, pos);
@@ -1165,14 +1208,19 @@ function openPlayerModal(playerId = null) {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-5">
           <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Apodo / Título Ego</label>
           <input id="pl-title" type="text" value="${escapeHtml(p?.title || '')}" placeholder="Ej. Corazón del Ego" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
         </div>
-        <div>
-          <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">URL Foto de Perfil (Opcional)</label>
-          <input id="pl-photo" type="url" value="${escapeHtml(photoUrl)}" placeholder="https://..." class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
+        <div class="sm:col-span-5">
+          <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">URL Foto de Perfil</label>
+          <input id="pl-photo" type="text" value="${escapeHtml(photoUrl)}" oninput="previewModalOVR()" placeholder="https://..." class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
+        </div>
+        <div class="sm:col-span-2 flex justify-center">
+          <div id="pl-photo-preview" class="w-11 h-11 rounded-xl bg-ego-bg border border-ego-cyan/40 overflow-hidden flex items-center justify-center text-center">
+            ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" class="w-full h-full object-cover" />` : `<span class="text-[10px] text-slate-500 font-tactical uppercase">Sin foto</span>`}
+          </div>
         </div>
       </div>
 
@@ -1209,7 +1257,8 @@ async function savePlayerModal(e, playerId) {
   const position = document.getElementById('pl-pos').value;
   const tactical_role = document.getElementById('pl-role').value;
   const title = document.getElementById('pl-title').value.trim();
-  const photo_url = document.getElementById('pl-photo').value.trim();
+  const rawPhoto = document.getElementById('pl-photo').value.trim();
+  const photo_url = /^(https?:\/\/|data:image\/|blob:)/i.test(rawPhoto) ? rawPhoto : '';
 
   const newStats = {};
   for (const k of STATS) {
@@ -1248,7 +1297,6 @@ async function savePlayerModal(e, playerId) {
         }
       }
 
-      // Actualización segura local post-confirmación remota
       p.name = name;
       p.position = position;
       p.title = title;
@@ -1331,7 +1379,10 @@ function viewAvailability() {
                   <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-tactical uppercase ${av.meta.badgeClass}">${av.meta.emoji} ${av.meta.label}</span>
                   <span class="font-display font-bold text-xs text-slate-400">OVR ${m.effOVR}</span>
                 </div>
-                <h4 class="font-display font-bold text-white text-base">${escapeHtml(p.name)} <span class="text-xs font-tactical text-ego-cyan">[${getPPos(p)}]</span></h4>
+                <div class="flex items-center gap-3">
+                  ${renderPlayerAvatar(p, 'w-11 h-11', 'text-xs')}
+                  <h4 class="font-display font-bold text-white text-base">${escapeHtml(p.name)} <span class="text-xs font-tactical text-ego-cyan">[${getPPos(p)}]</span></h4>
+                </div>
                 <p class="text-xs text-slate-300 mt-2 italic min-h-[32px]">${av.note ? `"${escapeHtml(av.note)}"` : 'Sin observaciones médicas registradas.'}</p>
               </div>
               <div class="pt-3 mt-4 border-t border-ego-border flex items-center justify-between">
@@ -1428,10 +1479,11 @@ function viewTraining() {
       ${p && m ? `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-5 bg-ego-bg border border-ego-border rounded-2xl p-5 flex flex-col items-center justify-center text-center">
+            <div class="mb-2">${renderPlayerAvatar(p, 'w-16 h-16', 'text-lg')}</div>
             <span class="font-tactical text-xs uppercase text-slate-400">Expediente Activo</span>
             <h4 class="font-display text-2xl font-black text-white mt-1">${escapeHtml(p.name)}</h4>
             <p class="text-xs text-ego-cyan font-tactical mt-0.5">${POS_LABELS[getPPos(p)]} · ${escapeHtml(getPRole(p))}</p>
-            <div class="my-6 p-6 rounded-2xl bg-ego-card border border-ego-cyan/40 w-full max-w-xs">
+            <div class="my-5 p-5 rounded-2xl bg-ego-card border border-ego-cyan/40 w-full max-w-xs">
               <span class="block font-tactical text-xs uppercase text-slate-400">OVR Actual</span>
               <span class="font-display text-5xl font-black text-ego-cyan mt-1 block">${m.effOVR}</span>
             </div>
@@ -1512,7 +1564,7 @@ async function triggerIntensiveTraining(playerId) {
   renderView();
 }
 
-// --- 06. RADAR TÁCTICO (CARTA DE JUGADOR + META-VISIÓN) ---
+// --- 06. RADAR TÁCTICO ---
 function getPlayerArchetype(effStats) {
   const sorted = STATS.map(k => ({ k, v: effStats[k] })).sort((a, b) => b.v - a.v);
   const top1 = sorted[0].k, top2 = sorted[1].k;
@@ -1541,7 +1593,7 @@ function viewRadar() {
   const av = getPAvailability(p);
   const archetype = getPlayerArchetype(m.effStats);
 
-  const photoUrl = p.extra_data?.photo_url || p.avatar_url;
+  const photoUrl = getPPhoto(p);
   const dorsal = p.extra_data?.dorsal || p.number || '10';
   const myWeapons = state.weapons.filter(w => w.player_id === p.id && isWeaponEquipped(w));
 
@@ -1576,7 +1628,7 @@ function viewRadar() {
           <div class="relative shrink-0">
             <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-ego-panel border-2 border-ego-cyan overflow-hidden flex items-center justify-center shadow-[0_0_20px_rgba(251,191,36,0.25)]">
               ${photoUrl
-                ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />`
+                ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover" /><div class="hidden text-center"><span class="block font-display text-3xl font-black text-white leading-none">${p.name.slice(0, 2).toUpperCase()}</span><span class="font-tactical text-xs text-ego-cyan uppercase mt-1 block">${getPPos(p)}</span></div>`
                 : `<div class="text-center">
                      <span class="block font-display text-3xl font-black text-white leading-none">${p.name.slice(0, 2).toUpperCase()}</span>
                      <span class="font-tactical text-xs text-ego-cyan uppercase mt-1 block">${getPPos(p)}</span>
@@ -1832,36 +1884,104 @@ function drawRadarCanvas(canvasId, playerIdA, playerIdB) {
   }
 }
 
-// --- 07. PIZARRA TÁCTICA 40x20 ---
+// --- 07. PIZARRA TÁCTICA 40x20 (ARRASTRE TÁCTIL Y BALÓN FUNCIONAL) ---
 function viewTacticalBoard() {
   return `
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
       <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
           <h3 class="font-display text-xl font-bold text-white">⚽ Pizarra Táctica Interactiva 40×20</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Diseño táctico profesional de fútbol sala. Arrastra o posiciona jugadores y rivales en pista.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Arrastra jugadores, balón o rivales en pista. Pulsa sobre un jugador sin arrastrar para reasignarlo.</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button onclick="setBoardFormation('1-2-1')" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border text-xs font-tactical uppercase text-white hover:border-ego-cyan">Rombo 1-2-1</button>
           <button onclick="setBoardFormation('2-2')" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border text-xs font-tactical uppercase text-white hover:border-ego-cyan">Cuadrado 2-2</button>
-          <button onclick="toggleRivals()" class="px-3 py-1.5 rounded-lg bg-ego-cyan/20 border border-ego-cyan/40 text-xs font-tactical uppercase text-ego-cyan">Alternar Rivales</button>
+          <button onclick="setBoardFormation('5v4')" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border text-xs font-tactical uppercase text-white hover:border-ego-cyan">5v4</button>
+          <button onclick="toggleRivals()" class="px-3 py-1.5 rounded-lg bg-ego-cyan/20 border border-ego-cyan/40 text-xs font-tactical uppercase text-ego-cyan">${state.boardShowRivals ? 'Ocultar Rivales' : 'Mostrar Rivales'}</button>
+          <button onclick="resetBoardPositions()" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border text-xs font-tactical uppercase text-slate-300 hover:text-white">Reset</button>
         </div>
       </div>
 
-      <div id="futsal-court" class="relative w-full max-w-4xl max-h-[600px] aspect-[2/1] bg-emerald-950/60 border-4 border-ego-cyan/60 rounded-2xl overflow-hidden shadow-2xl cursor-crosshair mx-auto">
-        <div class="absolute inset-0 border-8 border-white/20 pointer-events-none"></div>
+      <div id="futsal-court" class="relative w-full max-w-4xl aspect-[2/1] min-h-[260px] bg-emerald-950/60 border-4 border-ego-cyan/60 rounded-2xl overflow-hidden shadow-2xl mx-auto select-none touch-none">
+        <div class="absolute inset-0 border-4 sm:border-8 border-white/20 pointer-events-none"></div>
         <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-white/30 -translate-x-1/2 pointer-events-none"></div>
-        <div class="absolute top-1/2 left-1/2 w-32 h-32 rounded-full border-2 border-white/30 -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
-        <div class="absolute left-0 top-1/4 bottom-1/4 w-36 border-r-2 border-y-2 border-white/30 rounded-r-2xl pointer-events-none"></div>
-        <div class="absolute right-0 top-1/4 bottom-1/4 w-36 border-l-2 border-y-2 border-white/30 rounded-l-2xl pointer-events-none"></div>
+        <div class="absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 rounded-full border-2 border-white/30 -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
+        <div class="absolute left-0 top-1/4 bottom-1/4 w-20 sm:w-36 border-r-2 border-y-2 border-white/30 rounded-r-2xl pointer-events-none"></div>
+        <div class="absolute right-0 top-1/4 bottom-1/4 w-20 sm:w-36 border-l-2 border-y-2 border-white/30 rounded-l-2xl pointer-events-none"></div>
         <div id="board-tokens-layer" class="absolute inset-0"></div>
       </div>
-      <p class="text-center text-xs text-slate-400 mt-4">Haz clic en cualquier ficha de jugador en la pizarra para reasignar su posición en el quinteto.</p>
+      <p class="text-center text-xs text-slate-400 mt-4">Arrastra cualquier ficha o el balón libremente; haz un toque rápido sobre una ficha para cambiar el jugador del puesto.</p>
     </div>`;
 }
 
+let boardDragState = null;
+
 function initBoardInteractions() {
   renderBoardTokens();
+  const court = document.getElementById('futsal-court');
+  if (!court) return;
+
+  const updateCoordFromClient = (clientX, clientY) => {
+    const rect = court.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const rawL = ((clientX - rect.left) / rect.width) * 100;
+    const rawT = ((clientY - rect.top) / rect.height) * 100;
+    return {
+      l: Math.min(95, Math.max(5, Math.round(rawL * 10) / 10)),
+      t: Math.min(93, Math.max(7, Math.round(rawT * 10) / 10))
+    };
+  };
+
+  court.onpointerdown = (e) => {
+    const target = e.target.closest('[data-board-kind]');
+    if (!target) return;
+    e.preventDefault();
+    court.setPointerCapture(e.pointerId);
+    boardDragState = {
+      pointerId: e.pointerId,
+      kind: target.dataset.boardKind,
+      idx: Number(target.dataset.boardIdx || 0),
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false
+    };
+  };
+
+  court.onpointermove = (e) => {
+    if (!boardDragState || boardDragState.pointerId !== e.pointerId) return;
+    const dist = Math.hypot(e.clientX - boardDragState.startX, e.clientY - boardDragState.startY);
+    if (dist > 5) boardDragState.moved = true;
+    if (!boardDragState.moved) return;
+
+    const pt = updateCoordFromClient(e.clientX, e.clientY);
+    if (!pt) return;
+
+    if (boardDragState.kind === 'player' && state.boardCoords[boardDragState.idx]) {
+      state.boardCoords[boardDragState.idx] = pt;
+    } else if (boardDragState.kind === 'rival' && state.boardRivals[boardDragState.idx]) {
+      state.boardRivals[boardDragState.idx] = pt;
+    } else if (boardDragState.kind === 'ball') {
+      state.boardBall = pt;
+    }
+    renderBoardTokens();
+  };
+
+  const finishDrag = (e) => {
+    if (!boardDragState || boardDragState.pointerId !== e.pointerId) return;
+    const finished = boardDragState;
+    boardDragState = null;
+    if (court.hasPointerCapture(e.pointerId)) {
+      court.releasePointerCapture(e.pointerId);
+    }
+    if (finished.moved) {
+      saveCache();
+    } else if (finished.kind === 'player') {
+      selectBoardSlot(finished.idx);
+    }
+  };
+
+  court.onpointerup = finishDrag;
+  court.onpointercancel = finishDrag;
 }
 
 function renderBoardTokens() {
@@ -1875,10 +1995,10 @@ function renderBoardTokens() {
     const name = p ? p.name.split(' ')[0] : `Pos ${idx + 1}`;
     const ovr = p ? getPlayerMetrics(p).effOVR : '--';
     html += `
-      <div class="absolute -translate-x-1/2 -translate-y-1/2 cursor-move group" style="top: ${coord.t}%; left: ${coord.l}%;" onclick="selectBoardSlot(${idx})">
-        <div class="w-12 h-12 rounded-full bg-ego-panel border-2 border-ego-cyan flex flex-col items-center justify-center shadow-xl group-hover:scale-110 transition">
+      <div data-board-kind="player" data-board-idx="${idx}" class="absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing group z-10" style="top: ${coord.t}%; left: ${coord.l}%;">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-ego-panel border-2 border-ego-cyan flex flex-col items-center justify-center shadow-xl group-hover:scale-105 transition">
           <span class="font-display font-black text-xs text-white leading-none">${ovr}</span>
-          <span class="font-tactical text-[9px] text-ego-cyan truncate max-w-[44px]">${escapeHtml(name)}</span>
+          <span class="font-tactical text-[9px] text-ego-cyan truncate max-w-[42px]">${escapeHtml(name)}</span>
         </div>
       </div>`;
   });
@@ -1886,13 +2006,18 @@ function renderBoardTokens() {
   if (state.boardShowRivals) {
     state.boardRivals.forEach((rc, idx) => {
       html += `
-        <div class="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none" style="top: ${rc.t}%; left: ${rc.l}%;">
-          <div class="w-10 h-10 rounded-full bg-rose-950/90 border-2 border-rose-500 flex items-center justify-center shadow-xl">
+        <div data-board-kind="rival" data-board-idx="${idx}" class="absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing z-10" style="top: ${rc.t}%; left: ${rc.l}%;">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-rose-950/90 border-2 border-rose-500 flex items-center justify-center shadow-xl">
             <span class="font-display font-bold text-xs text-rose-300">R${idx + 1}</span>
           </div>
         </div>`;
     });
   }
+
+  html += `
+    <div data-board-kind="ball" data-board-idx="0" class="absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing z-20" style="top: ${state.boardBall.t}%; left: ${state.boardBall.l}%;">
+      <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white border-2 border-slate-950 shadow-[0_0_12px_rgba(255,255,255,0.85)] flex items-center justify-center text-[10px]">⚽</div>
+    </div>`;
 
   layer.innerHTML = html;
 }
@@ -1901,14 +2026,25 @@ function setBoardFormation(formKey) {
   const f = FORMATIONS[formKey];
   if (f) {
     state.boardCoords = JSON.parse(JSON.stringify(f.coords));
+    saveCache();
     renderBoardTokens();
     toast(`Formación aplicada: ${f.label}`, 'success');
   }
 }
 
+function resetBoardPositions() {
+  state.boardCoords = JSON.parse(JSON.stringify(FORMATIONS['1-2-1'].coords));
+  state.boardRivals = [{ t: 14, l: 50 }, { t: 32, l: 50 }, { t: 52, l: 25 }, { t: 52, l: 75 }, { t: 74, l: 50 }];
+  state.boardBall = { t: 50, l: 50 };
+  saveCache();
+  renderBoardTokens();
+  toast('Posiciones restablecidas en la pizarra', 'info');
+}
+
 function toggleRivals() {
   state.boardShowRivals = !state.boardShowRivals;
-  renderBoardTokens();
+  saveCache();
+  renderView();
 }
 
 function selectBoardSlot(idx) {
@@ -1919,7 +2055,10 @@ function selectBoardSlot(idx) {
     <div class="space-y-2 max-h-60 overflow-y-auto">
       ${players.map(p => `
         <div onclick="assignPlayerToBoardSlot('${p.id}')" class="p-3 rounded-xl bg-ego-bg hover:border-ego-cyan border border-ego-border cursor-pointer flex justify-between items-center text-xs">
-          <span class="font-bold text-white">${escapeHtml(p.name)} [${getPPos(p)}]</span>
+          <div class="flex items-center gap-2.5">
+            ${renderPlayerAvatar(p, 'w-8 h-8', 'text-[10px]')}
+            <span class="font-bold text-white">${escapeHtml(p.name)} [${getPPos(p)}]</span>
+          </div>
           <span class="text-ego-cyan font-tactical">OVR ${getPlayerMetrics(p).effOVR}</span>
         </div>
       `).join('')}
@@ -1935,6 +2074,7 @@ function assignPlayerToBoardSlot(pid) {
       const target = state.players[pIdx];
       state.players.splice(pIdx, 1);
       state.players.splice(slot, 0, target);
+      saveCache();
       renderBoardTokens();
       toast('Posición actualizada en pizarra', 'success');
     }
@@ -2080,7 +2220,7 @@ async function saveSynergy(e) {
   renderView();
 }
 
-// --- 10. PARTIDOS & ACTAS (CON REGISTRO COMPLETO DE CONTRIBUCIONES INDIVIDUALES) ---
+// --- 10. PARTIDOS & ACTAS ---
 function viewMatches() {
   const matches = state.matches || [];
   return `
@@ -2360,34 +2500,157 @@ function triggerRebirthModal() {
   }
 }
 
-// --- 13. TABLÓN EGO & SOLICITUDES ---
+// --- 13. EGO-MENSAJES & SOLICITUDES (FUNCIONAL CON ENVÍO, ESTADO Y BORRADO) ---
 function viewRequests() {
   const reqs = state.change_requests || [];
+  const defaultAuthor = getLinkedPlayer()?.name || state.profile?.display_name || 'Egoísta';
+  const canPost = state.role === 'admin' || state.role === 'player';
+
   return `
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
       <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h3 class="font-display text-xl font-bold text-white">📢 Tablón Ego & Solicitudes</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Mensajes y peticiones tácticas enviadas por los egoístas de la plantilla.</p>
+          <h3 class="font-display text-xl font-bold text-white">📢 Tablón Ego & Ego-Mensajes</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Mensajes tácticos, retos y solicitudes de la plantilla en tiempo real.</p>
         </div>
+        <span class="px-3 py-1 rounded-full bg-ego-bg border border-ego-border text-xs font-tactical text-ego-cyan">
+          ${reqs.length} ${reqs.length === 1 ? 'mensaje' : 'mensajes'}
+        </span>
       </div>
 
-      <div class="space-y-4">
-        ${reqs.length ? reqs.map(q => `
-          <div class="p-5 rounded-2xl bg-ego-bg border border-ego-border flex items-center justify-between">
+      ${canPost ? `
+        <form onsubmit="submitEgoMessage(event)" class="p-4 rounded-2xl bg-ego-bg border border-ego-border mb-6 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <span class="font-tactical text-xs text-ego-cyan uppercase font-bold">Solicitud Activa</span>
-              <h4 class="font-display text-sm font-bold text-white mt-0.5">${escapeHtml(q.title || q.message || 'Petición táctica')}</h4>
-              <p class="text-xs text-slate-400 mt-0.5">${fmtDateTime(q.created_at)}</p>
+              <label class="block text-[10px] font-tactical uppercase text-slate-400 mb-1">Tipo de Ego-Mensaje</label>
+              <select id="ego-msg-type" class="w-full bg-ego-panel border border-ego-border rounded-xl px-3 py-2 text-xs text-white">
+                <option value="Ego-Aviso">🔥 Ego-Aviso Táctico</option>
+                <option value="Desafío">⚔️ Desafío / Reto</option>
+                <option value="Solicitud">📝 Solicitud de Cambio</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-tactical uppercase text-slate-400 mb-1">Autor / Jugador</label>
+              <input id="ego-msg-author" type="text" required value="${escapeHtml(defaultAuthor)}" class="w-full bg-ego-panel border border-ego-border rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-tactical uppercase text-slate-400 mb-1">Asunto / Titular</label>
+              <input id="ego-msg-title" type="text" required placeholder="Ej. Propuesta de presión 2-2" class="w-full bg-ego-panel border border-ego-border rounded-xl px-3 py-2 text-xs text-white" />
             </div>
           </div>
-        `).join('') : `
+          <div>
+            <label class="block text-[10px] font-tactical uppercase text-slate-400 mb-1">Mensaje</label>
+            <textarea id="ego-msg-body" rows="2" required placeholder="Escribe tu mensaje, planteamiento o solicitud..." class="w-full bg-ego-panel border border-ego-border rounded-xl p-3 text-xs text-white"></textarea>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">
+              Publicar Ego-Mensaje
+            </button>
+          </div>
+        </form>
+      ` : ''}
+
+      <div class="space-y-3">
+        ${reqs.length ? reqs.map(q => {
+          const isResolved = q.status === 'resolved';
+          const author = q.author_name || state.players.find(p => p.id === q.player_id)?.name || 'Egoísta';
+          const msgType = q.msg_type || 'Ego-Aviso';
+          const bodyText = q.message || q.description || '';
+          return `
+            <div class="p-4 rounded-2xl bg-ego-bg border ${isResolved ? 'border-emerald-500/30 opacity-80' : 'border-ego-border'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan border border-ego-cyan/40 font-tactical text-[10px] font-bold uppercase">${escapeHtml(msgType)}</span>
+                  <span class="font-tactical text-xs text-white font-semibold">${escapeHtml(author)}</span>
+                  <span class="font-tactical text-[11px] text-slate-500">· ${fmtDateTime(q.created_at)}</span>
+                  ${isResolved ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-tactical text-[10px] uppercase">Resuelto</span>` : ''}
+                </div>
+                <h4 class="font-display text-sm font-bold text-white">${escapeHtml(q.title || 'Ego-Mensaje')}</h4>
+                ${bodyText ? `<p class="text-xs text-slate-300 mt-1 whitespace-pre-line">${escapeHtml(bodyText)}</p>` : ''}
+              </div>
+              ${isAdmin() ? `
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="toggleEgoMessageStatus('${q.id}')" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border hover:border-emerald-400 text-[11px] font-tactical uppercase text-emerald-300">
+                    ${isResolved ? 'Reabrir' : 'Marcar Resuelto'}
+                  </button>
+                  <button onclick="deleteEgoMessage('${q.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-[11px] font-tactical uppercase text-rose-300">
+                    ✕
+                  </button>
+                </div>
+              ` : ''}
+            </div>`;
+        }).join('') : `
           <div class="p-8 text-center text-slate-400 bg-ego-bg border border-ego-border rounded-xl">
-            <p class="text-sm">No hay solicitudes pendientes en el Tablón Ego.</p>
+            <p class="text-sm">No hay Ego-Mensajes publicados todavía.</p>
           </div>
         `}
       </div>
     </div>`;
+}
+
+async function submitEgoMessage(e) {
+  e.preventDefault();
+  const msg_type = document.getElementById('ego-msg-type').value;
+  const author_name = document.getElementById('ego-msg-author').value.trim();
+  const title = document.getElementById('ego-msg-title').value.trim();
+  const message = document.getElementById('ego-msg-body').value.trim();
+  if (!title || !message) return;
+
+  const newReq = {
+    id: uidText('req'),
+    team_id: state.activeTeamId,
+    player_id: getLinkedPlayer()?.id || null,
+    author_name,
+    msg_type,
+    title,
+    message,
+    status: 'open',
+    created_at: new Date().toISOString()
+  };
+
+  if (sb && state.mode === 'supabase') {
+    const { data, error } = await sb.from('change_requests').insert(newReq).select().maybeSingle();
+    if (error) {
+      // Fallback si la tabla remota no tiene alguna columna extra
+      const fallbackRow = { id: newReq.id, team_id: newReq.team_id, title: `[${msg_type}] ${author_name}: ${title}`, message, status: 'open', created_at: newReq.created_at };
+      const { error: fbErr } = await sb.from('change_requests').insert(fallbackRow);
+      if (fbErr) { toast('Error al publicar Ego-Mensaje: ' + fbErr.message, 'error'); return; }
+      state.change_requests.unshift(fallbackRow);
+    } else {
+      state.change_requests.unshift(data || newReq);
+    }
+  } else {
+    state.change_requests.unshift(newReq);
+  }
+
+  saveCache();
+  toast('Ego-Mensaje publicado', 'success');
+  renderView();
+}
+
+async function toggleEgoMessageStatus(reqId) {
+  const item = state.change_requests.find(x => x.id === reqId);
+  if (!item) return;
+  const nextStatus = item.status === 'resolved' ? 'open' : 'resolved';
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.from('change_requests').update({ status: nextStatus }).eq('id', reqId);
+    if (error) { toast('Error al actualizar estado: ' + error.message, 'error'); return; }
+  }
+  item.status = nextStatus;
+  saveCache();
+  renderView();
+}
+
+async function deleteEgoMessage(reqId) {
+  if (!confirm('¿Eliminar este Ego-Mensaje?')) return;
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.from('change_requests').delete().eq('id', reqId);
+    if (error) { toast('Error al eliminar mensaje: ' + error.message, 'error'); return; }
+  }
+  state.change_requests = state.change_requests.filter(x => x.id !== reqId);
+  saveCache();
+  toast('Ego-Mensaje eliminado', 'info');
+  renderView();
 }
 
 // --- 14. SALÓN DE LEYENDAS ---
@@ -2404,11 +2667,12 @@ function viewHallOfFame() {
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         ${metrics.slice(0, 3).map(({ p, m }, idx) => `
-          <div onclick="openHistoryForPlayer('${p.id}')" class="p-6 rounded-2xl bg-ego-bg border border-ego-cyan/40 cursor-pointer hover:border-ego-cyan transition text-center">
+          <div onclick="openHistoryForPlayer('${p.id}')" class="p-6 rounded-2xl bg-ego-bg border border-ego-cyan/40 cursor-pointer hover:border-ego-cyan transition text-center flex flex-col items-center">
             <span class="inline-block px-3 py-1 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold text-xs mb-3">LEYENDA #${idx + 1}</span>
+            <div class="mb-3">${renderPlayerAvatar(p, 'w-16 h-16', 'text-lg')}</div>
             <h4 class="font-display text-xl font-bold text-white">${escapeHtml(p.name)}</h4>
             <p class="text-xs text-slate-400 mt-1">${escapeHtml(getPRole(p))}</p>
-            <div class="mt-4 pt-4 border-t border-ego-border flex justify-around text-xs font-tactical">
+            <div class="mt-4 pt-4 border-t border-ego-border flex justify-around w-full text-xs font-tactical">
               <div><span class="block text-slate-400">OVR</span><strong class="text-white text-base">${m.effOVR}</strong></div>
               <div><span class="block text-slate-400">GOLES</span><strong class="text-ego-cyan text-base">${m.goals}</strong></div>
               <div><span class="block text-slate-400">MVPS</span><strong class="text-amber-400 text-base">${m.mvps}</strong></div>
@@ -2419,12 +2683,11 @@ function viewHallOfFame() {
     </div>`;
 }
 
-// --- 15. HISTORIAL INDIVIDUAL (EXPEDIENTE PROFESIONAL CORREGIDO) ---
+// --- 15. HISTORIAL INDIVIDUAL ---
 function viewIndividualHistory() {
   const players = state.players || [];
   if (!players.length) return `<div class="p-8 text-center text-slate-400">No hay jugadores registrados en la plantilla.</div>`;
 
-  // Control de permisos estrictos: si es rol player, solo puede ver su propio expediente vinculado
   if (state.role === 'player') {
     const linked = getLinkedPlayer();
     if (linked) {
@@ -2440,9 +2703,8 @@ function viewIndividualHistory() {
   const p = players.find(x => x.id === state.selHistoryPlayerId) || players[0];
   const m = getPlayerMetrics(p);
   const av = getPAvailability(p);
-  const photoUrl = p.extra_data?.photo_url;
+  const photoUrl = getPPhoto(p);
   
-  // Fecha real de incorporación o fecha del primer registro disponible (sin inventar 2025-09-01 por defecto)
   const realJoinedDate = p.extra_data?.joined_date || p.created_at || null;
 
   const playerContribs = state.match_contributions.filter(mc => mc.player_id === p.id);
@@ -2467,11 +2729,9 @@ function viewIndividualHistory() {
     if (a > maxAssistsInMatch) maxAssistsInMatch = a;
   });
 
-  // Snapshots ordenados cronológicamente
   const snapshots = (state.player_ovr_snapshots || []).filter(sn => sn.player_id === p.id).sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
   const peakOVR = Math.max(m.effOVR, ...snapshots.map(sn => Number(sn.ovr) || 0), Number(p.peak_ovr) || 0);
 
-  // Trayectoria cronológica estricta a partir de datos reales
   const timeline = [];
   if (realJoinedDate) {
     timeline.push({ date: fmtShortDate(realJoinedDate), title: 'Incorporación a Neo Makakos FC', desc: `Fichaje oficial y alta en el Sistema Táctico Ego con rol de ${POS_LABELS[getPPos(p)]}.`, icon: '📥' });
@@ -2524,7 +2784,7 @@ function viewIndividualHistory() {
       <div class="flex flex-col md:flex-row items-center gap-6 relative z-10">
         <div class="relative w-28 h-28 rounded-2xl bg-ego-bg border-2 border-ego-cyan overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
           ${photoUrl
-            ? `<img src="${escapeHtml(photoUrl)}" class="w-full h-full object-cover" alt="${escapeHtml(p.name)}"/>`
+            ? `<img src="${escapeHtml(photoUrl)}" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover" alt="${escapeHtml(p.name)}"/><div class="hidden text-center"><span class="block font-display text-2xl font-black text-white leading-none">${p.name.slice(0, 2).toUpperCase()}</span><span class="font-tactical text-xs text-ego-cyan">${getPPos(p)}</span></div>`
             : `<div class="text-center"><span class="block font-display text-2xl font-black text-white leading-none">${p.name.slice(0, 2).toUpperCase()}</span><span class="font-tactical text-xs text-ego-cyan">${getPPos(p)}</span></div>`
           }
         </div>
@@ -2657,7 +2917,7 @@ function viewIndividualHistory() {
     </div>`;
 }
 
-// --- 16. GESTIÓN DE USUARIOS & PERMISOS (CON VALIDACIÓN ESTRICTA Y PROTECCIÓN DE ADMIN) ---
+// --- 16. GESTIÓN DE USUARIOS & PERMISOS ---
 function viewUsers() {
   if (!isAdmin()) return `<div class="p-8 text-center text-rose-400">Acceso denegado: Se requieren privilegios de Administrador.</div>`;
   const members = state.team_members || [];
@@ -2698,14 +2958,12 @@ async function updateMemberRole(userId, newRole) {
     return;
   }
 
-  // Validación estricta de roles permitidos
   const validRoles = ['admin', 'player', 'fan'];
   if (!validRoles.includes(newRole)) {
     toast('Rol inválido especificado', 'error');
     return;
   }
 
-  // Protección para impedir quitar el último administrador del equipo
   if (newRole !== 'admin') {
     const adminCount = state.team_members.filter(tm => tm.role === 'admin' && tm.team_id === state.activeTeamId).length;
     if (adminCount <= 1) {
@@ -2728,7 +2986,7 @@ async function updateMemberRole(userId, newRole) {
 
     if (error) {
       toast('Error al actualizar rol en Supabase (Verifique RLS): ' + error.message, 'error');
-      mem.role = oldRole; // Reversión segura local
+      mem.role = oldRole;
       renderView();
       return;
     }
