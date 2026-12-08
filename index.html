@@ -81,7 +81,7 @@
       <form onsubmit="submitAuth(event)" class="space-y-4">
         <div id="wrap-name" class="hidden">
           <label class="block text-xs font-tactical uppercase tracking-wider text-slate-400 mb-1">Nombre / Alias</label>
-          <input id="inp-name" type="text" placeholder="Ej. Isagi Yoichi" class="w-full bg-ego-bg border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-ego-cyan" />
+          <input id="inp-name" type="text" placeholder="Ej. Jugador NEL" class="w-full bg-ego-bg border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-ego-cyan" />
         </div>
         <div>
           <label class="block text-xs font-tactical uppercase tracking-wider text-slate-400 mb-1">Correo Electrónico</label>
@@ -160,7 +160,7 @@
           <button onclick="go('matches')" data-m="matches" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">10</span> Partidos</button>
           <button onclick="go('weapons')" data-m="weapons" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">11</span> Armas Dinámicas</button>
           <button onclick="go('rebirth')" data-m="rebirth" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">12</span> Legado y Rebirth</button>
-          <button onclick="go('requests')" data-m="requests" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">13</span> Ego-Mensajes</button>
+          <button onclick="go('ego_test')" data-m="ego_test" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">13</span> EGO TEST</button>
           <button onclick="go('halloffame')" data-m="halloffame" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">14</span> Salón de Leyendas</button>
           <button onclick="go('individual_history')" data-m="individual_history" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left"><span class="font-tactical text-xs text-ego-cyan w-5">15</span> Historial Individual</button>
           <button id="nav-users-btn" onclick="go('users')" data-m="users" class="m-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm transition text-left border border-amber-500/30 bg-amber-500/10 text-amber-300"><span class="font-tactical text-xs text-amber-400 w-5">16</span> Gestión de Usuarios</button>
@@ -261,9 +261,264 @@ const FORMATIONS = {
 };
 
 // ============================================================================
+// 2B. DEFINICIÓN DEL EGO TEST (16 SITUACIONES REALES, EJES Y PERFILES)
+// ============================================================================
+// Eje Horizontal (h): negativo = Mundial (-2..0), positivo = Individualista (0..+2)
+// Eje Vertical (v): positivo = Libre (0..+2), negativo = Restrictivo (-2..0)
+const EGO_PROFILES = {
+  mundial_libre: {
+    key: 'mundial_libre',
+    name: 'Mundial libre',
+    axisTag: 'VISIÓN COLECTIVA · EXPRESIÓN CREATIVA',
+    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+    accentHex: '#10b981',
+    summary: 'Lees el ecosistema completo de la pista y encuentras soluciones creativas fuera del guion. Tu ego se alimenta de anticipar movimientos ajenos, conectar piezas improbables y resolver el partido desde una libertad inteligente al servicio de la jugada más letal.',
+    strengths: [
+      'Lectura espacial adelantada de compañeros y rivales en transiciones rápidas.',
+      'Improvisación táctica bajo presión sin perder de vista el beneficio colectivo.',
+      'Capacidad para potenciar el rendimiento de socios muy distintos en pista.'
+    ],
+    limitations: [
+      'Riesgo de sobrecomplicar jugadas sencillas buscando el pase o el ángulo genial.',
+      'Puede frustrarse ante sistemas excesivamente rígidos o compañeros poco receptivos.'
+    ]
+  },
+  individualista_libre: {
+    key: 'individualista_libre',
+    name: 'Individualista libre',
+    axisTag: 'INSTINTO PROPIO · RUPTURA IMPREVISIBLE',
+    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+    accentHex: '#fbbf24',
+    summary: 'Confías en tu instinto, tu desequilibrio y tu capacidad para romper cualquier estructura con una acción propia. No pides permiso para asumir la responsabilidad en el momento crítico y conviertes el caos de la pista en tu hábitat natural.',
+    strengths: [
+      'Desequilibrio determinante en situaciones de 1v1 y finales apretados.',
+      'Creatividad espontánea que desordena defensas cerradas y marcas individuales.',
+      'Autoconfianza inquebrantable para decidir partidos cuando el plan falla.'
+    ],
+    limitations: [
+      'Tendencia a forzar acciones individuales cuando existe una opción de pase más limpia.',
+      'Puede desconectarse del ritmo colectivo si pasa varios minutos sin tocar balón.'
+    ]
+  },
+  mundial_restrictivo: {
+    key: 'mundial_restrictivo',
+    name: 'Mundial restrictivo',
+    axisTag: 'PRECISIÓN SISTÉMICA · DISCIPLINA TÁCTICA',
+    badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+    accentHex: '#38bdf8',
+    summary: 'Encuentras tu máxima potencia dentro de una estructura clara, exigente y coordinada. Dominas los tiempos, las coberturas y las reglas del bloque para asfixiar al rival y hacer que cada movimiento del equipo encaje con precisión quirúrgica.',
+    strengths: [
+      'Fiabilidad táctica absoluta en cierres, rotaciones y defensa posicional.',
+      'Gran capacidad para ejecutar planes complejos bajo máxima presión competitiva.',
+      'Ordena al equipo en momentos de descontrol y sostiene la ventaja.'
+    ],
+    limitations: [
+      'Menor margen de improvisación cuando el partido se rompe y exige caos creativo.',
+      'Puede tardar en adaptarse si el contexto obliga a abandonar el plan establecido.'
+    ]
+  },
+  individualista_restrictivo: {
+    key: 'individualista_restrictivo',
+    name: 'Individualista restrictivo',
+    axisTag: 'OBSESIÓN POR EL ARMA · EJECUCIÓN IMPLACABLE',
+    badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
+    accentHex: '#f43f5e',
+    summary: 'Forjas tu identidad competitiva a través de la repetición obsesiva, la exigencia personal y el perfeccionamiento de tus propias armas. Cuanto más estrecho es el margen y más dura la restricción, más letal y enfocado se vuelve tu rendimiento.',
+    strengths: [
+      'Mentalidad competitiva férrea y resiliencia extrema ante el error o la suplencia.',
+      'Ejecución clínica y contundente en tus zonas y gestos de especialidad.',
+      'Autoexigencia constante que eleva el listón competitivo de todo el vestuario.'
+    ],
+    limitations: [
+      'Rigidez para soltar el control o delegar protagonismo en fases de juego asociado.',
+      'Puede caer en una autoexigencia excesiva que tense la toma de decisiones.'
+    ]
+  }
+};
+
+const EGO_TEST_QUESTIONS = [
+  {
+    id: 1,
+    context: 'Gestión del banquillo',
+    text: 'El entrenador te sienta en el banquillo en un partido clave porque considera que hoy no encajas con su planteamiento inicial. ¿Cómo reaccionas?',
+    options: [
+      { id: 'A', label: 'Analizo desde fuera los espacios que deja el rival para demostrar, en cuanto entre, cómo conectar mejor al equipo.', h: -1.6, v: 1.4 },
+      { id: 'B', label: 'Acepto la decisión con disciplina, estudio cada consigna del banquillo y me preparo para cumplir el rol exacto que me pida.', h: -1.4, v: -1.6 },
+      { id: 'C', label: 'Me enciendo por dentro y pienso en entrar a pista para romper el partido con una jugada mía imposible de ignorar.', h: 1.6, v: 1.5 },
+      { id: 'D', label: 'Convierto la rabia en foco frío: repaso mentalmente mis mejores recursos para ejecutarlos sin fallo en mi primera intervención.', h: 1.5, v: -1.5 }
+    ]
+  },
+  {
+    id: 2,
+    context: 'Decisión en el área rival',
+    text: 'Tiras a puerta en una contra clara, el portero la para y un compañero te recrimina que él estaba completamente solo al segundo palo. ¿Qué le respondes?',
+    options: [
+      { id: 'A', label: '«Tenías mejor ángulo; en la próxima leo tu desmarque antes y te la dejo limpia para empujarla».', h: -1.7, v: 0.9 },
+      { id: 'B', label: '«Vi hueco para finalizar y lo intenté; si vuelve a pasar, buscaré cómo atraer al cierre para liberarte».', h: -0.6, v: 1.5 },
+      { id: 'C', label: '«Tenía tiro franco y asumí la responsabilidad; si vuelvo a tener ese espacio, volveré a disparar».', h: 1.7, v: 1.2 },
+      { id: 'D', label: '«En esa zona mi porcentaje de acierto es alto; la próxima vez ajustaré mejor el golpeo para que entre».', h: 1.5, v: -1.4 }
+    ]
+  },
+  {
+    id: 3,
+    context: 'Responsabilidad tras el error',
+    text: 'Tu equipo pierde por un gol en el último minuto y sabes que el fallo decisivo nació de una pérdida tuya. ¿Qué haces al terminar?',
+    options: [
+      { id: 'A', label: 'Reviso con el grupo qué línea de pase faltó o cómo podemos escalonarnos mejor para que no vuelva a ocurrir.', h: -1.6, v: -0.8 },
+      { id: 'B', label: 'Asumo el error sin excusas y me impongo sesiones extra para blindar esa acción técnica hasta dominarla.', h: 1.4, v: -1.7 },
+      { id: 'C', label: 'Propongo variantes creativas para salir de esa presión rival sin quedarnos encorsetados la próxima jornada.', h: -1.2, v: 1.6 },
+      { id: 'D', label: 'Me quedo con la espina clavada y busco revancha inmediata asumiendo más balón en el siguiente partido.', h: 1.6, v: 1.1 }
+    ]
+  },
+  {
+    id: 4,
+    context: 'Protagonismo ajeno en racha',
+    text: 'Un compañero empieza a acaparar casi todas las jugadas ofensivas y, además, le está funcionando y está marcando. ¿Cómo reaccionas?',
+    options: [
+      { id: 'A', label: 'Ajusto mis desmarques para arrastrar marcas y darle todavía más ventaja mientras dure su racha.', h: -1.8, v: 0.7 },
+      { id: 'B', label: 'Mantengo mi posición y mis coberturas defensivas con rigor para equilibrar el riesgo que asume arriba.', h: -1.3, v: -1.6 },
+      { id: 'C', label: 'Aprovecho que toda la defensa le vigila a él para aparecer por sorpresa y reclamar mi propio gol.', h: 1.3, v: 1.6 },
+      { id: 'D', label: 'Subo mi nivel de exigencia individual para competirle de tú a tú y demostrar que yo también decido partidos.', h: 1.7, v: -0.9 }
+    ]
+  },
+  {
+    id: 5,
+    context: 'Neutralización de tu mejor recurso',
+    text: 'Tu mejor arma ofensiva deja de funcionar porque los rivales ya la conocen y te cierran siempre ese perfil. ¿Qué haces?',
+    options: [
+      { id: 'A', label: 'Uso esa fijación como cebo para filtrar pases decisivos a los compañeros que quedan libres.', h: -1.7, v: 1.3 },
+      { id: 'B', label: 'Improviso una variante nueva en pleno partido combinando fintas o cambiando de zona sin aviso.', h: 1.4, v: 1.8 },
+      { id: 'C', label: 'Me ciño a rotaciones más simples y seguras dentro del sistema hasta que el equipo desgaste su bloque.', h: -1.4, v: -1.5 },
+      { id: 'D', label: 'Perfecciono los detalles de ejecución y el timing de mi arma hasta hacerla imparable incluso sabiendo lo que haré.', h: 1.6, v: -1.7 }
+    ]
+  },
+  {
+    id: 6,
+    context: 'Últimos 40 segundos con empate',
+    text: 'Faltan 40 segundos, vais empatados y tenéis saque de banda en campo rival sin tiempo muerto disponible. ¿Qué buscas hacer?',
+    options: [
+      { id: 'A', label: 'Pedir el balón para encarar mi 1v1 y sacar un disparo o una falta peligrosa por iniciativa propia.', h: 1.6, v: 1.4 },
+      { id: 'B', label: 'Marcar con un gesto una jugada ensayada conocida por todos para asegurar un remate limpio y ordenado.', h: -1.5, v: -1.6 },
+      { id: 'C', label: 'Leer dónde bascula tarde la defensa y lanzar un pase inesperado al espacio libre aunque no esté ensayado.', h: -1.4, v: 1.7 },
+      { id: 'D', label: 'Colocarme en mi zona óptima de finalización y exigir el balón en ventaja para ejecutar mi tiro más fiable.', h: 1.5, v: -1.3 }
+    ]
+  },
+  {
+    id: 7,
+    context: 'Orden táctica vs. oportunidad clara',
+    text: 'El plan es conservar el balón y enfriar el ritmo, pero ves un pasillo abierto para romper líneas en conducción. ¿Qué decides?',
+    options: [
+      { id: 'A', label: 'Respeto la consigna colectiva: aseguro la posesión y mantengo la estructura del equipo.', h: -1.5, v: -1.7 },
+      { id: 'B', label: 'Ataco el pasillo para atraer rivales y soltarla al compañero que queda liberado en el lado débil.', h: -1.2, v: 1.5 },
+      { id: 'C', label: 'Rompo líneas en velocidad sin dudar: si el rival deja esa puerta abierta, voy a castigarla yo.', h: 1.7, v: 1.6 },
+      { id: 'D', label: 'Solo rompo si la jugada encaja con mi patrón seguro de ataque; si no, protejo mi zona con disciplina.', h: 0.9, v: -1.4 }
+    ]
+  },
+  {
+    id: 8,
+    context: 'Desajuste defensivo del bloque',
+    text: 'Un compañero pierde su marca por segunda vez seguida y te deja en inferioridad 2 contra 1 atrás. ¿Cuál es tu reacción inmediata?',
+    options: [
+      { id: 'A', label: 'Temporizo cerrando línea de pase y le indico con claridad qué carril debe recuperar para recomponer el bloque.', h: -1.6, v: -1.3 },
+      { id: 'B', label: 'Amago con saltar al poseedor para engañarle, interceptar el pase y lanzar yo mismo la transición.', h: 1.1, v: 1.5 },
+      { id: 'C', label: 'Me centro en ganar mi duelo directo a toda costa; si me toca defender a dos, asumo el reto físico.', h: 1.6, v: -1.1 },
+      { id: 'D', label: 'Reorganizo las permutas sobre la marcha con el cierre y el portero para tapar el hueco con ingenio.', h: -1.5, v: 1.4 }
+    ]
+  },
+  {
+    id: 9,
+    context: 'Preparación semanal del entrenamiento',
+    text: 'Tienes 30 minutos libres antes o después de la sesión colectiva del equipo. ¿En qué los inviertes preferentemente?',
+    options: [
+      { id: 'A', label: 'Repetir de forma metódica mi gesto técnico principal (control orientado, tiro o pase tenso) hasta automatizarlo.', h: 1.5, v: -1.8 },
+      { id: 'B', label: 'Probar regates, controles creativos y finalizaciones poco habituales en situaciones improvisadas.', h: 1.4, v: 1.7 },
+      { id: 'C', label: 'Ensayar paredes, movimientos sin balón y sincronización de tiempos con uno o dos compañeros.', h: -1.7, v: 1.1 },
+      { id: 'D', label: 'Repasar salidas de presión, estrategia a balón parado y automatismos tácticos del equipo.', h: -1.6, v: -1.6 }
+    ]
+  },
+  {
+    id: 10,
+    context: 'Tensión interna en el descanso',
+    text: 'En el descanso vais perdiendo y hay reproches en el vestuario porque nadie se entiende en la salida de balón. ¿Qué aportas?',
+    options: [
+      { id: 'A', label: 'Propongo simplificar roles: cada uno en su carril y salidas claras sin pérdidas innecesarias.', h: -1.5, v: -1.7 },
+      { id: 'B', label: 'Señalo dónde está la superioridad numérica y cómo podemos mover al rival con apoyos más fluidos.', h: -1.6, v: 1.4 },
+      { id: 'C', label: 'Pido que me busquen en situaciones de ventaja para desatascar el marcador con acciones individuales.', h: 1.7, v: 1.1 },
+      { id: 'D', label: 'Exijo máxima intensidad en los duelos individuales: antes que la táctica, cada uno debe ganar su marca.', h: 1.5, v: -1.4 }
+    ]
+  },
+  {
+    id: 11,
+    context: 'Juego de 5v4 (portero-jugador)',
+    text: 'El equipo activa el ataque de 5v4 para remontar en los últimos minutos. ¿Qué papel te sale de forma más natural?',
+    options: [
+      { id: 'A', label: 'Mover el balón con paciencia siguiendo el circuito marcado hasta encontrar el segundo palo exacto.', h: -1.5, v: -1.6 },
+      { id: 'B', label: 'Acelerar la circulación con pases verticales inesperados y cambios de orientación creativos.', h: -1.4, v: 1.6 },
+      { id: 'C', label: 'Buscar mi perfil de disparo exterior o ruptura individual en cuanto el defensor dude medio segundo.', h: 1.6, v: -0.9 },
+      { id: 'D', label: 'Romper el esquema estático con una finta o pared improvisada para descolocar toda la zona.', h: 1.3, v: 1.7 }
+    ]
+  },
+  {
+    id: 12,
+    context: 'Cuando un socio falla una ocasión clara',
+    text: 'Filtras un pase perfecto que deja solo a un compañero ante el portero, pero falla el remate. ¿Qué pasa por tu cabeza?',
+    options: [
+      { id: 'A', label: 'Le animo al instante y busco cómo darle otra ventaja aún más cómoda para que recupere confianza.', h: -1.7, v: 1.0 },
+      { id: 'B', label: 'Pienso que si vuelvo a tener esa jugada en una zona parecida, esta vez la defino yo mismo.', h: 1.7, v: 1.2 },
+      { id: 'C', label: 'Analizo si el pase fue demasiado fuerte o rápido para ajustarlo con precisión la próxima vez.', h: -1.3, v: -1.5 },
+      { id: 'D', label: 'Me enfoco en la siguiente recuperación para volver a generar peligro sin perder concentración.', h: 1.1, v: -1.4 }
+    ]
+  },
+  {
+    id: 13,
+    context: 'Rival ultradefensivo encerrado atrás',
+    text: 'El rival se encierra en 10 metros sin dejar espacios interiores y el partido está atascado. ¿Cómo intentas abrirlo?',
+    options: [
+      { id: 'A', label: 'Con circulación ordenada de lado a lado, fijando pares y respetando las distancias hasta que basculen mal.', h: -1.6, v: -1.5 },
+      { id: 'B', label: 'Inventando apoyos falsos, paredes de espaldas y movimientos inesperados para desordenar su bloque.', h: -1.3, v: 1.7 },
+      { id: 'C', label: 'Encarando en 1v1 para romper por talento individual y obligarles a hacer ayudas.', h: 1.6, v: 1.6 },
+      { id: 'D', label: 'Buscando bloqueos limpios para habilitar mi disparo potente o jugada de especialidad.', h: 1.5, v: -1.4 }
+    ]
+  },
+  {
+    id: 14,
+    context: 'Evaluación personal tras una victoria',
+    text: 'Ganais un partido importante, pero sientes que apenas pudiste brillar ni imponer tu juego. ¿Con qué sensación te vas?',
+    options: [
+      { id: 'A', label: 'Satisfecho si cumplí con el trabajo táctico que necesitaba el equipo para sacar los tres puntos.', h: -1.6, v: -1.5 },
+      { id: 'B', label: 'Contento por la victoria, pero pensando en cómo encontrar más espacios para influir mejor en el juego colectivo.', h: -1.2, v: 1.3 },
+      { id: 'C', label: 'Inconforme: ganar sin haber dejado mi sello me empuja a entrenar más duro para ser decisivo.', h: 1.6, v: -1.4 },
+      { id: 'D', label: 'Con hambre de soltarme más en el próximo partido y asumir más protagonismo con balón.', h: 1.6, v: 1.5 }
+    ]
+  },
+  {
+    id: 15,
+    context: 'Libertad posicional en pista',
+    text: '¿En qué contexto táctico sientes que alcanzas tu versión más peligrosa como jugador de fútbol sala?',
+    options: [
+      { id: 'A', label: 'Con libertad para moverme por toda la pista leyendo dónde necesita el equipo superioridad y creatividad.', h: -1.5, v: 1.8 },
+      { id: 'B', label: 'Con libertad total para encarar, improvisar y decidir en los últimos metros según mi instinto.', h: 1.7, v: 1.8 },
+      { id: 'C', label: 'En un sistema muy trabajado donde cada rotación, cobertura y ayuda está definida al milímetro.', h: -1.7, v: -1.8 },
+      { id: 'D', label: 'Con un rol específico y exigente donde pueda explotar una y otra vez mis mejores duelos y remates.', h: 1.6, v: -1.7 }
+    ]
+  },
+  {
+    id: 16,
+    context: 'Tu fuente principal de evolución',
+    text: 'Cuando piensas en dar el siguiente salto competitivo esta temporada, ¿qué es lo que realmente te mueve?',
+    options: [
+      { id: 'A', label: 'Convertirme en un jugador imprevisible capaz de resolver cualquier escenario por talento propio.', h: 1.6, v: 1.6 },
+      { id: 'B', label: 'Dominar el juego colectivo con tal claridad que todo el equipo juegue al ritmo que yo marco.', h: -1.7, v: 1.4 },
+      { id: 'C', label: 'Ser la pieza más fiable, disciplinada y competitiva dentro de la estructura táctica del club.', h: -1.6, v: -1.7 },
+      { id: 'D', label: 'Perfeccionar mis armas personales con obsesión hasta superar a cualquier rival directo en mi puesto.', h: 1.7, v: -1.7 }
+    ]
+  }
+];
+
+// ============================================================================
 // 3. ESTADO GLOBAL Y CACHÉ SEGURA
 // ============================================================================
-const STORAGE_KEY_PREFIX = 'ego_futsal_neomakakos_v9_';
+const STORAGE_KEY_PREFIX = 'ego_futsal_neomakakos_v10_';
 const uidText = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 let state = {
@@ -289,7 +544,16 @@ let state = {
   synergies: [],
   synergy_players: [],
   rebirth_history: [],
-  change_requests: [],
+  ego_test_results: [],
+  egoTestUi: {
+    mode: 'overview', // 'overview' | 'taking' | 'result'
+    targetPlayerId: null,
+    currentStep: 0,
+    answers: {},
+    activeResultId: null,
+    compareResultId: null,
+    adminFilterPlayerId: 'all'
+  },
   app_settings: [],
   selRadarId: null,
   selRadarCompareId: null,
@@ -556,7 +820,7 @@ let realtimeChannel = null;
 function setupRealtime() {
   if (!sb) return;
   if (realtimeChannel) { sb.removeChannel(realtimeChannel); realtimeChannel = null; }
-  const tables = ['players', 'player_availability_logs', 'player_ovr_snapshots', 'weapons', 'matches', 'match_contributions', 'lineups', 'synergies', 'synergy_players', 'rebirth_history', 'change_requests', 'team_members', 'profiles'];
+  const tables = ['players', 'player_availability_logs', 'player_ovr_snapshots', 'weapons', 'matches', 'match_contributions', 'lineups', 'synergies', 'synergy_players', 'rebirth_history', 'ego_test_results', 'team_members', 'profiles'];
   const ch = sb.channel('ego-neomakakos-live-' + Date.now());
   tables.forEach(t => ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => syncAll()));
   ch.subscribe();
@@ -570,7 +834,7 @@ async function syncAll() {
     const tid = state.activeTeamId;
     if (!tid) return;
 
-    const [pRes, avLogsRes, ovrSnapRes, wRes, lRes, mRes, mcRes, sRes, spRes, rRes, crRes, tmRes, prRes] = await Promise.all([
+    const [pRes, avLogsRes, ovrSnapRes, wRes, lRes, mRes, mcRes, sRes, spRes, rRes, etRes, tmRes, prRes] = await Promise.all([
       sb.from('players').select('*').eq('team_id', tid),
       sb.from('player_availability_logs').select('*').eq('team_id', tid).order('created_at', { ascending: false }).limit(200),
       sb.from('player_ovr_snapshots').select('*').eq('team_id', tid).order('recorded_at', { ascending: true }),
@@ -581,7 +845,7 @@ async function syncAll() {
       sb.from('synergies').select('*').eq('team_id', tid),
       sb.from('synergy_players').select('*'),
       sb.from('rebirth_history').select('*').eq('team_id', tid).order('generation', { ascending: false }),
-      sb.from('change_requests').select('*').eq('team_id', tid).order('created_at', { ascending: false }),
+      sb.from('ego_test_results').select('*').eq('team_id', tid).order('taken_at', { ascending: false }),
       sb.from('team_members').select('*').eq('team_id', tid),
       sb.from('profiles').select('*')
     ]);
@@ -604,7 +868,7 @@ async function syncAll() {
     if (sRes.data) state.synergies = sRes.data;
     if (spRes.data) state.synergy_players = spRes.data;
     if (rRes.data) state.rebirth_history = rRes.data;
-    if (!crRes.error && crRes.data) state.change_requests = crRes.data;
+    if (!etRes.error && etRes.data) state.ego_test_results = etRes.data;
     if (tmRes.data) state.team_members = tmRes.data;
     if (prRes.data) state.profiles = prRes.data;
 
@@ -647,6 +911,8 @@ function startDemo() {
 
 function changeDemoRole(r) {
   state.role = r;
+  state.egoTestUi.mode = 'overview';
+  state.egoTestUi.activeResultId = null;
   refreshHeaderInfo();
   renderView();
 }
@@ -683,9 +949,7 @@ function seedDemo() {
     { id: 'mc1', team_id: state.activeTeamId, match_id: 'm1', player_id: 'p3', goals: 3, assists: 2, started: true, appearances: true, mvp: true },
     { id: 'mc2', team_id: state.activeTeamId, match_id: 'm2', player_id: 'p3', goals: 1, assists: 2, started: true, appearances: true, mvp: false }
   ];
-  state.change_requests = [
-    { id: 'cr1', team_id: state.activeTeamId, author_name: 'Isagi Yoichi', player_id: 'p3', msg_type: 'Ego-Aviso', title: 'Presión alta tras pérdida en campo rival', message: 'Si cerramos las líneas de pase interior en los primeros 3 segundos robamos arriba.', status: 'open', created_at: nowIso }
-  ];
+  state.ego_test_results = [];
   saveCache();
 }
 
@@ -697,7 +961,7 @@ function saveCache() {
       player_availability_logs: state.player_availability_logs, player_ovr_snapshots: state.player_ovr_snapshots,
       weapons: state.weapons, lineups: state.lineups, matches: state.matches, match_contributions: state.match_contributions,
       synergies: state.synergies, synergy_players: state.synergy_players, rebirth_history: state.rebirth_history,
-      change_requests: state.change_requests, team_members: state.team_members, profiles: state.profiles,
+      ego_test_results: state.ego_test_results, team_members: state.team_members, profiles: state.profiles,
       dashFormation: state.dashFormation,
       boardCoords: state.boardCoords, boardRivals: state.boardRivals, boardShowRivals: state.boardShowRivals, boardBall: state.boardBall
     }));
@@ -720,7 +984,7 @@ function loadCache() {
     state.synergies = data.synergies || state.synergies;
     state.synergy_players = data.synergy_players || state.synergy_players;
     state.rebirth_history = data.rebirth_history || state.rebirth_history;
-    state.change_requests = data.change_requests || state.change_requests;
+    state.ego_test_results = data.ego_test_results || state.ego_test_results;
     state.team_members = data.team_members || state.team_members;
     state.profiles = data.profiles || state.profiles;
     if (Array.isArray(data.boardCoords) && data.boardCoords.length === 5) state.boardCoords = data.boardCoords;
@@ -755,7 +1019,7 @@ const MODULES = {
   matches: ['MÓDULO 10 · ACTAS OFICIALES', 'Partidos y Rendimiento'],
   weapons: ['MÓDULO 11 · HABILIDADES ESPECIALES', 'Armas Dinámicas'],
   rebirth: ['MÓDULO 12 · GENERACIONES', 'Legado y Rebirth'],
-  requests: ['MÓDULO 13 · TABLÓN EGO', 'Solicitudes y Ego-Mensajes'],
+  ego_test: ['MÓDULO 13 · DIAGNÓSTICO DE MENTALIDAD', 'EGO TEST · Cuadrantes de Mentalidad'],
   halloffame: ['MÓDULO 14 · LEGADO HISTÓRICO', 'Salón de Leyendas y Trofeos'],
   individual_history: ['MÓDULO 15 · EXPEDIENTE PROFESIONAL', 'Historial Individual del Jugador'],
   users: ['MÓDULO 16 · CONTROL DE ACCESO', 'Gestión de Usuarios y Permisos']
@@ -785,6 +1049,7 @@ function refreshHeaderInfo() {
 }
 
 function go(m) {
+  if (!MODULES[m]) m = 'dashboard';
   if (m === 'users' && !isAdmin()) {
     toast('Acceso denegado: Se requieren privilegios de Administrador', 'error');
     return;
@@ -814,7 +1079,7 @@ function renderView() {
     availability: viewAvailability, training: viewTraining,
     radar: viewRadar, board: viewTacticalBoard, simulator: viewSimulator, chemistry: viewChemistry,
     matches: viewMatches, weapons: viewWeapons, rebirth: viewRebirth,
-    requests: viewRequests, halloffame: viewHallOfFame, individual_history: viewIndividualHistory, users: viewUsers
+    ego_test: viewEgoTest, halloffame: viewHallOfFame, individual_history: viewIndividualHistory, users: viewUsers
   };
   box.innerHTML = (map[state.route] || viewDashboard)();
   
@@ -832,7 +1097,7 @@ function renderView() {
 }
 
 // ============================================================================
-// FUNCIONES DE RENDERIZADO DE TODOS LOS MÓDULOS Y CORRECCIONES
+// FUNCIONES DE RENDERIZADO DE TODOS LOS MÓDULOS
 // ============================================================================
 
 // --- 01. DASHBOARD ---
@@ -945,7 +1210,6 @@ function viewDashboard() {
   const availCount = state.players.filter(p => getPAvailability(p).status === 'available').length;
 
   const ranked = [...metrics].sort((a, b) => b.m.salary - a.m.salary);
-  const maxSalary = ranked[0]?.m.salary || 1;
   const last5 = state.matches.slice(0, 5);
 
   return `
@@ -1011,8 +1275,8 @@ function viewDashboard() {
             <h3 class="font-display text-base font-bold text-white">👑 Radar de Líderes NEL</h3>
             <p class="text-[11px] text-slate-400">El jugador #1 del club en cada atributo individual</p>
           </div>
-          <button onclick="go('board')" class="px-2.5 py-1 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-xs uppercase hover:bg-ego-cyan/25 transition">
-            Pizarra 40×20 →
+          <button onclick="go('ego_test')" class="px-2.5 py-1 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-xs uppercase hover:bg-ego-cyan/25 transition">
+            Ego Test →
           </button>
         </div>
         <div class="flex justify-center my-1">
@@ -1092,7 +1356,7 @@ function viewMarket() {
     </div>`;
 }
 
-// --- 03. PLANTILLA Y SALARIOS (CON IMÁGENES VISIBLES Y EDICIÓN COMPLETA) ---
+// --- 03. PLANTILLA Y SALARIOS ---
 function viewSquad() {
   return `
     <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
@@ -1185,7 +1449,7 @@ function openPlayerModal(playerId = null) {
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="sm:col-span-2">
           <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Nombre del Jugador</label>
-          <input id="pl-name" type="text" required value="${escapeHtml(p?.name || '')}" placeholder="Ej. Isagi Yoichi" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
+          <input id="pl-name" type="text" required value="${escapeHtml(p?.name || '')}" placeholder="Ej. Jugador NEL" class="w-full bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-sm text-white" />
         </div>
         <div>
           <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Dorsal</label>
@@ -1884,7 +2148,7 @@ function drawRadarCanvas(canvasId, playerIdA, playerIdB) {
   }
 }
 
-// --- 07. PIZARRA TÁCTICA 40x20 (ARRASTRE TÁCTIL Y BALÓN FUNCIONAL) ---
+// --- 07. PIZARRA TÁCTICA 40x20 ---
 function viewTacticalBoard() {
   return `
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
@@ -2500,157 +2764,784 @@ function triggerRebirthModal() {
   }
 }
 
-// --- 13. EGO-MENSAJES & SOLICITUDES (FUNCIONAL CON ENVÍO, ESTADO Y BORRADO) ---
-function viewRequests() {
-  const reqs = state.change_requests || [];
-  const defaultAuthor = getLinkedPlayer()?.name || state.profile?.display_name || 'Egoísta';
-  const canPost = state.role === 'admin' || state.role === 'player';
+// ============================================================================
+// 13. EGO TEST (FÓRMULA DE EJES INDEPENDIENTES, CUADRANTES E HISTORIAL)
+// ============================================================================
+/**
+ * Fórmula documentada de puntuación del EGO TEST:
+ * 1. Cada una de las 16 preguntas aporta puntuaciones independientes en dos ejes:
+ *    - Eje Horizontal h_i in [-2, +2]: valores negativos = Mundial, positivos = Individualista.
+ *    - Eje Vertical v_i in [-2, +2]: valores positivos = Libre, negativos = Restrictivo.
+ * 2. Se suman los valores de las 16 respuestas y se normalizan al rango [-1, +1]:
+ *    axis_horizontal = sum(h_i) / max_abs_h
+ *    axis_vertical   = sum(v_i) / max_abs_v
+ * 3. Se transforman ambos ejes a probabilidades direccionales p_ind y p_lib en [0, 1]:
+ *    p_ind = (axis_horizontal + 1) / 2   (0 = 100% Mundial, 1 = 100% Individualista)
+ *    p_lib = (axis_vertical + 1) / 2     (0 = 100% Restrictivo, 1 = 100% Libre)
+ * 4. La afinidad bruta de cada cuadrante combina los dos ejes independientes con un
+ *    suavizado eps = 0.04 para que ningún cuadrante quede anulado artificialmente y
+ *    los resultados sean comparables entre jugadores:
+ *    - Mundial libre:             (1 - p_ind + eps) * (p_lib + eps)
+ *    - Individualista libre:      (p_ind + eps)     * (p_lib + eps)
+ *    - Mundial restrictivo:       (1 - p_ind + eps) * (1 - p_lib + eps)
+ *    - Individualista restrictivo:(p_ind + eps)     * (1 - p_lib + eps)
+ * 5. Se normalizan sobre la suma total y se redondean a enteros ajustando el resto
+ *    al cuadrante de mayor peso para garantizar que los 4 porcentajes sumen siempre 100%.
+ */
+function computeEgoTestEvaluation(answersMap) {
+  let sumH = 0;
+  let sumV = 0;
+  let maxAbsH = 0;
+  let maxAbsV = 0;
+  const serializedAnswers = [];
+
+  for (const q of EGO_TEST_QUESTIONS) {
+    const chosenId = answersMap[q.id];
+    const opt = q.options.find(o => o.id === chosenId);
+    if (!opt) throw new Error(`Falta responder la pregunta ${q.id}`);
+
+    const qMaxH = Math.max(...q.options.map(o => Math.abs(o.h)));
+    const qMaxV = Math.max(...q.options.map(o => Math.abs(o.v)));
+    maxAbsH += qMaxH;
+    maxAbsV += qMaxV;
+    sumH += opt.h;
+    sumV += opt.v;
+
+    serializedAnswers.push({
+      question_id: q.id,
+      option_id: opt.id,
+      h: opt.h,
+      v: opt.v
+    });
+  }
+
+  const axisHorizontal = Number(Math.max(-1, Math.min(1, sumH / (maxAbsH || 1))).toFixed(4));
+  const axisVertical = Number(Math.max(-1, Math.min(1, sumV / (maxAbsV || 1))).toFixed(4));
+
+  const pInd = (axisHorizontal + 1) / 2;
+  const pLib = (axisVertical + 1) / 2;
+  const eps = 0.04;
+
+  const rawQuadrants = {
+    mundial_libre: (1 - pInd + eps) * (pLib + eps),
+    individualista_libre: (pInd + eps) * (pLib + eps),
+    mundial_restrictivo: (1 - pInd + eps) * (1 - pLib + eps),
+    individualista_restrictivo: (pInd + eps) * (1 - pLib + eps)
+  };
+
+  const totalRaw = Object.values(rawQuadrants).reduce((a, b) => a + b, 0);
+  const exactPcts = {};
+  const floored = {};
+  let floorSum = 0;
+
+  for (const k of Object.keys(rawQuadrants)) {
+    exactPcts[k] = (rawQuadrants[k] / totalRaw) * 100;
+    floored[k] = Math.floor(exactPcts[k]);
+    floorSum += floored[k];
+  }
+
+  // Distribuir los puntos decimales restantes para que la suma sea exactamente 100%
+  let remainder = 100 - floorSum;
+  const sortedByFraction = Object.keys(rawQuadrants).sort(
+    (a, b) => (exactPcts[b] - floored[b]) - (exactPcts[a] - floored[a])
+  );
+  for (let i = 0; i < remainder; i++) {
+    floored[sortedByFraction[i % sortedByFraction.length]] += 1;
+  }
+
+  // Determinar cuadrante dominante coherente con los ejes y porcentajes
+  const dominantKey = Object.keys(rawQuadrants).sort(
+    (a, b) => rawQuadrants[b] - rawQuadrants[a]
+  )[0];
+
+  return {
+    dominantKey,
+    dominantEgo: EGO_PROFILES[dominantKey].name,
+    axisHorizontal,
+    axisVertical,
+    percentages: floored,
+    rawAxes: {
+      sum_h: Number(sumH.toFixed(2)),
+      max_abs_h: Number(maxAbsH.toFixed(2)),
+      sum_v: Number(sumV.toFixed(2)),
+      max_abs_v: Number(maxAbsV.toFixed(2)),
+      pct_mundial: Math.round((1 - pInd) * 100),
+      pct_individualista: Math.round(pInd * 100),
+      pct_libre: Math.round(pLib * 100),
+      pct_restrictivo: Math.round((1 - pLib) * 100)
+    },
+    answers: serializedAnswers
+  };
+}
+
+function getEgoProfileByName(dominantName) {
+  return Object.values(EGO_PROFILES).find(p => p.name === dominantName) || EGO_PROFILES.mundial_libre;
+}
+
+function renderEgoQuadrantChart(axisH, axisV, compareResult = null) {
+  // Coordenadas en SVG 360x360, centro en (180, 180), radio útil 130px
+  const cx = 180;
+  const cy = 180;
+  const span = 128;
+  const px = Math.round((cx + Number(axisH) * span) * 10) / 10;
+  const py = Math.round((cy - Number(axisV) * span) * 10) / 10;
+
+  let prevPointSvg = '';
+  if (compareResult) {
+    const ppx = Math.round((cx + Number(compareResult.axis_horizontal) * span) * 10) / 10;
+    const ppy = Math.round((cy - Number(compareResult.axis_vertical) * span) * 10) / 10;
+    prevPointSvg = `
+      <line x1="${ppx}" y1="${ppy}" x2="${px}" y2="${py}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" />
+      <circle cx="${ppx}" cy="${ppy}" r="6" fill="#091122" stroke="#38bdf8" stroke-width="2.5" />
+      <text x="${ppx}" y="${ppy - 10}" text-anchor="middle" fill="#38bdf8" font-size="9" font-family="Rajdhani, sans-serif" font-weight="700">INTENTO #${compareResult.attempt_number || 1}</text>
+    `;
+  }
 
   return `
-    <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h3 class="font-display text-xl font-bold text-white">📢 Tablón Ego & Ego-Mensajes</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Mensajes tácticos, retos y solicitudes de la plantilla en tiempo real.</p>
+    <div class="w-full flex flex-col items-center">
+      <svg viewBox="0 0 360 360" class="w-full max-w-[360px] h-auto select-none">
+        <defs>
+          <radialGradient id="egoSpot" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Cuadrantes de fondo -->
+        <rect x="34" y="34" width="146" height="146" rx="10" fill="rgba(16, 185, 129, 0.07)" stroke="rgba(16, 185, 129, 0.2)" />
+        <rect x="180" y="34" width="146" height="146" rx="10" fill="rgba(251, 191, 36, 0.08)" stroke="rgba(251, 191, 36, 0.22)" />
+        <rect x="34" y="180" width="146" height="146" rx="10" fill="rgba(56, 189, 248, 0.07)" stroke="rgba(56, 189, 248, 0.2)" />
+        <rect x="180" y="180" width="146" height="146" rx="10" fill="rgba(244, 63, 94, 0.07)" stroke="rgba(244, 63, 94, 0.2)" />
+
+        <!-- Anillos de referencia -->
+        <circle cx="180" cy="180" r="64" fill="none" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 3" />
+        <circle cx="180" cy="180" r="128" fill="none" stroke="rgba(148,163,184,0.18)" stroke-dasharray="4 4" />
+
+        <!-- Ejes principales -->
+        <line x1="26" y1="180" x2="334" y2="180" stroke="#475569" stroke-width="1.5" />
+        <line x1="180" y1="26" x2="180" y2="334" stroke="#475569" stroke-width="1.5" />
+
+        <!-- Etiquetas de los extremos de eje -->
+        <text x="180" y="18" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Orbitron, sans-serif" font-weight="700">LIBRE</text>
+        <text x="180" y="352" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="Orbitron, sans-serif" font-weight="700">RESTRICTIVO</text>
+        <text x="14" y="184" text-anchor="start" fill="#e2e8f0" font-size="10" font-family="Orbitron, sans-serif" font-weight="700">MUNDIAL</text>
+        <text x="346" y="184" text-anchor="end" fill="#e2e8f0" font-size="10" font-family="Orbitron, sans-serif" font-weight="700">INDIV.</text>
+
+        <!-- Etiquetas de cuadrantes -->
+        <text x="44" y="52" fill="#34d399" font-size="10" font-family="Rajdhani, sans-serif" font-weight="700">MUNDIAL LIBRE</text>
+        <text x="316" y="52" text-anchor="end" fill="#fbbf24" font-size="10" font-family="Rajdhani, sans-serif" font-weight="700">INDIVIDUALISTA LIBRE</text>
+        <text x="44" y="316" fill="#38bdf8" font-size="10" font-family="Rajdhani, sans-serif" font-weight="700">MUNDIAL RESTRICTIVO</text>
+        <text x="316" y="316" text-anchor="end" fill="#fb7185" font-size="10" font-family="Rajdhani, sans-serif" font-weight="700">INDIVIDUALISTA RESTRICTIVO</text>
+
+        <!-- Proyección al punto del jugador -->
+        <line x1="${px}" y1="180" x2="${px}" y2="${py}" stroke="rgba(251, 191, 36, 0.35)" stroke-width="1" stroke-dasharray="2 2" />
+        <line x1="180" y1="${py}" x2="${px}" y2="${py}" stroke="rgba(251, 191, 36, 0.35)" stroke-width="1" stroke-dasharray="2 2" />
+
+        ${prevPointSvg}
+
+        <!-- Posición actual del jugador -->
+        <circle cx="${px}" cy="${py}" r="22" fill="url(#egoSpot)" />
+        <circle cx="${px}" cy="${py}" r="8" fill="#fbbf24" stroke="#03060d" stroke-width="2.5" />
+      </svg>
+      ${compareResult ? `
+        <div class="flex items-center gap-4 text-[11px] font-tactical text-slate-300 mt-1">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-ego-cyan inline-block"></span> Resultado Actual</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border-2 border-sky-400 bg-ego-panel inline-block"></span> Intento #${compareResult.attempt_number || 1} (${fmtShortDate(compareResult.taken_at)})</span>
         </div>
-        <span class="px-3 py-1 rounded-full bg-ego-bg border border-ego-border text-xs font-tactical text-ego-cyan">
-          ${reqs.length} ${reqs.length === 1 ? 'mensaje' : 'mensajes'}
+      ` : ''}
+    </div>
+  `;
+}
+
+function getVisibleEgoTestResults() {
+  const all = [...(state.ego_test_results || [])].sort(
+    (a, b) => new Date(b.taken_at) - new Date(a.taken_at)
+  );
+  if (isAdmin()) return all;
+  if (state.role === 'player') {
+    const linked = getLinkedPlayer();
+    return all.filter(r => r.user_id === state.user?.id || (linked && r.player_id === linked.id));
+  }
+  return [];
+}
+
+function startNewEgoTest(targetPlayerId = null) {
+  if (state.role === 'fan' || state.mode === 'offline') {
+    toast('Los aficionados no tienen permiso para realizar el EGO TEST.', 'error');
+    return;
+  }
+
+  const linked = getLinkedPlayer();
+  let pid = targetPlayerId;
+
+  if (state.role === 'player') {
+    if (!linked) {
+      toast('Tu usuario aún no tiene una ficha de jugador vinculada. Pide a un Administrador que la asocie en Gestión de Usuarios.', 'warning');
+      return;
+    }
+    pid = linked.id;
+  } else if (isAdmin()) {
+    pid = pid || linked?.id || state.players[0]?.id || null;
+  }
+
+  if (!pid) {
+    toast('No hay ningún jugador disponible para vincular el test.', 'warning');
+    return;
+  }
+
+  state.egoTestUi = {
+    ...state.egoTestUi,
+    mode: 'taking',
+    targetPlayerId: pid,
+    currentStep: 0,
+    answers: {}
+  };
+  renderView();
+}
+
+function selectEgoTestAnswer(questionId, optionId) {
+  state.egoTestUi.answers[questionId] = optionId;
+  renderView();
+}
+
+function stepEgoTest(delta) {
+  const next = state.egoTestUi.currentStep + delta;
+  if (next >= 0 && next < EGO_TEST_QUESTIONS.length) {
+    state.egoTestUi.currentStep = next;
+    renderView();
+  }
+}
+
+function jumpToUnansweredEgoQuestion() {
+  const idx = EGO_TEST_QUESTIONS.findIndex(q => !state.egoTestUi.answers[q.id]);
+  if (idx !== -1) {
+    state.egoTestUi.currentStep = idx;
+    renderView();
+    toast(`Falta responder la pregunta ${idx + 1}`, 'warning');
+  }
+}
+
+async function submitEgoTest() {
+  if (state.role === 'fan' || state.mode === 'offline') {
+    toast('Permiso denegado para registrar resultados.', 'error');
+    return;
+  }
+
+  const unansweredCount = EGO_TEST_QUESTIONS.filter(q => !state.egoTestUi.answers[q.id]).length;
+  if (unansweredCount > 0) {
+    jumpToUnansweredEgoQuestion();
+    return;
+  }
+
+  const linked = getLinkedPlayer();
+  const targetPlayerId = state.role === 'player' ? linked?.id : state.egoTestUi.targetPlayerId;
+  if (!targetPlayerId) {
+    toast('No se pudo determinar la ficha del jugador vinculada.', 'error');
+    return;
+  }
+
+  let evalData;
+  try {
+    evalData = computeEgoTestEvaluation(state.egoTestUi.answers);
+  } catch (err) {
+    toast(err.message, 'error');
+    return;
+  }
+
+  const prevForPlayer = (state.ego_test_results || []).filter(r => r.player_id === targetPlayerId);
+  const attemptNumber = prevForPlayer.length + 1;
+  const nowIso = new Date().toISOString();
+
+  const recordPayload = {
+    team_id: state.activeTeamId,
+    player_id: targetPlayerId,
+    user_id: state.user?.id,
+    dominant_ego: evalData.dominantEgo,
+    axis_horizontal: evalData.axisHorizontal,
+    axis_vertical: evalData.axisVertical,
+    percentages: evalData.percentages,
+    raw_axes: evalData.rawAxes,
+    answers: evalData.answers,
+    attempt_number: attemptNumber,
+    taken_at: nowIso
+  };
+
+  let savedRow = { id: uidText('egotest'), ...recordPayload, created_at: nowIso };
+
+  if (sb && state.mode === 'supabase') {
+    const { data, error } = await sb.from('ego_test_results').insert(recordPayload).select().single();
+    if (error) {
+      toast('Error al guardar resultado en Supabase: ' + error.message, 'error');
+      return;
+    }
+    if (data) savedRow = data;
+  }
+
+  state.ego_test_results.unshift(savedRow);
+  saveCache();
+
+  const olderAttempt = prevForPlayer.sort((a, b) => new Date(b.taken_at) - new Date(a.taken_at))[0] || null;
+  state.egoTestUi = {
+    ...state.egoTestUi,
+    mode: 'result',
+    activeResultId: savedRow.id,
+    compareResultId: olderAttempt ? olderAttempt.id : null,
+    answers: {}
+  };
+
+  toast(`EGO TEST completado: ${evalData.dominantEgo}`, 'success');
+  renderView();
+}
+
+function openEgoTestResult(resultId) {
+  const visible = getVisibleEgoTestResults();
+  const target = visible.find(r => r.id === resultId);
+  if (!target) return;
+
+  const samePlayerPrev = visible
+    .filter(r => r.player_id === target.player_id && r.id !== target.id && new Date(r.taken_at) <= new Date(target.taken_at))
+    .sort((a, b) => new Date(b.taken_at) - new Date(a.taken_at))[0] || null;
+
+  state.egoTestUi.mode = 'result';
+  state.egoTestUi.activeResultId = target.id;
+  state.egoTestUi.compareResultId = samePlayerPrev ? samePlayerPrev.id : null;
+  renderView();
+}
+
+function viewEgoTest() {
+  if (state.role === 'fan' || state.mode === 'offline') {
+    return `
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-8 text-center">
+        <span class="inline-block px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 font-tactical text-xs uppercase mb-3">
+          Acceso Restringido · Rol Aficionado
         </span>
+        <h3 class="font-display text-xl font-bold text-white">Módulo EGO TEST Privado</h3>
+        <p class="text-sm text-slate-400 max-w-lg mx-auto mt-2">
+          El diagnóstico psicológico y táctico EGO TEST está reservado exclusivamente para los jugadores de la plantilla y el cuerpo técnico administrador.
+        </p>
+      </div>`;
+  }
+
+  if (state.egoTestUi.mode === 'taking') {
+    return renderEgoTestWizard();
+  }
+
+  if (state.egoTestUi.mode === 'result') {
+    return renderEgoTestResultView();
+  }
+
+  return renderEgoTestOverview();
+}
+
+function renderEgoTestWizard() {
+  const step = state.egoTestUi.currentStep;
+  const q = EGO_TEST_QUESTIONS[step];
+  const answeredCount = EGO_TEST_QUESTIONS.filter(item => Boolean(state.egoTestUi.answers[item.id])).length;
+  const pctProgress = Math.round((answeredCount / EGO_TEST_QUESTIONS.length) * 100);
+  const selectedOpt = state.egoTestUi.answers[q.id] || null;
+  const targetPlayer = state.players.find(p => p.id === state.egoTestUi.targetPlayerId);
+  const allAnswered = answeredCount === EGO_TEST_QUESTIONS.length;
+
+  return `
+    <div class="bg-ego-panel border border-ego-cyan/40 rounded-2xl p-6 mb-6 ego-glow">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-ego-border">
+        <div>
+          <span class="font-tactical text-xs uppercase tracking-widest text-ego-cyan">EVALUACIÓN TÁCTICA Y MENTAL · 16 ESCENARIOS</span>
+          <h3 class="font-display text-lg sm:text-xl font-bold text-white mt-0.5">
+            EGO TEST ${targetPlayer ? `· <span class="text-ego-cyan">${escapeHtml(targetPlayer.name)}</span>` : ''}
+          </h3>
+        </div>
+        <button onclick="state.egoTestUi.mode='overview';renderView()" class="px-3 py-1.5 rounded-xl bg-ego-card border border-ego-border text-xs font-tactical uppercase text-slate-300 hover:text-white">
+          ✕ Cancelar Test
+        </button>
       </div>
 
-      ${canPost ? `
-        <form onsubmit="submitEgoMessage(event)" class="p-4 rounded-2xl bg-ego-bg border border-ego-border mb-6 space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-[10px] font-tactical uppercase text-slate-400 mb-1">Tipo de Ego-Mensaje</label>
-              <select id="ego-msg-type" class="w-full bg-ego-panel border border-ego-border rounded-xl px-3 py-2 text-xs text-white">
-                <option value="Ego-Aviso">🔥 Ego-Aviso Táctico</option>
-                <option value="Desafío">⚔️ Desafío / Reto</option>
-                <option value="Solicitud">📝 Solicitud de Cambio</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[10px] font-tactical uppercase text-slate-400 mb-1">Autor / Jugador</label>
-              <input id="ego-msg-author" type="text" required value="${escapeHtml(defaultAuthor)}" class="w-full bg-ego-panel border border-ego-border rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-tactical uppercase text-slate-400 mb-1">Asunto / Titular</label>
-              <input id="ego-msg-title" type="text" required placeholder="Ej. Propuesta de presión 2-2" class="w-full bg-ego-panel border border-ego-border rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-[10px] font-tactical uppercase text-slate-400 mb-1">Mensaje</label>
-            <textarea id="ego-msg-body" rows="2" required placeholder="Escribe tu mensaje, planteamiento o solicitud..." class="w-full bg-ego-panel border border-ego-border rounded-xl p-3 text-xs text-white"></textarea>
-          </div>
-          <div class="flex justify-end">
-            <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">
-              Publicar Ego-Mensaje
-            </button>
-          </div>
-        </form>
-      ` : ''}
+      <!-- Indicador de progreso y selector rápido de preguntas -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between text-xs font-tactical mb-2">
+          <span class="text-slate-300">Pregunta <strong class="text-white">${step + 1}</strong> de ${EGO_TEST_QUESTIONS.length}</span>
+          <span class="text-ego-cyan font-bold">${answeredCount}/16 respondidas (${pctProgress}%)</span>
+        </div>
+        <div class="w-full h-2.5 bg-ego-bg rounded-full overflow-hidden border border-ego-border mb-3">
+          <div class="bg-gradient-to-r from-ego-blue to-ego-cyan h-full transition-all duration-300" style="width: ${pctProgress}%"></div>
+        </div>
+        <div class="grid grid-cols-8 sm:grid-cols-16 gap-1.5">
+          ${EGO_TEST_QUESTIONS.map((item, idx) => {
+            const isDone = Boolean(state.egoTestUi.answers[item.id]);
+            const isCurr = idx === step;
+            const cls = isCurr
+              ? 'bg-ego-cyan text-slate-950 border-ego-cyan font-black'
+              : isDone
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                : 'bg-ego-bg text-slate-400 border-ego-border hover:border-slate-500';
+            return `<button type="button" onclick="state.egoTestUi.currentStep=${idx};renderView()" class="py-1 rounded-lg border text-[11px] font-tactical transition ${cls}">${idx + 1}</button>`;
+          }).join('')}
+        </div>
+      </div>
 
-      <div class="space-y-3">
-        ${reqs.length ? reqs.map(q => {
-          const isResolved = q.status === 'resolved';
-          const author = q.author_name || state.players.find(p => p.id === q.player_id)?.name || 'Egoísta';
-          const msgType = q.msg_type || 'Ego-Aviso';
-          const bodyText = q.message || q.description || '';
-          return `
-            <div class="p-4 rounded-2xl bg-ego-bg border ${isResolved ? 'border-emerald-500/30 opacity-80' : 'border-ego-border'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2 mb-1">
-                  <span class="px-2 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan border border-ego-cyan/40 font-tactical text-[10px] font-bold uppercase">${escapeHtml(msgType)}</span>
-                  <span class="font-tactical text-xs text-white font-semibold">${escapeHtml(author)}</span>
-                  <span class="font-tactical text-[11px] text-slate-500">· ${fmtDateTime(q.created_at)}</span>
-                  ${isResolved ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-tactical text-[10px] uppercase">Resuelto</span>` : ''}
-                </div>
-                <h4 class="font-display text-sm font-bold text-white">${escapeHtml(q.title || 'Ego-Mensaje')}</h4>
-                ${bodyText ? `<p class="text-xs text-slate-300 mt-1 whitespace-pre-line">${escapeHtml(bodyText)}</p>` : ''}
+      <!-- Tarjeta de pregunta -->
+      <div class="p-5 sm:p-6 rounded-2xl bg-ego-bg border border-ego-border mb-6">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-[11px] uppercase mb-3">
+          Escenario ${step + 1} · ${escapeHtml(q.context)}
+        </span>
+        <h4 class="font-display text-base sm:text-lg font-bold text-white leading-relaxed mb-5">
+          ${escapeHtml(q.text)}
+        </h4>
+
+        <div class="space-y-3">
+          ${q.options.map(opt => {
+            const checked = selectedOpt === opt.id;
+            return `
+              <button type="button" onclick="selectEgoTestAnswer(${q.id}, '${opt.id}')"
+                class="w-full text-left p-4 rounded-xl border transition flex items-start gap-3.5 ${checked ? 'bg-ego-cyan/15 border-ego-cyan text-white shadow-[0_0_15px_rgba(251,191,36,0.15)]' : 'bg-ego-panel/80 border-ego-border text-slate-300 hover:border-ego-cyan/50 hover:text-white'}">
+                <span class="w-7 h-7 rounded-lg flex items-center justify-center font-display font-bold text-xs shrink-0 mt-0.5 ${checked ? 'bg-ego-cyan text-slate-950' : 'bg-ego-bg border border-ego-border text-slate-400'}">
+                  ${opt.id}
+                </span>
+                <span class="text-xs sm:text-sm leading-relaxed">${escapeHtml(opt.label)}</span>
+              </button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- Controles de navegación -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onclick="stepEgoTest(-1)" ${step === 0 ? 'disabled' : ''}
+          class="px-4 py-2.5 rounded-xl bg-ego-card border border-ego-border text-xs font-tactical uppercase text-white disabled:opacity-40 hover:border-ego-cyan transition">
+          ← Anterior
+        </button>
+
+        <div class="flex items-center gap-3">
+          ${step < EGO_TEST_QUESTIONS.length - 1 ? `
+            <button type="button" onclick="stepEgoTest(1)"
+              class="px-5 py-2.5 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-cyan/50 text-xs font-tactical font-bold uppercase text-ego-cyan transition">
+              Siguiente →
+            </button>
+          ` : ''}
+
+          <button type="button" onclick="${allAnswered ? 'submitEgoTest()' : 'jumpToUnansweredEgoQuestion()'}"
+            class="px-6 py-2.5 rounded-xl font-display font-bold text-xs uppercase transition ${allAnswered ? 'bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 shadow-lg hover:opacity-95' : 'bg-ego-bg border border-amber-500/40 text-amber-300'}">
+            ${allAnswered ? '✓ Finalizar y Calcular Ego' : `Faltan ${16 - answeredCount} preguntas`}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderEgoTestResultView() {
+  const visible = getVisibleEgoTestResults();
+  const res = visible.find(r => r.id === state.egoTestUi.activeResultId) || visible[0];
+  if (!res) {
+    state.egoTestUi.mode = 'overview';
+    return renderEgoTestOverview();
+  }
+
+  const player = state.players.find(p => p.id === res.player_id);
+  const prof = getEgoProfileByName(res.dominant_ego);
+  const pct = res.percentages || { mundial_libre: 25, individualista_libre: 25, mundial_restrictivo: 25, individualista_restrictivo: 25 };
+
+  const playerHistory = visible
+    .filter(r => r.player_id === res.player_id)
+    .sort((a, b) => new Date(b.taken_at) - new Date(a.taken_at));
+
+  const otherAttempts = playerHistory.filter(r => r.id !== res.id);
+  const compareRes = state.egoTestUi.compareResultId
+    ? otherAttempts.find(r => r.id === state.egoTestUi.compareResultId) || null
+    : null;
+
+  const quadrantCards = [
+    { key: 'mundial_libre', title: 'Mundial libre', color: 'text-emerald-400', bar: 'bg-emerald-400', val: Number(pct.mundial_libre || 0) },
+    { key: 'individualista_libre', title: 'Individualista libre', color: 'text-amber-400', bar: 'bg-amber-400', val: Number(pct.individualista_libre || 0) },
+    { key: 'mundial_restrictivo', title: 'Mundial restrictivo', color: 'text-sky-400', bar: 'bg-sky-400', val: Number(pct.mundial_restrictivo || 0) },
+    { key: 'individualista_restrictivo', title: 'Individualista restrictivo', color: 'text-rose-400', bar: 'bg-rose-400', val: Number(pct.individualista_restrictivo || 0) }
+  ].sort((a, b) => b.val - a.val);
+
+  return `
+    <div class="space-y-6">
+      <!-- Barra superior de acciones -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="state.egoTestUi.mode='overview';renderView()" class="px-4 py-2 rounded-xl bg-ego-panel border border-ego-border hover:border-ego-cyan text-xs font-tactical uppercase text-slate-300 hover:text-white transition">
+          ← Volver al Panel EGO TEST
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          ${otherAttempts.length ? `
+            <select onchange="state.egoTestUi.compareResultId=this.value||null;renderView()" class="bg-ego-panel border border-ego-border rounded-xl px-3 py-2 text-xs text-slate-200">
+              <option value="">Sin comparar intento anterior</option>
+              ${otherAttempts.map(att => `<option value="${att.id}" ${att.id === compareRes?.id ? 'selected' : ''}>Comparar con Intento #${att.attempt_number || 1} (${fmtShortDate(att.taken_at)} · ${escapeHtml(att.dominant_ego)})</option>`).join('')}
+            </select>
+          ` : ''}
+          <button onclick="startNewEgoTest('${res.player_id}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">
+            ↻ Repetir EGO TEST
+          </button>
+        </div>
+      </div>
+
+      <!-- Cabecera hero del Ego Dominante -->
+      <div class="bg-gradient-to-r from-ego-panel via-ego-card to-ego-panel border-2 border-ego-cyan/50 rounded-2xl p-6 sm:p-8 ego-glow relative overflow-hidden">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="px-3 py-0.5 rounded-full border text-xs font-tactical font-bold uppercase ${prof.badgeClass}">
+                ${prof.axisTag}
+              </span>
+              <span class="px-3 py-0.5 rounded-full bg-ego-bg border border-ego-border text-xs font-tactical text-slate-300">
+                Intento #${res.attempt_number || 1} · ${fmtDateTime(res.taken_at)}
+              </span>
+            </div>
+            <p class="font-tactical text-xs uppercase tracking-widest text-slate-400">
+              Tipo de Ego Dominante ${player ? `de ${escapeHtml(player.name)}` : ''}
+            </p>
+            <h2 class="font-display text-3xl sm:text-5xl font-black text-white tracking-wide uppercase mt-1">
+              ${escapeHtml(res.dominant_ego)}
+            </h2>
+            <p class="text-sm text-slate-300 max-w-3xl mt-3 leading-relaxed">
+              ${escapeHtml(prof.summary)}
+            </p>
+          </div>
+          ${player ? `
+            <div class="flex items-center gap-3 p-4 rounded-2xl bg-ego-bg/90 border border-ego-border shrink-0">
+              ${renderPlayerAvatar(player, 'w-14 h-14', 'text-base')}
+              <div>
+                <p class="font-display text-sm font-bold text-white">${escapeHtml(player.name)}</p>
+                <p class="font-tactical text-xs text-ego-cyan">${POS_LABELS[getPPos(player)]}</p>
+                <p class="font-tactical text-[11px] text-slate-400">Eje H: ${Number(res.axis_horizontal).toFixed(2)} · Eje V: ${Number(res.axis_vertical).toFixed(2)}</p>
               </div>
-              ${isAdmin() ? `
-                <div class="flex items-center gap-2 shrink-0">
-                  <button onclick="toggleEgoMessageStatus('${q.id}')" class="px-3 py-1.5 rounded-lg bg-ego-card border border-ego-border hover:border-emerald-400 text-[11px] font-tactical uppercase text-emerald-300">
-                    ${isResolved ? 'Reabrir' : 'Marcar Resuelto'}
-                  </button>
-                  <button onclick="deleteEgoMessage('${q.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-[11px] font-tactical uppercase text-rose-300">
-                    ✕
-                  </button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+
+      <!-- Gráfico de los 4 cuadrantes + Porcentajes -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-ego-panel border border-ego-border rounded-2xl p-6 flex flex-col justify-between">
+          <div class="mb-3">
+            <h3 class="font-display text-base font-bold text-white">🧭 Mapa de Cuadrantes Ego</h3>
+            <p class="text-xs text-slate-400">Posición exacta según los ejes Mundial ↔ Individualista y Libre ↔ Restrictivo</p>
+          </div>
+          ${renderEgoQuadrantChart(res.axis_horizontal, res.axis_vertical, compareRes)}
+        </div>
+
+        <div class="lg:col-span-6 bg-ego-panel border border-ego-border rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display text-base font-bold text-white">📊 Afinidad por Cuadrante (100%)</h3>
+              <span class="font-tactical text-xs text-ego-cyan">Suma verificada: ${quadrantCards.reduce((a, c) => a + c.val, 0)}%</span>
+            </div>
+            <div class="space-y-4">
+              ${quadrantCards.map(qc => {
+                const prevVal = compareRes?.percentages ? Number(compareRes.percentages[qc.key] || 0) : null;
+                const delta = prevVal !== null ? qc.val - prevVal : null;
+                return `
+                  <div class="p-3.5 rounded-xl bg-ego-bg border border-ego-border">
+                    <div class="flex items-center justify-between text-xs font-tactical mb-1.5">
+                      <span class="font-bold uppercase ${qc.color}">${qc.title}</span>
+                      <div class="flex items-center gap-2">
+                        ${delta !== null && delta !== 0 ? `<span class="text-[11px] ${delta > 0 ? 'text-emerald-400' : 'text-rose-400'}">(${delta > 0 ? '+' : ''}${delta}%)</span>` : ''}
+                        <span class="font-display text-base font-black text-white">${qc.val}%</span>
+                      </div>
+                    </div>
+                    <div class="w-full h-2.5 bg-ego-panel rounded-full overflow-hidden border border-ego-border">
+                      <div class="${qc.bar} h-full rounded-full transition-all duration-300" style="width: ${qc.val}%"></div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Balance de ejes -->
+          <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-ego-border text-xs font-tactical">
+            <div class="p-3 rounded-xl bg-ego-bg border border-ego-border">
+              <span class="block text-[10px] uppercase text-slate-400">Eje Horizontal</span>
+              <span class="text-white font-bold">Mundial ${res.raw_axes?.pct_mundial ?? Math.round((1 - (Number(res.axis_horizontal)+1)/2)*100)}% · Indiv. ${res.raw_axes?.pct_individualista ?? Math.round(((Number(res.axis_horizontal)+1)/2)*100)}%</span>
+            </div>
+            <div class="p-3 rounded-xl bg-ego-bg border border-ego-border">
+              <span class="block text-[10px] uppercase text-slate-400">Eje Vertical</span>
+              <span class="text-white font-bold">Libre ${res.raw_axes?.pct_libre ?? Math.round(((Number(res.axis_vertical)+1)/2)*100)}% · Restr. ${res.raw_axes?.pct_restrictivo ?? Math.round((1 - (Number(res.axis_vertical)+1)/2)*100)}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fortalezas y Limitaciones -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-ego-panel border border-emerald-500/30 rounded-2xl p-6">
+          <h3 class="font-display text-base font-bold text-emerald-400 mb-3">⚡ Fortalezas Competitivas</h3>
+          <ul class="space-y-2.5 text-xs sm:text-sm text-slate-200">
+            ${prof.strengths.map(s => `<li class="flex items-start gap-2.5"><span class="text-emerald-400 font-bold mt-0.5">✓</span><span>${escapeHtml(s)}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div class="bg-ego-panel border border-amber-500/30 rounded-2xl p-6">
+          <h3 class="font-display text-base font-bold text-amber-400 mb-3">⚠️ Posibles Limitaciones y Puntos de Atención</h3>
+          <ul class="space-y-2.5 text-xs sm:text-sm text-slate-200">
+            ${prof.limitations.map(l => `<li class="flex items-start gap-2.5"><span class="text-amber-400 font-bold mt-0.5">!</span><span>${escapeHtml(l)}</span></li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderEgoTestOverview() {
+  const linked = getLinkedPlayer();
+  const visibleResults = getVisibleEgoTestResults();
+
+  // Si es admin, permitir filtrar por jugador o elegir a quién evaluar
+  const filterPid = isAdmin() ? (state.egoTestUi.adminFilterPlayerId || 'all') : (linked?.id || 'none');
+  const filteredResults = filterPid === 'all'
+    ? visibleResults
+    : visibleResults.filter(r => r.player_id === filterPid);
+
+  const latestResult = filteredResults[0] || null;
+  const defaultTargetPid = isAdmin()
+    ? (filterPid !== 'all' ? filterPid : (linked?.id || state.players[0]?.id || ''))
+    : (linked?.id || '');
+
+  return `
+    <div class="space-y-6">
+      <!-- Banner principal de lanzamiento -->
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 ego-glow">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="max-w-2xl">
+            <span class="inline-block px-3 py-0.5 rounded-full bg-ego-cyan/15 border border-ego-cyan/40 text-ego-cyan font-tactical text-xs uppercase tracking-wider mb-2">
+              16 SITUACIONES REALES · DOBLE EJE INDEPENDIENTE
+            </span>
+            <h3 class="font-display text-xl sm:text-2xl font-bold text-white">Descubre tu Tipo de Ego en Pista</h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
+              Evalúa tu mentalidad competitiva a través de 16 decisiones reales de partido y vestuario. El análisis mide de forma independiente los ejes <strong class="text-white">Mundial ↔ Individualista</strong> y <strong class="text-white">Libre ↔ Restrictivo</strong> para calcular tu afinidad con los cuatro cuadrantes.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            ${isAdmin() ? `
+              <select id="ego-test-target-select" onchange="state.egoTestUi.targetPlayerId=this.value" class="bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2.5 text-xs text-white">
+                ${state.players.map(p => `<option value="${p.id}" ${p.id === defaultTargetPid ? 'selected' : ''}>Jugador: ${escapeHtml(p.name)}</option>`).join('')}
+              </select>
+              <button onclick="startNewEgoTest(document.getElementById('ego-test-target-select')?.value || '${defaultTargetPid}')"
+                class="px-5 py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase tracking-wider hover:opacity-95 transition">
+                ⚡ Realizar EGO TEST
+              </button>
+            ` : linked ? `
+              <button onclick="startNewEgoTest('${linked.id}')"
+                class="px-5 py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase tracking-wider hover:opacity-95 transition">
+                ⚡ ${latestResult ? 'Repetir EGO TEST' : 'Comenzar EGO TEST'}
+              </button>
+            ` : `
+              <div class="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-300 text-xs">
+                Solicita a un Admin vincular tu ficha de jugador para realizar el test.
+              </div>
+            `}
+          </div>
+        </div>
+
+        <!-- Resumen de los 4 cuadrantes -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-5 border-t border-ego-border">
+          ${Object.values(EGO_PROFILES).map(ep => `
+            <div class="p-3.5 rounded-xl bg-ego-bg border border-ego-border">
+              <span class="text-[10px] font-tactical uppercase tracking-wider text-slate-400 block">${ep.axisTag}</span>
+              <h4 class="font-display text-sm font-bold text-white mt-0.5">${ep.name}</h4>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Resultado más reciente destacado -->
+      ${latestResult ? (() => {
+        const lp = state.players.find(p => p.id === latestResult.player_id);
+        const lprof = getEgoProfileByName(latestResult.dominant_ego);
+        const lpct = latestResult.percentages || {};
+        return `
+          <div class="bg-ego-panel border border-ego-cyan/40 rounded-2xl p-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 mb-4 border-b border-ego-border">
+              <div>
+                <span class="font-tactical text-xs uppercase text-ego-cyan">Último Diagnóstico Registrado · Intento #${latestResult.attempt_number || 1}</span>
+                <h4 class="font-display text-2xl font-black text-white mt-0.5">
+                  ${escapeHtml(latestResult.dominant_ego)}
+                  ${lp ? `<span class="text-sm font-tactical font-normal text-slate-400 ml-2">(${escapeHtml(lp.name)})</span>` : ''}
+                </h4>
+                <p class="text-xs text-slate-400 mt-0.5">Realizado el ${fmtDateTime(latestResult.taken_at)}</p>
+              </div>
+              <button onclick="openEgoTestResult('${latestResult.id}')" class="px-4 py-2 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-border text-xs font-tactical uppercase text-ego-cyan transition">
+                Ver Informe y Gráfico Completo →
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3 rounded-xl bg-ego-bg border border-ego-border text-center">
+                <span class="block font-tactical text-[11px] text-emerald-400 uppercase">Mundial libre</span>
+                <span class="font-display text-lg font-bold text-white">${lpct.mundial_libre ?? 0}%</span>
+              </div>
+              <div class="p-3 rounded-xl bg-ego-bg border border-ego-border text-center">
+                <span class="block font-tactical text-[11px] text-amber-400 uppercase">Individualista libre</span>
+                <span class="font-display text-lg font-bold text-white">${lpct.individualista_libre ?? 0}%</span>
+              </div>
+              <div class="p-3 rounded-xl bg-ego-bg border border-ego-border text-center">
+                <span class="block font-tactical text-[11px] text-sky-400 uppercase">Mundial restrictivo</span>
+                <span class="font-display text-lg font-bold text-white">${lpct.mundial_restrictivo ?? 0}%</span>
+              </div>
+              <div class="p-3 rounded-xl bg-ego-bg border border-ego-border text-center">
+                <span class="block font-tactical text-[11px] text-rose-400 uppercase">Individualista restrictivo</span>
+                <span class="font-display text-lg font-bold text-white">${lpct.individualista_restrictivo ?? 0}%</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })() : ''}
+
+      <!-- Historial de resultados y evolución -->
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="font-display text-lg font-bold text-white">📜 Historial y Evolución de Resultados</h3>
+            <p class="text-xs text-slate-400">Cada intento se conserva con su fecha para comparar la evolución de mentalidad.</p>
+          </div>
+          ${isAdmin() ? `
+            <select onchange="state.egoTestUi.adminFilterPlayerId=this.value;renderView()" class="bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2 text-xs text-white">
+              <option value="all" ${filterPid === 'all' ? 'selected' : ''}>Todos los jugadores (${visibleResults.length})</option>
+              ${state.players.map(p => `<option value="${p.id}" ${filterPid === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+            </select>
+          ` : ''}
+        </div>
+
+        ${filteredResults.length ? `
+          <div class="space-y-3">
+            ${filteredResults.map((r, idx) => {
+              const pl = state.players.find(p => p.id === r.player_id);
+              const prof = getEgoProfileByName(r.dominant_ego);
+              const pct = r.percentages || {};
+              return `
+                <div class="p-4 rounded-xl bg-ego-bg border border-ego-border hover:border-ego-cyan/50 transition flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${pl ? renderPlayerAvatar(pl, 'w-11 h-11', 'text-xs') : ''}
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-tactical font-bold uppercase ${prof.badgeClass}">
+                          ${escapeHtml(r.dominant_ego)}
+                        </span>
+                        <span class="font-tactical text-xs text-slate-400">Intento #${r.attempt_number || (filteredResults.length - idx)} · ${fmtDateTime(r.taken_at)}</span>
+                      </div>
+                      <p class="text-xs text-slate-300 mt-1">
+                        ${pl ? `<strong class="text-white">${escapeHtml(pl.name)}</strong> · ` : ''}
+                        ML: <strong>${pct.mundial_libre ?? 0}%</strong> · IL: <strong>${pct.individualista_libre ?? 0}%</strong> · MR: <strong>${pct.mundial_restrictivo ?? 0}%</strong> · IR: <strong>${pct.individualista_restrictivo ?? 0}%</strong>
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="openEgoTestResult('${r.id}')" class="px-3.5 py-2 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-border text-xs font-tactical uppercase text-ego-cyan transition">
+                      Abrir Informe / Comparar
+                    </button>
+                  </div>
                 </div>
-              ` : ''}
-            </div>`;
-        }).join('') : `
-          <div class="p-8 text-center text-slate-400 bg-ego-bg border border-ego-border rounded-xl">
-            <p class="text-sm">No hay Ego-Mensajes publicados todavía.</p>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="p-8 text-center text-slate-400 bg-ego-bg border border-dashed border-ego-border rounded-xl">
+            <p class="text-sm">Aún no hay resultados registrados para esta selección.</p>
+            <p class="text-xs text-slate-500 mt-1">Pulsa «Realizar EGO TEST» para completar las 16 situaciones y guardar tu perfil.</p>
           </div>
         `}
       </div>
-    </div>`;
-}
-
-async function submitEgoMessage(e) {
-  e.preventDefault();
-  const msg_type = document.getElementById('ego-msg-type').value;
-  const author_name = document.getElementById('ego-msg-author').value.trim();
-  const title = document.getElementById('ego-msg-title').value.trim();
-  const message = document.getElementById('ego-msg-body').value.trim();
-  if (!title || !message) return;
-
-  const newReq = {
-    id: uidText('req'),
-    team_id: state.activeTeamId,
-    player_id: getLinkedPlayer()?.id || null,
-    author_name,
-    msg_type,
-    title,
-    message,
-    status: 'open',
-    created_at: new Date().toISOString()
-  };
-
-  if (sb && state.mode === 'supabase') {
-    const { data, error } = await sb.from('change_requests').insert(newReq).select().maybeSingle();
-    if (error) {
-      // Fallback si la tabla remota no tiene alguna columna extra
-      const fallbackRow = { id: newReq.id, team_id: newReq.team_id, title: `[${msg_type}] ${author_name}: ${title}`, message, status: 'open', created_at: newReq.created_at };
-      const { error: fbErr } = await sb.from('change_requests').insert(fallbackRow);
-      if (fbErr) { toast('Error al publicar Ego-Mensaje: ' + fbErr.message, 'error'); return; }
-      state.change_requests.unshift(fallbackRow);
-    } else {
-      state.change_requests.unshift(data || newReq);
-    }
-  } else {
-    state.change_requests.unshift(newReq);
-  }
-
-  saveCache();
-  toast('Ego-Mensaje publicado', 'success');
-  renderView();
-}
-
-async function toggleEgoMessageStatus(reqId) {
-  const item = state.change_requests.find(x => x.id === reqId);
-  if (!item) return;
-  const nextStatus = item.status === 'resolved' ? 'open' : 'resolved';
-  if (sb && state.mode === 'supabase') {
-    const { error } = await sb.from('change_requests').update({ status: nextStatus }).eq('id', reqId);
-    if (error) { toast('Error al actualizar estado: ' + error.message, 'error'); return; }
-  }
-  item.status = nextStatus;
-  saveCache();
-  renderView();
-}
-
-async function deleteEgoMessage(reqId) {
-  if (!confirm('¿Eliminar este Ego-Mensaje?')) return;
-  if (sb && state.mode === 'supabase') {
-    const { error } = await sb.from('change_requests').delete().eq('id', reqId);
-    if (error) { toast('Error al eliminar mensaje: ' + error.message, 'error'); return; }
-  }
-  state.change_requests = state.change_requests.filter(x => x.id !== reqId);
-  saveCache();
-  toast('Ego-Mensaje eliminado', 'info');
-  renderView();
+    </div>
+  `;
 }
 
 // --- 14. SALÓN DE LEYENDAS ---
@@ -2780,262 +3671,311 @@ function viewIndividualHistory() {
 
     <div class="bg-gradient-to-r from-ego-panel via-ego-card to-ego-panel border-2 border-ego-cyan/50 rounded-2xl p-6 mb-6 shadow-2xl relative overflow-hidden">
       <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-ego-cyan/5 rounded-full blur-3xl pointer-events-none"></div>
-      
       <div class="flex flex-col md:flex-row items-center gap-6 relative z-10">
-        <div class="relative w-28 h-28 rounded-2xl bg-ego-bg border-2 border-ego-cyan overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
+        <div class="w-24 h-24 rounded-2xl bg-ego-bg border-2 border-ego-cyan flex items-center justify-center shrink-0 overflow-hidden shadow-lg">
           ${photoUrl
-            ? `<img src="${escapeHtml(photoUrl)}" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover" alt="${escapeHtml(p.name)}"/><div class="hidden text-center"><span class="block font-display text-2xl font-black text-white leading-none">${p.name.slice(0, 2).toUpperCase()}</span><span class="font-tactical text-xs text-ego-cyan">${getPPos(p)}</span></div>`
-            : `<div class="text-center"><span class="block font-display text-2xl font-black text-white leading-none">${p.name.slice(0, 2).toUpperCase()}</span><span class="font-tactical text-xs text-ego-cyan">${getPPos(p)}</span></div>`
-          }
+            ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover" /><div class="hidden text-center"><span class="font-display text-3xl font-black text-white">${p.name.slice(0, 2).toUpperCase()}</span><span class="block font-tactical text-xs text-ego-cyan uppercase">${getPPos(p)}</span></div>`
+            : `<div class="text-center">
+                 <span class="font-display text-3xl font-black text-white">${p.name.slice(0, 2).toUpperCase()}</span>
+                 <span class="block font-tactical text-xs text-ego-cyan uppercase">${getPPos(p)}</span>
+               </div>`}
         </div>
-
-        <div class="flex-1 text-center md:text-left min-w-0">
-          <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-1">
-            <span class="px-3 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold uppercase text-xs border border-ego-cyan/40">
-              ${POS_LABELS[getPPos(p)]} · ${escapeHtml(getPRole(p))}
-            </span>
-            <span class="px-2.5 py-0.5 rounded-full border text-xs font-tactical uppercase ${av.meta.badgeClass}">
-              ${av.meta.emoji} ${av.meta.label}
-            </span>
+        <div class="flex-1 text-center md:text-left">
+          <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-2">
+            <span class="px-3 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold uppercase text-xs border border-ego-cyan/40">${POS_LABELS[getPPos(p)]} · ${escapeHtml(getPRole(p))}</span>
+            <span class="px-3 py-0.5 rounded-full border text-xs font-tactical uppercase ${av.meta.badgeClass}">${av.meta.emoji} ${av.meta.label}</span>
           </div>
-          <h2 class="font-display text-2xl sm:text-3xl font-black text-white truncate">${escapeHtml(p.name)}</h2>
-          <p class="text-xs text-slate-400 mt-0.5 italic">"${escapeHtml(p.title || 'Egoísta en Pista')}" · Incorporación: ${realJoinedDate ? fmtShortDate(realJoinedDate) : 'No especificada'}</p>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-ego-border">
-            <div class="bg-ego-bg/80 border border-ego-border rounded-xl p-2.5 text-center">
-              <span class="block font-tactical text-[10px] text-slate-400 uppercase">Partidos Jugados</span>
-              <span class="font-display text-lg font-bold text-white">${matchesPlayed.length}</span>
-            </div>
-            <div class="bg-ego-bg/80 border border-ego-border rounded-xl p-2.5 text-center">
-              <span class="block font-tactical text-[10px] text-slate-400 uppercase">Goles / Asist.</span>
-              <span class="font-display text-lg font-bold text-ego-cyan">${m.goals} / ${m.assists}</span>
-            </div>
-            <div class="bg-ego-bg/80 border border-ego-border rounded-xl p-2.5 text-center">
-              <span class="block font-tactical text-[10px] text-slate-400 uppercase">Premios MVP</span>
-              <span class="font-display text-lg font-bold text-amber-400">${m.mvps}</span>
-            </div>
-            <div class="bg-ego-bg/80 border border-ego-border rounded-xl p-2.5 text-center">
-              <span class="block font-tactical text-[10px] text-slate-400 uppercase">Balance W-D-L</span>
-              <span class="font-display text-sm font-bold text-emerald-400">${wins}V · ${draws}E · ${losses}D</span>
-            </div>
-          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-black text-white">${escapeHtml(p.name)}</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            ${realJoinedDate ? `En Neo Makakos FC desde <strong class="text-slate-200">${fmtShortDate(realJoinedDate)}</strong> · ` : ''}Salario / Tasación NEL: <strong class="text-emerald-400">${fmtEUR(m.salary)}</strong>
+          </p>
         </div>
-
-        <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-ego-bg border border-ego-cyan/40 shrink-0">
-          <span class="font-tactical text-xs uppercase text-slate-400">OVR Actual</span>
-          <span class="font-display text-4xl font-black text-ego-cyan">${m.effOVR}</span>
-          <span class="text-[10px] font-tactical text-emerald-400 mt-1">Pico: ${peakOVR} OVR</span>
+        <div class="grid grid-cols-2 gap-3 shrink-0 w-full md:w-auto">
+          <div class="p-4 rounded-xl bg-ego-bg/90 border border-ego-cyan/40 text-center">
+            <span class="block font-tactical text-[10px] uppercase text-slate-400">OVR Actual</span>
+            <span class="font-display text-2xl font-black text-ego-cyan">${m.effOVR}</span>
+          </div>
+          <div class="p-4 rounded-xl bg-ego-bg/90 border border-amber-500/40 text-center">
+            <span class="block font-tactical text-[10px] uppercase text-slate-400">OVR Máximo</span>
+            <span class="font-display text-2xl font-black text-amber-400">${peakOVR}</span>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-      <div class="lg:col-span-7 bg-ego-panel border border-ego-border rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-display text-base font-bold text-white">📊 Desglose de Atributos Actuales</h3>
-          <span class="text-xs font-tactical text-ego-cyan">Equipado con armas activas</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          ${STATS.map(k => `
-            <div class="p-3 rounded-xl bg-ego-bg border border-ego-border text-center">
-              <span class="block font-tactical text-xs uppercase text-slate-400">${k}</span>
-              <span class="font-display text-xl font-bold text-white mt-1 block">${m.effStats[k]}</span>
-              ${m.bonuses[k] ? `<span class="text-[10px] text-emerald-400">+${m.bonuses[k]} por arma</span>` : ''}
-            </div>
-          `).join('')}
-          <div class="p-3 rounded-xl bg-ego-cyan/10 border border-ego-cyan/30 text-center flex flex-col justify-center">
-            <span class="block font-tactical text-xs uppercase text-ego-cyan font-bold">Valor Mercado</span>
-            <span class="font-display text-sm font-black text-emerald-400 mt-1">${fmtEUR(m.salary)}</span>
-          </div>
-        </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+      <div class="bg-ego-panel border border-ego-border rounded-xl p-4 text-center">
+        <span class="block font-tactical text-[11px] uppercase text-slate-400">Partidos</span>
+        <span class="font-display text-xl font-bold text-white mt-1 block">${matchesPlayed.length}</span>
       </div>
-
-      <div class="lg:col-span-5 bg-ego-panel border border-ego-border rounded-2xl p-5">
-        <h3 class="font-display text-base font-bold text-white mb-4">🏆 Récords Personales Calculados</h3>
-        <div class="space-y-2.5">
-          <div class="p-3 rounded-xl bg-ego-bg border border-ego-border flex justify-between items-center text-xs">
-            <span class="text-slate-300">Más goles en un partido</span>
-            <span class="font-display font-bold text-ego-cyan text-sm">${maxGoalsInMatch} Goles</span>
-          </div>
-          <div class="p-3 rounded-xl bg-ego-bg border border-ego-border flex justify-between items-center text-xs">
-            <span class="text-slate-300">Más asistencias en un partido</span>
-            <span class="font-display font-bold text-emerald-400 text-sm">${maxAssistsInMatch} Asistencias</span>
-          </div>
-          <div class="p-3 rounded-xl bg-ego-bg border border-ego-border flex justify-between items-center text-xs">
-            <span class="text-slate-300">Cantidad total de MVPs</span>
-            <span class="font-display font-bold text-amber-400 text-sm">${m.mvps} MVPs</span>
-          </div>
-          <div class="p-3 rounded-xl bg-ego-bg border border-ego-border flex justify-between items-center text-xs">
-            <span class="text-slate-300">Mejor OVR Histórico Alcanzado</span>
-            <span class="font-display font-bold text-white text-sm">${peakOVR} OVR</span>
-          </div>
-        </div>
+      <div class="bg-ego-panel border border-ego-border rounded-xl p-4 text-center">
+        <span class="block font-tactical text-[11px] uppercase text-slate-400">Goles</span>
+        <span class="font-display text-xl font-bold text-ego-cyan mt-1 block">${m.goals}</span>
+      </div>
+      <div class="bg-ego-panel border border-ego-border rounded-xl p-4 text-center">
+        <span class="block font-tactical text-[11px] uppercase text-slate-400">Asistencias</span>
+        <span class="font-display text-xl font-bold text-emerald-400 mt-1 block">${m.assists}</span>
+      </div>
+      <div class="bg-ego-panel border border-ego-border rounded-xl p-4 text-center">
+        <span class="block font-tactical text-[11px] uppercase text-slate-400">MVPs</span>
+        <span class="font-display text-xl font-bold text-amber-400 mt-1 block">${m.mvps}</span>
+      </div>
+      <div class="bg-ego-panel border border-ego-border rounded-xl p-4 text-center">
+        <span class="block font-tactical text-[11px] uppercase text-slate-400">Balance (V/E/D)</span>
+        <span class="font-display text-sm font-bold text-slate-200 mt-1.5 block"><span class="text-emerald-400">${wins}</span>/<span class="text-amber-400">${draws}</span>/<span class="text-rose-400">${losses}</span></span>
+      </div>
+      <div class="bg-ego-panel border border-ego-border rounded-xl p-4 text-center">
+        <span class="block font-tactical text-[11px] uppercase text-slate-400">Récord en 1 Partido</span>
+        <span class="font-display text-sm font-bold text-purple-400 mt-1.5 block">${maxGoalsInMatch}G / ${maxAssistsInMatch}A</span>
       </div>
     </div>
 
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
-      <h3 class="font-display text-base font-bold text-white mb-2">📈 Evolución Deportiva y OVR</h3>
-      <p class="text-xs text-slate-400 mb-4">Historial de progresión cronológica y snapshots registrados en el club.</p>
-      
-      ${snapshots.length ? `
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          ${snapshots.map((sn, idx) => `
-            <div class="p-4 rounded-xl bg-ego-bg border border-ego-border flex items-center justify-between">
-              <div>
-                <span class="font-tactical text-xs uppercase text-slate-400">Snapshot #${idx + 1}</span>
-                <p class="font-display text-lg font-bold text-white mt-0.5">OVR ${sn.ovr}</p>
-                <p class="text-[10px] text-slate-400 mt-1">${fmtDateTime(sn.recorded_at)}</p>
-              </div>
-              <span class="text-2xl">📊</span>
-            </div>
-          `).join('')}
+      <div class="flex items-center justify-between pb-3 mb-5 border-b border-ego-border">
+        <div>
+          <h3 class="font-display text-base font-bold text-white">📜 Línea de Tiempo e Hitos en el Club</h3>
+          <p class="text-xs text-slate-400">Eventos certificados y registros históricos del jugador</p>
         </div>
-      ` : `
-        <div class="p-8 rounded-xl bg-ego-bg border border-dashed border-ego-border text-center">
-          <p class="text-sm text-slate-400">No hay snapshots históricos de OVR registrados para este jugador.</p>
-          <p class="text-xs text-slate-500 mt-1">El rendimiento actual se mantiene en OVR ${m.effOVR}.</p>
-        </div>
-      `}
-    </div>
-
-    <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
-      <h3 class="font-display text-base font-bold text-white mb-4">🗓️ Trayectoria y Acontecimientos Clave</h3>
-      <div class="space-y-4 relative before:absolute before:inset-0 before:left-4 before:w-0.5 before:bg-ego-border">
-        ${timeline.map(item => `
-          <div class="relative flex items-start gap-4 pl-2">
-            <span class="w-7 h-7 rounded-full bg-ego-card border border-ego-cyan flex items-center justify-center text-xs shrink-0 z-10 shadow">${item.icon}</span>
-            <div class="bg-ego-bg border border-ego-border rounded-xl p-4 flex-1">
-              <div class="flex items-center justify-between gap-2">
-                <h4 class="font-display text-sm font-bold text-white">${escapeHtml(item.title)}</h4>
-                <span class="font-tactical text-xs text-ego-cyan">${escapeHtml(item.date)}</span>
+      </div>
+      <div class="relative pl-6 border-l-2 border-ego-cyan/40 space-y-5">
+        ${timeline.length ? timeline.map(item => `
+          <div class="relative">
+            <span class="absolute -left-[33px] top-0 w-7 h-7 rounded-full bg-ego-bg border-2 border-ego-cyan flex items-center justify-center text-xs shadow">
+              ${item.icon}
+            </span>
+            <div class="p-3.5 rounded-xl bg-ego-bg border border-ego-border">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <h4 class="font-display font-bold text-sm text-white">${item.title}</h4>
+                <span class="font-tactical text-xs text-ego-cyan">${item.date}</span>
               </div>
-              <p class="text-xs text-slate-300 mt-1">${escapeHtml(item.desc)}</p>
+              <p class="text-xs text-slate-300 leading-relaxed">${item.desc}</p>
             </div>
           </div>
-        `).join('')}
+        `).join('') : `<p class="text-xs text-slate-400 italic">No hay hitos registrados en la línea de tiempo aún.</p>`}
       </div>
     </div>`;
 }
 
-// --- 16. GESTIÓN DE USUARIOS & PERMISOS ---
+// --- 16. GESTIÓN DE USUARIOS Y PERMISOS ---
 function viewUsers() {
-  if (!isAdmin()) return `<div class="p-8 text-center text-rose-400">Acceso denegado: Se requieren privilegios de Administrador.</div>`;
+  if (!isAdmin()) {
+    return `<div class="p-8 text-center text-rose-400 font-bold">⛔ Acceso Denegado: Se requieren permisos de Administrador para gestionar usuarios y roles.</div>`;
+  }
+
   const members = state.team_members || [];
   return `
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
       <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h3 class="font-display text-xl font-bold text-white">🛡️ Gestión de Usuarios & Permisos</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Control de accesos y roles (admin, player, fan) en el equipo.</p>
+          <h3 class="font-display text-xl font-bold text-white">👥 Gestión de Usuarios, Roles y Vinculación</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Asigna niveles de permiso (Administrador, Jugador, Aficionado) y vincula cada cuenta a su ficha deportiva.</p>
         </div>
+        <button onclick="openInviteUserModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">+ Autorizar Usuario / Email</button>
       </div>
 
-      <div class="space-y-3">
-        ${members.map(tm => {
-          const prof = state.profiles.find(x => x.id === tm.user_id) || { display_name: 'Usuario Registrado', email: '---' };
-          return `
-            <div class="p-4 rounded-xl bg-ego-bg border border-ego-border flex items-center justify-between">
-              <div>
-                <h4 class="font-bold text-white text-sm">${escapeHtml(prof.display_name)} <span class="text-xs font-tactical text-ego-cyan">(${escapeHtml(prof.email || '')})</span></h4>
-                <p class="text-[11px] text-slate-400">Rol actual: <strong class="text-white uppercase">${escapeHtml(tm.role)}</strong></p>
-              </div>
-              <div class="flex gap-2">
-                <select onchange="updateMemberRole('${tm.user_id}', this.value)" class="bg-ego-panel border border-ego-border rounded-lg px-3 py-1.5 text-xs text-white">
-                  <option value="admin" ${tm.role === 'admin' ? 'selected' : ''}>Admin</option>
-                  <option value="player" ${tm.role === 'player' ? 'selected' : ''}>Jugador</option>
-                  <option value="fan" ${tm.role === 'fan' ? 'selected' : ''}>Aficionado</option>
-                </select>
-              </div>
-            </div>`;
-        }).join('')}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-ego-border text-slate-400 font-tactical uppercase">
+              <th class="py-3 px-4">Usuario / Correo</th>
+              <th class="py-3 px-4">Rol de Acceso</th>
+              <th class="py-3 px-4">Ficha Jugador Vinculada</th>
+              <th class="py-3 px-4 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-ego-border">
+            ${members.map(tm => {
+              const prof = state.profiles.find(pr => pr.id === tm.user_id) || {};
+              const email = prof.email || tm.extra_data?.email || 'Cuenta registrada';
+              const displayName = prof.display_name || email.split('@')[0];
+              const linkedPid = tm.extra_data?.player_id || tm.player_id || '';
+              const linkedP = state.players.find(pl => pl.id === linkedPid);
+
+              return `
+                <tr class="hover:bg-ego-card/40">
+                  <td class="py-3 px-4">
+                    <p class="font-bold text-white">${escapeHtml(displayName)}</p>
+                    <p class="text-[11px] text-slate-400">${escapeHtml(email)}</p>
+                  </td>
+                  <td class="py-3 px-4">
+                    <select onchange="updateUserRole('${tm.user_id}', this.value)" class="bg-ego-bg border border-ego-border rounded-lg px-2.5 py-1.5 text-xs text-white">
+                      <option value="admin" ${tm.role === 'admin' ? 'selected' : ''}>🛡️ Administrador</option>
+                      <option value="player" ${tm.role === 'player' ? 'selected' : ''}>⚽ Jugador</option>
+                      <option value="fan" ${tm.role === 'fan' ? 'selected' : ''}>👁️ Aficionado (Lectura)</option>
+                    </select>
+                  </td>
+                  <td class="py-3 px-4">
+                    <select onchange="linkPlayerToUser('${tm.user_id}', this.value)" class="bg-ego-bg border border-ego-border rounded-lg px-2.5 py-1.5 text-xs text-white">
+                      <option value="">-- Sin Ficha Vinculada --</option>
+                      ${state.players.map(pl => `<option value="${pl.id}" ${pl.id === linkedPid ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
+                    </select>
+                  </td>
+                  <td class="py-3 px-4 text-right">
+                    ${tm.user_id !== state.user?.id ? `<button onclick="removeMember('${tm.user_id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 font-tactical uppercase text-[11px]">Revocar</button>` : '<span class="text-slate-500 italic">Tu cuenta</span>'}
+                  </td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
       </div>
     </div>`;
 }
 
-async function updateMemberRole(userId, newRole) {
-  if (!isAdmin()) {
-    toast('Acceso denegado: solo los administradores pueden cambiar roles', 'error');
-    return;
-  }
-
-  const validRoles = ['admin', 'player', 'fan'];
-  if (!validRoles.includes(newRole)) {
-    toast('Rol inválido especificado', 'error');
-    return;
-  }
-
-  if (newRole !== 'admin') {
-    const adminCount = state.team_members.filter(tm => tm.role === 'admin' && tm.team_id === state.activeTeamId).length;
-    if (adminCount <= 1) {
-      toast('Operación bloqueada: el equipo debe conservar al menos un Administrador.', 'error');
-      renderView();
-      return;
-    }
-  }
-
-  const mem = state.team_members.find(x => x.user_id === userId && x.team_id === state.activeTeamId);
-  if (!mem) return;
-
-  const oldRole = mem.role;
-
+async function updateUserRole(userId, newRole) {
+  if (!isAdmin()) return;
   if (sb && state.mode === 'supabase') {
-    const { error } = await sb.from('team_members')
-      .update({ role: newRole })
-      .eq('user_id', userId)
-      .eq('team_id', state.activeTeamId);
-
-    if (error) {
-      toast('Error al actualizar rol en Supabase (Verifique RLS): ' + error.message, 'error');
-      mem.role = oldRole;
-      renderView();
-      return;
-    }
+    const { error } = await sb.from('team_members').update({ role: newRole }).eq('team_id', state.activeTeamId).eq('user_id', userId);
+    if (error) { toast('Error al actualizar rol: ' + error.message, 'error'); return; }
   }
-
-  mem.role = newRole;
-  toast('Rol actualizado y guardado correctamente en Supabase', 'success');
+  const tm = state.team_members.find(x => x.user_id === userId && x.team_id === state.activeTeamId);
+  if (tm) tm.role = newRole;
   saveCache();
+  toast('Rol de acceso actualizado', 'success');
   renderView();
 }
 
+async function linkPlayerToUser(userId, playerId) {
+  if (!isAdmin()) return;
+  const tm = state.team_members.find(x => x.user_id === userId && x.team_id === state.activeTeamId);
+  if (!tm) return;
+
+  const updatedExtra = { ...(tm.extra_data || {}), player_id: playerId || null };
+
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.from('team_members').update({ extra_data: updatedExtra }).eq('team_id', state.activeTeamId).eq('user_id', userId);
+    if (error) { toast('Error al vincular ficha: ' + error.message, 'error'); return; }
+  }
+  tm.extra_data = updatedExtra;
+  saveCache();
+  toast(playerId ? 'Ficha vinculada al usuario' : 'Vinculación eliminada', 'success');
+  refreshHeaderInfo();
+  renderView();
+}
+
+function openInviteUserModal() {
+  if (!isAdmin()) return;
+  const html = `
+    <form onsubmit="authorizeNewUser(event)" class="space-y-4">
+      <p class="text-xs text-slate-300">Para aprobar a un usuario que se haya registrado, introduce su correo electrónico registrado en la plataforma:</p>
+      <div>
+        <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Correo Electrónico</label>
+        <input id="inv-email" type="email" required placeholder="usuario@neomakakos.fc" class="w-full bg-ego-bg border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs font-tactical uppercase text-slate-400 mb-1">Rol Inicial</label>
+        <select id="inv-role" class="w-full bg-ego-bg border border-ego-border rounded-xl px-4 py-2.5 text-sm text-white">
+          <option value="player">⚽ Jugador</option>
+          <option value="fan">👁️ Aficionado (Lectura)</option>
+          <option value="admin">🛡️ Administrador</option>
+        </select>
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">Conceder Acceso al Club</button>
+    </form>`;
+  openModal('Autorizar Acceso de Usuario', html);
+}
+
+async function authorizeNewUser(e) {
+  e.preventDefault();
+  if (!isAdmin()) return;
+  const email = document.getElementById('inv-email').value.trim().toLowerCase();
+  const role = document.getElementById('inv-role').value;
+
+  if (sb && state.mode === 'supabase') {
+    const { data: foundProf, error: findErr } = await sb.from('profiles').select('*').ilike('email', email).maybeSingle();
+    if (findErr || !foundProf) {
+      toast('No se encontró ningún usuario registrado con ese correo. Debe completar el Registro primero.', 'error');
+      return;
+    }
+
+    const { error: insErr } = await sb.from('team_members').upsert({
+      team_id: state.activeTeamId,
+      user_id: foundProf.id,
+      role,
+      extra_data: { email }
+    });
+    if (insErr) {
+      toast('Error al conceder acceso: ' + insErr.message, 'error');
+      return;
+    }
+    await syncAll();
+  } else {
+    state.team_members.push({ team_id: state.activeTeamId, user_id: uidText('user'), role, extra_data: { email } });
+    saveCache();
+    renderView();
+  }
+  closeModal();
+  toast('Usuario autorizado con éxito', 'success');
+}
+
+async function removeMember(userId) {
+  if (!isAdmin() || !confirm('¿Revocar acceso a este usuario?')) return;
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.from('team_members').delete().eq('team_id', state.activeTeamId).eq('user_id', userId);
+    if (error) { toast('Error al revocar: ' + error.message, 'error'); return; }
+  }
+  state.team_members = state.team_members.filter(x => x.user_id !== userId);
+  saveCache();
+  toast('Acceso revocado', 'info');
+  renderView();
+}
+
+// ============================================================================
+// PORTABILIDAD & UTILIDADES UI
+// ============================================================================
 function showIframeModal() {
-  const url = window.location.href.split('?')[0];
-  const code = `<iframe src="${url}" width="100%" height="820" style="border:none;border-radius:16px;background:#03060d;" allow="fullscreen"></iframe>`;
-  openModal('Código <iframe> para Web Externa', `<textarea readonly rows="4" class="w-full bg-ego-bg border border-ego-border rounded-xl p-3 font-mono text-xs text-ego-cyan">${code}</textarea><button onclick="navigator.clipboard.writeText(\`${code}\`);toast('Código copiado','success')" class="mt-3 px-4 py-2 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">Copiar Iframe</button>`);
+  const code = `<iframe src="${window.location.href}" width="100%" height="850" frameborder="0" style="border-radius:16px;border:1px solid #192b4d;"></iframe>`;
+  openModal('Incrustar en Web (Iframe)', `
+    <p class="text-xs text-slate-300 mb-3">Copia este fragmento HTML para insertar el Sistema Táctico Ego en tu portal o intranet deportiva:</p>
+    <textarea readonly class="w-full bg-ego-bg border border-ego-border rounded-xl p-3 text-xs font-mono text-ego-cyan" rows="4">${escapeHtml(code)}</textarea>
+  `);
 }
 
 function exportStandaloneHTML() {
-  const snap = JSON.stringify({ mode: 'offline', teams: state.teams, activeTeamId: state.activeTeamId, players: state.players, player_ovr_snapshots: state.player_ovr_snapshots, matches: state.matches, match_contributions: state.match_contributions, team_members: state.team_members, profiles: state.profiles });
-  let html = document.documentElement.outerHTML;
-  html = html.replace('</body>', `<script>window.__OFFLINE_SNAP__=${snap};Object.assign(state,window.__OFFLINE_SNAP__);state.role='fan';openApp();<\/script></body>`);
+  const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-  a.download = 'Sistema_Tactico_Ego_Offline.html';
+  a.href = URL.createObjectURL(blob);
+  a.download = `Sistema_Tactico_Ego_NeoMakakos_${new Date().toISOString().split('T')[0]}.html`;
   a.click();
+  toast('Copia HTML descargada', 'success');
 }
 
-function openModal(title, html) {
+function openModal(title, bodyHtml) {
   document.getElementById('modal-title').textContent = title;
-  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
   document.getElementById('modal-backdrop').classList.remove('hidden');
 }
-function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
 
-function toast(msg, type = 'info') {
-  const el = document.createElement('div');
-  const colors = { success: 'border-emerald-400 text-emerald-200', error: 'border-rose-500 text-rose-200', warning: 'border-amber-400 text-amber-200', info: 'border-ego-cyan text-ego-cyan' };
-  el.className = `px-4 py-3 rounded-xl bg-ego-panel border ${colors[type] || colors.info} text-xs shadow-lg`;
-  el.textContent = msg;
-  document.getElementById('toast-box').appendChild(el);
-  setTimeout(() => el.remove(), 4000);
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.add('hidden');
 }
 
-(async () => {
+function toast(msg, type = 'info') {
+  const box = document.getElementById('toast-box');
+  if (!box) return;
+  const el = document.createElement('div');
+  const colors = {
+    success: 'bg-emerald-950/95 border-emerald-500 text-emerald-200',
+    error: 'bg-rose-950/95 border-rose-500 text-rose-200',
+    warning: 'bg-amber-950/95 border-amber-500 text-amber-200',
+    info: 'bg-ego-panel/95 border-ego-cyan text-slate-200'
+  };
+  el.className = `px-4 py-3 rounded-xl border text-xs shadow-2xl backdrop-blur-md transition-opacity duration-300 ${colors[type] || colors.info}`;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3800);
+}
+
+// ============================================================================
+// INICIALIZACIÓN
+// ============================================================================
+window.addEventListener('DOMContentLoaded', async () => {
   if (sb) {
     const { data } = await sb.auth.getSession();
-    if (data?.session?.user) await onSupabaseUser(data.session.user);
+    if (data?.session?.user) {
+      await onSupabaseUser(data.session.user);
+    }
   }
-})();
+});
 </script>
 </body>
 </html>
