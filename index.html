@@ -564,9 +564,21 @@ function isWeaponEquipped(w) {
   return true;
 }
 
+function isWeaponApproved(w) {
+  if (!w) return false;
+  if (w.approved === false || w.extra_data?.approved === false) return false;
+  if (w.extra_data?.status === 'pending' || w.status === 'pending') return false;
+  if (w.approved === true || w.extra_data?.approved === true) return true;
+  return w.extra_data?.created_by_role !== 'player';
+}
+
+function isWeaponActiveForMetrics(w) {
+  return isWeaponApproved(w) && isWeaponEquipped(w);
+}
+
 function getPlayerBonuses(playerId) {
   const total = { pac: 0, dri: 0, sho: 0, def: 0, pas: 0, phy: 0, con: 0 };
-  const mine = state.weapons.filter(w => w.player_id === playerId && isWeaponEquipped(w));
+  const mine = state.weapons.filter(w => w.player_id === playerId && isWeaponActiveForMetrics(w));
   for (const w of mine) {
     const b = getWeaponBonuses(w);
     for (const k of STATS) total[k] += b[k];
@@ -599,8 +611,8 @@ function getPlayerMetrics(p) {
   const mvps = contribs.length ? contribs.filter(c => c.mvp).length : (Number(cs.mvps) || 0);
   const starts = contribs.length ? contribs.filter(c => c.started).length : (Number(cs.starts) || 0);
 
-  const equippedWeapons = state.weapons.filter(w => w.player_id === p.id && isWeaponEquipped(w));
-  const weaponBonusEUR = equippedWeapons.reduce((acc, w) => acc + (Number(w.extra_data?.value_bonus ?? w.value_bonus) || 4000000), 0);
+  const activeWeapons = state.weapons.filter(w => w.player_id === p.id && isWeaponActiveForMetrics(w));
+  const weaponBonusEUR = activeWeapons.reduce((acc, w) => acc + (Number(w.extra_data?.value_bonus ?? w.value_bonus) || 4000000), 0);
 
   const calculatedSalary = Math.round(Math.pow(effOVR / 52, 3.3) * 4000000) + weaponBonusEUR + goals * 1800000 + assists * 1200000 + starts * 500000 + mvps * 3500000;
   const salary = Number(p.extra_data?.salary_eur) || calculatedSalary;
@@ -610,6 +622,7 @@ function getPlayerMetrics(p) {
 
 const fmtEUR = n => '€ ' + Math.round(Number(n) || 0).toLocaleString('es-ES');
 const isAdmin = () => state.mode !== 'offline' && state.role === 'admin';
+const isFan = () => state.mode !== 'offline' && state.role === 'fan';
 const getLinkedPlayer = () => {
   const myMember = state.team_members.find(tm => tm.user_id === state.user?.id && tm.team_id === state.activeTeamId);
   const linkedId = myMember?.extra_data?.player_id || myMember?.player_id || state.profile?.linked_player_id;
@@ -634,7 +647,6 @@ const canManagePlayerWeapons = (playerId) => {
   return false;
 };
 
-// Helpers de sinergias / reacciones químicas
 function getSynergyPlayerIds(synergy) {
   const fromJoin = (state.synergy_players || [])
     .filter(sp => sp.synergy_id === synergy.id)
@@ -709,33 +721,27 @@ async function onSupabaseUser(user) {
     await sb.from('profiles').upsert({ id: userId, display_name: state.profile.display_name || user.email.split('@')[0], email: user.email });
   }
 
-  const myMember = memberships?.[0];
-  if (!myMember) {
-    const { count } = await sb.from('team_members').select('*', { count: 'exact', head: true });
-    if (count === 0 && state.teams[0]) {
-      const { error: insErr } = await sb.from('team_members').insert({
-        team_id: state.teams[0].id,
-        user_id: userId,
-        role: 'admin',
-        extra_data: { email: user.email }
-      });
-      if (insErr) {
-        toast('Error al inicializar permisos de administrador: ' + insErr.message, 'error');
-        document.getElementById('pending-msg').classList.remove('hidden');
-        await sb.auth.signOut();
-        return;
-      }
-      state.activeTeamId = state.teams[0].id;
-      state.role = 'admin';
-    } else {
-      document.getElementById('pending-msg').classList.remove('hidden');
-      await sb.auth.signOut();
-      return;
+  let myMember = memberships?.[0];
+  if (!myMember && state.teams[0]?.id) {
+    const { data: claimData, error: claimErr } = await sb.rpc('claim_first_team_admin', {
+      p_team_id: state.teams[0].id
+    });
+    if (claimErr) {
+      toast('Error de seguridad al verificar membresía: ' + claimErr.message, 'error');
+    } else if (claimData?.ok) {
+      const { data: refreshedMembers } = await sb.from('team_members').select('*').eq('user_id', userId);
+      myMember = refreshedMembers?.[0];
     }
-  } else {
-    state.activeTeamId = myMember.team_id;
-    state.role = myMember.role || 'fan';
   }
+
+  if (!myMember || myMember.role === 'pending') {
+    document.getElementById('pending-msg').classList.remove('hidden');
+    await sb.auth.signOut();
+    return;
+  }
+
+  state.activeTeamId = myMember.team_id;
+  state.role = ['admin', 'player', 'fan'].includes(myMember.role) ? myMember.role : 'fan';
 
   state.mode = 'supabase';
   loadCache();
@@ -782,7 +788,7 @@ async function syncAll() {
     if (errors.length > 0) {
       console.error('Errores en syncAll:', errors);
       document.getElementById('badge-sync').textContent = '⚠ ERROR DE SINCRONIZACIÓN';
-      toast('Error al sincronizar con Supabase. Verifique su conexión.', 'warning');
+      toast('Error al sincronizar con Supabase. Verifique su conexión o permisos.', 'warning');
       return;
     }
 
@@ -867,7 +873,7 @@ function seedDemo() {
   state.team_members = [{ team_id: state.activeTeamId, user_id: 'demo-user-1', role: 'admin', extra_data: { email: 'ego@neomakakos.fc', player_id: 'p3' } }];
   state.profiles = [{ id: 'demo-user-1', display_name: 'Ego Jinpachi', email: 'ego@neomakakos.fc' }];
   state.weapons = [
-    { id: 'w1', team_id: state.activeTeamId, player_id: 'p3', name: 'Meta-Visión 40x20', stat: 'PAS', bonus: { pas: 5, con: 5 }, extra_data: { rarity: 'Meta-Visión', bonuses: { PAS: 5, CON: 5 }, value_bonus: 12000000, description: 'Lectura espacial de toda la pista.', equipped: true } }
+    { id: 'w1', team_id: state.activeTeamId, player_id: 'p3', name: 'Meta-Visión 40x20', stat: 'PAS', bonus: { pas: 5, con: 5 }, extra_data: { rarity: 'Meta-Visión', bonuses: { PAS: 5, CON: 5 }, value_bonus: 12000000, description: 'Lectura espacial de toda la pista.', equipped: true, approved: true, status: 'approved' } }
   ];
   state.boardSlots = ['p1', 'p2', 'p3', 'p4', 'p5'];
   state.lineups = [{ id: 'l1', team_id: state.activeTeamId, name: 'Quinteto Titular NEL', extra_data: { player_ids: ['p1', 'p2', 'p3', 'p4', 'p5'], is_active: true } }];
@@ -889,10 +895,8 @@ function ensureBoardSlotsInitialized() {
   if (!Array.isArray(state.boardSlots) || state.boardSlots.length !== 5) {
     state.boardSlots = [null, null, null, null, null];
   }
-  // Limpia IDs de jugadores que ya no existan
   state.boardSlots = state.boardSlots.map(id => (id && state.players.some(p => p.id === id)) ? id : null);
 
-  // Si todos los slots están vacíos pero hay jugadores, pre-rellena hasta 5
   if (state.boardSlots.every(x => !x) && state.players.length) {
     const activeLineup = state.lineups.find(l => l.extra_data?.is_active) || state.lineups[0];
     const fromLineup = Array.isArray(activeLineup?.extra_data?.player_ids) ? activeLineup.extra_data.player_ids : [];
@@ -1286,7 +1290,7 @@ function viewMarket() {
       <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
         <div>
           <h3 class="font-display text-xl font-bold text-white">📈 Bolsa de Valores & Valoración NEL</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Tasación salarial en tiempo real basada en rendimiento, OVR, goles y armas equipadas.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Tasación salarial en tiempo real basada en rendimiento, OVR, goles y armas aprobadas equipadas.</p>
         </div>
         <div class="px-4 py-2 rounded-xl bg-ego-bg border border-ego-cyan/40 text-right">
           <span class="block font-tactical text-[10px] uppercase text-slate-400">Valor Total Plantilla</span>
@@ -1330,7 +1334,7 @@ function viewSquad() {
         const canFull = canEditFullPlayer(p.id);
         const canMedia = canEditPlayerMedia(p.id);
         const canWeap = canManagePlayerWeapons(p.id);
-        const pWeaponsCount = state.weapons.filter(w => w.player_id === p.id && isWeaponEquipped(w)).length;
+        const pWeaponsCount = state.weapons.filter(w => w.player_id === p.id && isWeaponActiveForMetrics(w)).length;
 
         return `
           <div class="bg-ego-panel border border-ego-border hover:border-ego-cyan/50 rounded-2xl p-5 flex flex-col justify-between transition">
@@ -1487,12 +1491,14 @@ async function savePlayerAvatarModal(e, playerId) {
   };
 
   if (sb && state.mode === 'supabase') {
-    const { error } = await sb.from('players').update({
-      title,
-      extra_data: updatedExtra
-    }).eq('id', playerId);
+    const { error } = await sb.rpc('update_player_media_safe', {
+      p_player_id: String(playerId),
+      p_title: title,
+      p_tactical_role: tactical_role,
+      p_photo_url: photo_url || null
+    });
     if (error) {
-      toast('Error al actualizar imagen en Supabase: ' + error.message, 'error');
+      toast('Acceso o validación denegada por la base de datos: ' + error.message, 'error');
       return;
     }
   }
@@ -1634,7 +1640,7 @@ async function savePlayerModal(e, playerId) {
         const { error } = await sb.from('players').update({
           name, position, title, stats: newStats, ovr: newOVR, extra_data: updatedExtra
         }).eq('id', playerId);
-        if (error) { toast('Error al guardar en Supabase: ' + error.message, 'error'); return; }
+        if (error) { toast('Error o permiso denegado en Supabase: ' + error.message, 'error'); return; }
 
         if (oldOVR !== newOVR) {
           const { error: snapErr } = await sb.from('player_ovr_snapshots').insert({
@@ -1686,7 +1692,7 @@ async function savePlayerModal(e, playerId) {
         team_id: state.activeTeamId, name, position, title, ovr: newOVR, stats: newStats,
         availability_status: 'available', extra_data: newPlayer.extra_data
       }).select().single();
-      if (error) { toast('Error al crear jugador: ' + error.message, 'error'); return; }
+      if (error) { toast('Error o permiso denegado al crear jugador: ' + error.message, 'error'); return; }
       if (data) state.players.push(data);
     } else {
       state.players.push(newPlayer);
@@ -1704,7 +1710,7 @@ async function deletePlayer(playerId) {
 
   if (sb && state.mode === 'supabase') {
     const { error } = await sb.from('players').delete().eq('id', playerId);
-    if (error) { toast('Error al eliminar en Supabase: ' + error.message, 'error'); return; }
+    if (error) { toast('Error o permiso denegado al eliminar en Supabase: ' + error.message, 'error'); return; }
   }
 
   state.players = state.players.filter(x => x.id !== playerId);
@@ -1794,7 +1800,7 @@ async function saveAvailability(e, playerId) {
       availability_updated_at: now,
       extra_data: updatedExtra
     }).eq('id', playerId);
-    if (error) { toast('Error al actualizar disponibilidad en Supabase: ' + error.message, 'error'); return; }
+    if (error) { toast('Error o permiso denegado al actualizar disponibilidad: ' + error.message, 'error'); return; }
 
     await sb.from('player_availability_logs').insert({
       team_id: state.activeTeamId,
@@ -1897,7 +1903,7 @@ async function triggerIntensiveTraining(playerId) {
 
   if (sb && state.mode === 'supabase') {
     const { error } = await sb.from('players').update({ stats: currentStats, ovr: newOVR }).eq('id', playerId);
-    if (error) { toast('Error en entrenamiento en Supabase: ' + error.message, 'error'); return; }
+    if (error) { toast('Error o permiso denegado en entrenamiento: ' + error.message, 'error'); return; }
 
     if (oldOVR !== newOVR) {
       const { error: snapErr } = await sb.from('player_ovr_snapshots').insert({
@@ -1951,7 +1957,7 @@ function viewRadar() {
   const av = getPAvailability(p);
   const archetype = getPlayerArchetype(m.effStats);
   const dorsal = p.extra_data?.dorsal || p.number || '10';
-  const myWeapons = state.weapons.filter(w => w.player_id === p.id && isWeaponEquipped(w));
+  const myWeapons = state.weapons.filter(w => w.player_id === p.id && isWeaponActiveForMetrics(w));
 
   return `
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6 relative overflow-hidden">
@@ -2012,7 +2018,7 @@ function viewRadar() {
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-3">
               ${myWeapons.length
                 ? myWeapons.map(w => `<span onclick="openWeaponsForPlayer('${p.id}')" class="cursor-pointer px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-tactical text-[11px] flex items-center gap-1 hover:border-ego-cyan transition">⚡ ${escapeHtml(w.name)}</span>`).join('')
-                : `<span class="text-[11px] font-tactical text-slate-500">Sin armas dinámicas equipadas</span>`
+                : `<span class="text-[11px] font-tactical text-slate-500">Sin armas aprobadas equipadas</span>`
               }
             </div>
           </div>
@@ -2274,7 +2280,6 @@ function viewTacticalBoard() {
           </div>
         </div>
 
-        <!-- PISTA HORIZONTAL 40x20 -->
         <div id="futsal-court" class="relative w-full max-w-5xl aspect-[2/1] min-h-[280px] bg-emerald-950/65 border-4 border-ego-cyan/60 rounded-2xl overflow-hidden shadow-2xl mx-auto select-none touch-none">
           <div class="absolute inset-0 border-4 sm:border-8 border-white/20 pointer-events-none"></div>
           <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-white/30 -translate-x-1/2 pointer-events-none"></div>
@@ -2284,7 +2289,6 @@ function viewTacticalBoard() {
           <div id="board-tokens-layer" class="absolute inset-0"></div>
         </div>
 
-        <!-- CONTROL DIRECTO DE LOS 5 PUESTOS -->
         <div class="mt-6 pt-5 border-t border-ego-border">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h4 class="font-display text-sm font-bold text-white uppercase tracking-wider">
@@ -2322,7 +2326,6 @@ function viewTacticalBoard() {
         </div>
       </div>
 
-      <!-- REACCIONES QUÍMICAS ACTIVAS EN PISTA -->
       <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
@@ -2645,7 +2648,7 @@ function viewSimulator() {
 }
 
 // ============================================================================
-// 09. QUÍMICA & ROLES (CON JUGADORES VINCULADOS VISIBLES Y CREACIÓN COMPLETA)
+// 09. QUÍMICA & ROLES
 // ============================================================================
 function viewChemistry() {
   const syns = state.synergies || [];
@@ -2774,7 +2777,7 @@ async function saveSynergy(e) {
       const retry = await sb.from('synergies').insert(fallbackSyn);
       error = retry.error;
     }
-    if (error) { toast('Error al guardar sinergia en Supabase: ' + error.message, 'error'); return; }
+    if (error) { toast('Error o permiso denegado al guardar sinergia: ' + error.message, 'error'); return; }
 
     await sb.from('synergy_players').insert(playerIds.map(pid => ({ synergy_id: newSynId, player_id: pid })));
   }
@@ -2793,7 +2796,7 @@ async function deleteSynergy(synId) {
   if (sb && state.mode === 'supabase') {
     await sb.from('synergy_players').delete().eq('synergy_id', synId);
     const { error } = await sb.from('synergies').delete().eq('id', synId);
-    if (error) { toast('Error al eliminar sinergia: ' + error.message, 'error'); return; }
+    if (error) { toast('Error o permiso denegado al eliminar sinergia: ' + error.message, 'error'); return; }
   }
   state.synergies = state.synergies.filter(s => s.id !== synId);
   state.synergy_players = state.synergy_players.filter(sp => sp.synergy_id !== synId);
@@ -2950,11 +2953,11 @@ async function saveMatch(e) {
 
   if (sb && state.mode === 'supabase') {
     const { error: matchErr } = await sb.from('matches').insert(newMatch);
-    if (matchErr) { toast('Error al guardar partido en Supabase: ' + matchErr.message, 'error'); return; }
+    if (matchErr) { toast('Error o permiso denegado al guardar partido: ' + matchErr.message, 'error'); return; }
 
     if (contributionsPayload.length > 0) {
       const { error: mcErr } = await sb.from('match_contributions').insert(contributionsPayload);
-      if (mcErr) { toast('Error al guardar estadísticas individuales: ' + mcErr.message, 'error'); return; }
+      if (mcErr) { toast('Error o permiso denegado al guardar contribuciones: ' + mcErr.message, 'error'); return; }
     }
   }
 
@@ -2968,7 +2971,7 @@ async function saveMatch(e) {
 }
 
 // ============================================================================
-// 11. ARMAS DINÁMICAS (RESILIENTE CON SUPABASE)
+// 11. ARMAS DINÁMICAS (APROBACIÓN DE ADMIN Y CÁLCULO DE MÉTRICAS)
 // ============================================================================
 function openWeaponsForPlayer(playerId) {
   if (!playerId) return;
@@ -2990,7 +2993,7 @@ function viewWeapons() {
   const selectedPlayer = players.find(p => p.id === state.selWeaponPlayerId) || players[0];
   const pMetrics = getPlayerMetrics(selectedPlayer);
   const playerWeapons = state.weapons.filter(w => w.player_id === selectedPlayer.id);
-  const equippedCount = playerWeapons.filter(w => isWeaponEquipped(w)).length;
+  const equippedCount = playerWeapons.filter(w => isWeaponActiveForMetrics(w)).length;
   const canEditThisPlayerWeapons = canManagePlayerWeapons(selectedPlayer.id);
 
   return `
@@ -3000,7 +3003,7 @@ function viewWeapons() {
           <div>
             <span class="font-tactical text-xs uppercase tracking-widest text-ego-cyan">ARSENAL INDIVIDUAL POR EGOÍSTA</span>
             <h3 class="font-display text-xl font-bold text-white mt-0.5">⚡ Armas Dinámicas de ${escapeHtml(selectedPlayer.name)}</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Selecciona un jugador para ver todas sus armas y añadir nuevas armas directamente a su ficha.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Las armas creadas por jugadores quedan pendientes hasta que un administrador las apruebe.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
@@ -3040,7 +3043,7 @@ function viewWeapons() {
           </div>
 
           <div class="p-3 rounded-xl bg-ego-panel border border-ego-border text-center">
-            <span class="block font-tactical text-[10px] uppercase text-slate-400">Armas Equipadas</span>
+            <span class="block font-tactical text-[10px] uppercase text-slate-400">Armas Aprobadas Equipadas</span>
             <span class="font-display text-xl font-black text-emerald-400">${equippedCount} / ${playerWeapons.length}</span>
           </div>
         </div>
@@ -3057,21 +3060,23 @@ function viewWeapons() {
         ${playerWeapons.length ? `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${playerWeapons.map(w => {
+              const approved = isWeaponApproved(w);
               const equipped = isWeaponEquipped(w);
+              const activeInMetrics = approved && equipped;
               const totalBonusPts = Object.values(getWeaponBonuses(w)).reduce((a, c) => a + c, 0);
               const rarity = w.extra_data?.rarity || w.rarity || 'Arma Dinámica';
               const valueBonus = Number(w.extra_data?.value_bonus ?? w.value_bonus) || 4000000;
 
               return `
-                <div class="p-5 rounded-2xl bg-ego-bg border ${equipped ? 'border-ego-cyan/45' : 'border-ego-border opacity-75'} flex flex-col justify-between transition">
+                <div class="p-5 rounded-2xl bg-ego-bg border ${!approved ? 'border-amber-500/50' : activeInMetrics ? 'border-ego-cyan/45' : 'border-ego-border opacity-75'} flex flex-col justify-between transition">
                   <div>
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                      <div class="flex items-center gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
                         <span class="px-2.5 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical font-bold uppercase text-[11px] border border-ego-cyan/40">
                           ${escapeHtml(rarity)}
                         </span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-tactical font-bold uppercase border ${equipped ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : 'bg-slate-700/40 text-slate-400 border-slate-600'}">
-                          ${equipped ? '✓ Equipada' : 'Desequipada'}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-tactical font-bold uppercase border ${!approved ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' : equipped ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : 'bg-slate-700/40 text-slate-400 border-slate-600'}">
+                          ${!approved ? '⏳ Pendiente de aprobación' : equipped ? '✓ Equipada' : 'Desequipada'}
                         </span>
                       </div>
                       <span class="font-tactical font-bold text-xs text-amber-400">${escapeHtml(getWeaponPrimaryStatLabel(w))}</span>
@@ -3084,18 +3089,24 @@ function viewWeapons() {
                   <div class="pt-3.5 mt-4 border-t border-ego-border flex flex-wrap items-center justify-between gap-2 text-xs font-tactical">
                     <div class="text-slate-300">
                       <span>+${totalBonusPts} Pts</span> · <span class="text-emerald-400">+${fmtEUR(valueBonus)}</span>
+                      ${!approved ? `<span class="block text-[10px] text-amber-300">No suma a OVR ni salario hasta aprobarse</span>` : ''}
                     </div>
 
-                    ${canEditThisPlayerWeapons ? `
-                      <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2">
+                      ${isAdmin() && !approved ? `
+                        <button onclick="approveWeapon('${w.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/50 text-[11px] uppercase text-emerald-300 font-bold transition">
+                          ✓ Aprobar
+                        </button>
+                      ` : ''}
+                      ${canEditThisPlayerWeapons ? `
                         <button onclick="toggleWeaponEquipped('${w.id}')" class="px-2.5 py-1 rounded-lg bg-ego-card hover:border-ego-cyan border border-ego-border text-[11px] uppercase text-slate-200 transition">
                           ${equipped ? 'Desequipar' : 'Equipar'}
                         </button>
                         <button onclick="deleteWeapon('${w.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-[11px] uppercase text-rose-300 transition">
                           Quitar
                         </button>
-                      </div>
-                    ` : ''}
+                      ` : ''}
+                    </div>
                   </div>
                 </div>`;
             }).join('')}
@@ -3175,7 +3186,7 @@ function openWeaponModal(preselectedPlayerId = null) {
         <textarea id="w-desc" rows="2" class="w-full bg-ego-bg border border-ego-border rounded-xl p-3 text-sm text-white" placeholder="Describe cómo funciona esta arma en partido..."></textarea>
       </div>
 
-      <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">Equipar Arma al Jugador</button>
+      <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">${isAdmin() ? 'Equipar Arma al Jugador' : 'Enviar Arma a Aprobación'}</button>
     </form>`;
   openModal('Asignar Arma Dinámica', html);
 }
@@ -3216,6 +3227,7 @@ async function saveWeapon(e) {
 
   const bonusBag = { [statKey]: bonusPts };
   const extraBonusesUpper = { [statUpper]: bonusPts };
+  const approvedInitial = isAdmin();
 
   const newWId = uidText('weapon');
   const newW = {
@@ -3231,20 +3243,59 @@ async function saveWeapon(e) {
       bonuses: extraBonusesUpper,
       value_bonus: 4000000 + bonusPts * 1000000,
       description,
-      equipped: true
+      equipped: true,
+      approved: approvedInitial,
+      status: approvedInitial ? 'approved' : 'pending',
+      created_by_role: state.role
     }
   };
 
   if (sb && state.mode === 'supabase') {
     const err = await insertWeaponResilient(newW);
-    if (err) { toast('Error al equipar arma en Supabase: ' + err.message, 'error'); return; }
+    if (err) { toast('Error o permiso denegado al registrar arma: ' + err.message, 'error'); return; }
   }
 
   state.selWeaponPlayerId = player_id;
   state.weapons.push(newW);
   closeModal();
-  toast(`Arma "${escapeHtml(name)}" equipada correctamente`, 'success');
+  toast(
+    approvedInitial
+      ? `Arma "${escapeHtml(name)}" aprobada y equipada`
+      : `Arma "${escapeHtml(name)}" enviada en estado PENDIENTE hasta aprobación de un admin`,
+    approvedInitial ? 'success' : 'warning'
+  );
   saveCache();
+  renderView();
+}
+
+async function approveWeapon(weaponId) {
+  if (!isAdmin()) {
+    toast('Solo un administrador puede aprobar armas.', 'error');
+    return;
+  }
+  const w = state.weapons.find(x => x.id === weaponId);
+  if (!w) return;
+
+  const updatedExtra = {
+    ...(w.extra_data || {}),
+    approved: true,
+    status: 'approved'
+  };
+
+  if (sb && state.mode === 'supabase') {
+    const { error } = await sb.rpc('set_weapon_approval', {
+      p_weapon_id: String(weaponId),
+      p_approved: true
+    });
+    if (error) {
+      toast('Error o permiso denegado al aprobar arma: ' + error.message, 'error');
+      return;
+    }
+  }
+
+  w.extra_data = updatedExtra;
+  saveCache();
+  toast(`Arma "${escapeHtml(w.name)}" aprobada; ya suma a OVR y salario`, 'success');
   renderView();
 }
 
@@ -3263,7 +3314,7 @@ async function toggleWeaponEquipped(weaponId) {
       const retry = await sb.from('weapons').update({ extra_data: updatedExtra }).eq('id', weaponId);
       error = retry.error;
     }
-    if (error) { toast('Error al actualizar arma: ' + error.message, 'error'); return; }
+    if (error) { toast('Error o permiso denegado al actualizar arma: ' + error.message, 'error'); return; }
   }
 
   w.equipped = nextState;
@@ -3282,7 +3333,7 @@ async function deleteWeapon(weaponId) {
 
   if (sb && state.mode === 'supabase') {
     const { error } = await sb.from('weapons').delete().eq('id', weaponId);
-    if (error) { toast('Error al quitar arma: ' + error.message, 'error'); return; }
+    if (error) { toast('Error o permiso denegado al quitar arma: ' + error.message, 'error'); return; }
   }
 
   state.weapons = state.weapons.filter(x => x.id !== weaponId);
@@ -3533,7 +3584,7 @@ async function submitEgoTest() {
   let savedRow = { id: uidText('egotest'), ...recordPayload, created_at: nowIso };
   if (sb && state.mode === 'supabase') {
     const { data, error } = await sb.from('ego_test_results').insert(recordPayload).select().single();
-    if (error) { toast('Error al guardar resultado en Supabase: ' + error.message, 'error'); return; }
+    if (error) { toast('Error o permiso denegado al guardar resultado: ' + error.message, 'error'); return; }
     if (data) savedRow = data;
   }
 
@@ -3581,48 +3632,54 @@ function renderEgoTestWizard() {
       <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-ego-border">
         <div>
           <span class="font-tactical text-xs uppercase tracking-widest text-ego-cyan">EVALUACIÓN TÁCTICA Y MENTAL · 16 ESCENARIOS</span>
-          <h3 class="font-display text-lg sm:text-xl font-bold text-white mt-0.5">EGO TEST ${targetPlayer ? `· <span class="text-ego-cyan">${escapeHtml(targetPlayer.name)}</span>` : ''}</h3>
+          <h3 class="font-display text-lg sm:text-xl font-bold text-white mt-0.5">Pregunta ${step + 1} de ${EGO_TEST_QUESTIONS.length} · <span class="text-ego-cyan">${escapeHtml(q.context)}</span></h3>
         </div>
-        <button onclick="state.egoTestUi.mode='overview';renderView()" class="px-3 py-1.5 rounded-xl bg-ego-card border border-ego-border text-xs font-tactical uppercase text-slate-300 hover:text-white">✕ Cancelar Test</button>
+        <div class="flex items-center gap-2">
+          ${targetPlayer ? `<span class="px-3 py-1 rounded-full bg-ego-card border border-ego-border text-xs font-tactical text-slate-300">Ficha: <strong class="text-white">${escapeHtml(targetPlayer.name)}</strong></span>` : ''}
+          <button onclick="state.egoTestUi.mode='overview';renderView()" class="px-3 py-1.5 rounded-lg bg-ego-card hover:border-rose-400 border border-ego-border text-xs font-tactical uppercase text-slate-300">Salir</button>
+        </div>
       </div>
+
       <div class="mb-6">
-        <div class="flex items-center justify-between text-xs font-tactical mb-2">
-          <span class="text-slate-300">Pregunta <strong class="text-white">${step + 1}</strong> de ${EGO_TEST_QUESTIONS.length}</span>
-          <span class="text-ego-cyan font-bold">${answeredCount}/16 respondidas (${pctProgress}%)</span>
+        <div class="flex justify-between text-xs font-tactical text-slate-400 mb-1.5">
+          <span>Respondidas: <strong class="text-white">${answeredCount} / ${EGO_TEST_QUESTIONS.length}</strong></span>
+          <span>${pctProgress}% completado</span>
         </div>
-        <div class="w-full h-2.5 bg-ego-bg rounded-full overflow-hidden border border-ego-border mb-3">
-          <div class="bg-gradient-to-r from-ego-blue to-ego-cyan h-full transition-all duration-300" style="width: ${pctProgress}%"></div>
+        <div class="w-full h-2.5 bg-ego-bg rounded-full overflow-hidden border border-ego-border">
+          <div class="h-full bg-gradient-to-r from-ego-blue to-ego-cyan transition-all duration-300" style="width: ${pctProgress}%"></div>
         </div>
-        <div class="grid grid-cols-8 sm:grid-cols-16 gap-1.5">
+        <div class="flex flex-wrap gap-1.5 mt-3">
           ${EGO_TEST_QUESTIONS.map((item, idx) => {
-            const isAns = Boolean(state.egoTestUi.answers[item.id]);
+            const done = Boolean(state.egoTestUi.answers[item.id]);
             const isCurr = idx === step;
-            let cls = 'bg-ego-bg border-ego-border text-slate-400 hover:border-slate-500';
-            if (isCurr) cls = 'bg-ego-cyan border-ego-cyan text-slate-950 font-bold';
-            else if (isAns) cls = 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300';
-            return `<button type="button" onclick="state.egoTestUi.currentStep=${idx};renderView()" class="h-7 rounded-lg border font-tactical text-xs transition ${cls}">${idx + 1}</button>`;
+            return `<button onclick="state.egoTestUi.currentStep=${idx};renderView()" class="w-7 h-7 rounded-lg font-tactical text-xs font-bold border transition ${isCurr ? 'bg-ego-cyan text-slate-950 border-ego-cyan' : done ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-ego-bg text-slate-400 border-ego-border hover:text-white'}">${idx + 1}</button>`;
           }).join('')}
         </div>
       </div>
+
       <div class="bg-ego-bg border border-ego-border rounded-2xl p-5 sm:p-6 mb-6">
-        <span class="inline-block px-2.5 py-0.5 rounded-full bg-ego-cyan/10 border border-ego-cyan/30 text-ego-cyan font-tactical text-[11px] uppercase tracking-wider mb-2">Escenario #${q.id} · ${escapeHtml(q.context)}</span>
+        <p class="font-tactical text-xs uppercase tracking-wider text-amber-400 mb-2">Situación de Pista</p>
         <h4 class="font-display text-base sm:text-lg font-bold text-white leading-snug mb-5">${escapeHtml(q.text)}</h4>
         <div class="space-y-3">
           ${q.options.map(opt => {
-            const active = selectedOpt === opt.id;
+            const picked = selectedOpt === opt.id;
             return `
-              <button type="button" onclick="selectEgoTestAnswer(${q.id}, '${opt.id}')" class="w-full text-left p-4 rounded-xl border transition flex items-start gap-3.5 ${active ? 'bg-ego-cyan/15 border-ego-cyan text-white shadow-[0_0_20px_rgba(251,191,36,0.12)]' : 'bg-ego-card/80 border-ego-border text-slate-200 hover:border-ego-cyan/50 hover:bg-ego-card'}">
-                <span class="w-7 h-7 rounded-lg shrink-0 font-display font-bold text-xs flex items-center justify-center ${active ? 'bg-ego-cyan text-slate-950' : 'bg-ego-bg border border-ego-border text-ego-cyan'}">${opt.id}</span>
+              <button type="button" onclick="selectEgoTestAnswer(${q.id}, '${opt.id}')" class="w-full text-left p-4 rounded-xl border transition flex items-start gap-3.5 ${picked ? 'bg-ego-cyan/15 border-ego-cyan text-white shadow-md' : 'bg-ego-panel/80 hover:bg-ego-card border-ego-border text-slate-200'}">
+                <span class="w-7 h-7 rounded-lg font-display font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 ${picked ? 'bg-ego-cyan text-slate-950' : 'bg-ego-bg text-ego-cyan border border-ego-cyan/30'}">${opt.id}</span>
                 <span class="text-sm leading-relaxed">${escapeHtml(opt.label)}</span>
               </button>`;
           }).join('')}
         </div>
       </div>
+
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onclick="stepEgoTest(-1)" ${step === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl bg-ego-card border border-ego-border text-xs font-tactical uppercase text-slate-200 disabled:opacity-40 hover:border-ego-cyan">← Anterior</button>
+        <button type="button" onclick="stepEgoTest(-1)" ${step === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl bg-ego-card border border-ego-border text-xs font-tactical uppercase text-white disabled:opacity-40">← Anterior</button>
         <div class="flex items-center gap-2.5">
-          ${step < EGO_TEST_QUESTIONS.length - 1 ? `<button type="button" onclick="stepEgoTest(1)" class="px-5 py-2.5 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold text-xs uppercase hover:opacity-95">Siguiente →</button>` : ''}
-          ${allAnswered ? `<button type="button" onclick="submitEgoTest()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-ego-cyan text-slate-950 font-display font-black text-xs uppercase shadow-lg">✓ Finalizar y Calcular Ego</button>` : `<button type="button" onclick="jumpToUnansweredEgoQuestion()" class="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-tactical font-bold text-xs uppercase hover:bg-amber-500/25">Ir a pregunta pendiente (${16 - answeredCount})</button>`}
+          ${step < EGO_TEST_QUESTIONS.length - 1 ? `<button type="button" onclick="stepEgoTest(1)" class="px-5 py-2.5 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-border text-xs font-tactical uppercase text-ego-cyan font-bold">Siguiente →</button>` : ''}
+          ${allAnswered
+            ? `<button type="button" onclick="submitEgoTest()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase shadow-lg">✓ Completar y Ver Diagnóstico</button>`
+            : `<button type="button" onclick="jumpToUnansweredEgoQuestion()" class="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-tactical text-xs uppercase">Faltan ${EGO_TEST_QUESTIONS.length - answeredCount} por responder</button>`
+          }
         </div>
       </div>
     </div>`;
@@ -3633,120 +3690,158 @@ function renderEgoTestResultView() {
   const res = visible.find(r => r.id === state.egoTestUi.activeResultId) || visible[0];
   if (!res) { state.egoTestUi.mode = 'overview'; return renderEgoTestOverview(); }
 
-  const profile = getEgoProfileByName(res.dominant_ego);
   const player = state.players.find(p => p.id === res.player_id);
-  const pcts = res.percentages || { mundial_libre: 25, individualista_libre: 25, mundial_restrictivo: 25, individualista_restrictivo: 25 };
-  const samePlayerAttempts = visible.filter(r => r.player_id === res.player_id).sort((a, b) => new Date(b.taken_at) - new Date(a.taken_at));
-  const compareRes = state.egoTestUi.compareResultId ? samePlayerAttempts.find(r => r.id === state.egoTestUi.compareResultId) : null;
+  const profile = getEgoProfileByName(res.dominant_ego);
+  const pcts = res.percentages || {};
+  const samePlayerHistory = visible.filter(r => r.player_id === res.player_id && r.id !== res.id);
+  const compareRes = state.egoTestUi.compareResultId ? samePlayerHistory.find(r => r.id === state.egoTestUi.compareResultId) : null;
 
-  const quadrantCards = [
-    { key: 'mundial_libre', name: 'Mundial libre', pct: pcts.mundial_libre || 0, color: 'text-emerald-400', bar: 'bg-emerald-400' },
-    { key: 'individualista_libre', name: 'Individualista libre', pct: pcts.individualista_libre || 0, color: 'text-amber-300', bar: 'bg-amber-400' },
-    { key: 'mundial_restrictivo', name: 'Mundial restrictivo', pct: pcts.mundial_restrictivo || 0, color: 'text-sky-400', bar: 'bg-sky-400' },
-    { key: 'individualista_restrictivo', name: 'Individualista restrictivo', pct: pcts.individualista_restrictivo || 0, color: 'text-rose-400', bar: 'bg-rose-400' }
-  ].sort((a, b) => b.pct - a.pct);
+  const cards = [
+    { key: 'mundial_libre', name: 'Mundial libre', pct: pcts.mundial_libre ?? 25, bar: 'bg-emerald-400', text: 'text-emerald-300' },
+    { key: 'individualista_libre', name: 'Individualista libre', pct: pcts.individualista_libre ?? 25, bar: 'bg-amber-400', text: 'text-amber-300' },
+    { key: 'mundial_restrictivo', name: 'Mundial restrictivo', pct: pcts.mundial_restrictivo ?? 25, bar: 'bg-sky-400', text: 'text-sky-300' },
+    { key: 'individualista_restrictivo', name: 'Individualista restrictivo', pct: pcts.individualista_restrictivo ?? 25, bar: 'bg-rose-400', text: 'text-rose-300' }
+  ];
 
   return `
     <div class="space-y-6">
       <div class="bg-ego-panel border border-ego-cyan/40 rounded-2xl p-6 ego-glow">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-ego-border">
-          <div>
-            <span class="font-tactical text-xs uppercase tracking-widest text-ego-cyan">DIAGNÓSTICO COMPLETADO · INTENTO #${res.attempt_number || 1}</span>
-            <h3 class="font-display text-xl sm:text-2xl font-black text-white mt-0.5">${player ? `${escapeHtml(player.name)} · ` : ''}<span class="text-ego-cyan">${escapeHtml(profile.name)}</span></h3>
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-ego-border">
+          <div class="flex items-center gap-2.5">
+            <button onclick="state.egoTestUi.mode='overview';renderView()" class="px-3 py-1.5 rounded-lg bg-ego-card hover:border-ego-cyan border border-ego-border text-xs font-tactical uppercase text-slate-300">← Historial EGO TEST</button>
+            <span class="text-xs font-tactical text-slate-400">${player ? `Jugador: <strong class="text-white">${escapeHtml(player.name)}</strong> · ` : ''}Intento #${res.attempt_number || 1} · ${fmtDateTime(res.taken_at)}</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            ${samePlayerAttempts.length > 1 ? `
-              <select onchange="state.egoTestUi.compareResultId=this.value||null;renderView()" class="bg-ego-bg border border-ego-border rounded-xl px-3 py-2 text-xs text-slate-200">
+            ${samePlayerHistory.length ? `
+              <select onchange="state.egoTestUi.compareResultId=this.value||null;renderView()" class="bg-ego-bg border border-ego-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
                 <option value="">Comparar con intento anterior...</option>
-                ${samePlayerAttempts.filter(item => item.id !== res.id).map(item => `<option value="${item.id}" ${state.egoTestUi.compareResultId === item.id ? 'selected' : ''}>Intento #${item.attempt_number || 1} (${escapeHtml(item.dominant_ego)})</option>`).join('')}
-              </select>` : ''}
-            <button onclick="startNewEgoTest('${res.player_id}')" class="px-4 py-2 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">↻ Repetir EGO TEST</button>
-            <button onclick="state.egoTestUi.mode='overview';renderView()" class="px-3.5 py-2 rounded-xl bg-ego-card border border-ego-border text-xs font-tactical uppercase text-slate-300 hover:text-white">← Historial</button>
+                ${samePlayerHistory.map(h => `<option value="${h.id}" ${h.id === state.egoTestUi.compareResultId ? 'selected' : ''}>Intento #${h.attempt_number || 1} (${h.dominant_ego})</option>`).join('')}
+              </select>
+            ` : ''}
+            <button onclick="startNewEgoTest('${res.player_id}')" class="px-4 py-1.5 rounded-lg bg-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">↻ Repetir Test</button>
           </div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div class="lg:col-span-5 bg-ego-bg border border-ego-border rounded-2xl p-5 flex flex-col items-center">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 bg-ego-bg border border-ego-border rounded-2xl p-4 flex flex-col items-center">
             ${renderEgoQuadrantChart(res.axis_horizontal, res.axis_vertical, compareRes)}
-            <div class="w-full grid grid-cols-2 gap-2.5 mt-4 text-center">
-              <div class="p-3 rounded-xl bg-ego-card border border-ego-border"><span class="block font-tactical text-[10px] uppercase text-slate-400">Eje Horizontal (H)</span><span class="font-display text-sm font-bold text-white">${Number(res.axis_horizontal) >= 0 ? '+' : ''}${Number(res.axis_horizontal).toFixed(2)}</span><span class="block font-tactical text-[11px] text-ego-cyan mt-0.5">${Number(res.axis_horizontal) >= 0 ? 'Individualista' : 'Mundial'}</span></div>
-              <div class="p-3 rounded-xl bg-ego-card border border-ego-border"><span class="block font-tactical text-[10px] uppercase text-slate-400">Eje Vertical (V)</span><span class="font-display text-sm font-bold text-white">${Number(res.axis_vertical) >= 0 ? '+' : ''}${Number(res.axis_vertical).toFixed(2)}</span><span class="block font-tactical text-[11px] text-emerald-400 mt-0.5">${Number(res.axis_vertical) >= 0 ? 'Libre' : 'Restrictivo'}</span></div>
+            <div class="grid grid-cols-2 gap-2 w-full mt-3 text-center font-tactical text-xs">
+              <div class="p-2 rounded-xl bg-ego-card border border-ego-border"><span class="block text-[10px] text-slate-400 uppercase">Eje Mundial ↔ Individualista</span><strong class="text-white">${Number(res.axis_horizontal) >= 0 ? '+' : ''}${Number(res.axis_horizontal).toFixed(2)}</strong></div>
+              <div class="p-2 rounded-xl bg-ego-card border border-ego-border"><span class="block text-[10px] text-slate-400 uppercase">Eje Restrictivo ↔ Libre</span><strong class="text-white">${Number(res.axis_vertical) >= 0 ? '+' : ''}${Number(res.axis_vertical).toFixed(2)}</strong></div>
             </div>
           </div>
-          <div class="lg:col-span-7 space-y-5">
-            <div class="bg-ego-bg border border-ego-border rounded-2xl p-5">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><span class="px-3 py-1 rounded-full border text-xs font-tactical font-bold uppercase ${profile.badgeClass}">${profile.axisTag}</span><span class="font-tactical text-xs text-slate-400">${fmtDateTime(res.taken_at)}</span></div>
-              <h4 class="font-display text-xl font-black text-white mt-2">${escapeHtml(profile.name)}</h4>
-              <p class="text-sm text-slate-300 mt-2 leading-relaxed">${escapeHtml(profile.summary)}</p>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full border text-xs font-tactical font-bold uppercase ${profile.badgeClass}">${profile.axisTag}</span>
+              <p class="font-tactical text-xs uppercase text-slate-400 mt-3">Perfil de Ego Dominante</p>
+              <h3 class="font-display text-2xl sm:text-3xl font-black text-white mt-0.5">${escapeHtml(res.dominant_ego)}</h3>
             </div>
-            <div class="bg-ego-bg border border-ego-border rounded-2xl p-5">
-              <div class="flex items-center justify-between mb-3"><h5 class="font-display text-sm font-bold text-white uppercase tracking-wider">Afinidad por Cuadrante</h5><span class="font-tactical text-xs text-slate-400">Total: 100%</span></div>
-              <div class="space-y-3">
-                ${quadrantCards.map(qc => `
-                  <div>
-                    <div class="flex justify-between text-xs font-tactical mb-1"><span class="font-bold ${qc.color}">${qc.name}</span><span class="font-display font-bold text-white">${qc.pct}%</span></div>
-                    <div class="w-full h-2.5 bg-ego-card rounded-full overflow-hidden border border-ego-border"><div class="${qc.bar} h-full rounded-full transition-all duration-300" style="width: ${qc.pct}%"></div></div>
-                  </div>`).join('')}
-              </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="bg-ego-bg border border-emerald-500/30 rounded-2xl p-4"><h5 class="font-tactical text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">✦ Fortalezas Tácticas</h5><ul class="space-y-1.5 text-xs text-slate-300 list-disc pl-4">${profile.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul></div>
-              <div class="bg-ego-bg border border-amber-500/30 rounded-2xl p-4"><h5 class="font-tactical text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">⚠ Áreas de Atención</h5><ul class="space-y-1.5 text-xs text-slate-300 list-disc pl-4">${profile.limitations.map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul></div>
+            <p class="text-sm text-slate-300 leading-relaxed bg-ego-bg/80 border border-ego-border rounded-xl p-4">${escapeHtml(profile.summary)}</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${cards.map(c => `
+                <div class="p-3 rounded-xl bg-ego-bg border ${c.name === res.dominant_ego ? 'border-ego-cyan' : 'border-ego-border'}">
+                  <span class="block text-[11px] font-tactical font-bold ${c.text} truncate">${c.name}</span>
+                  <span class="font-display text-xl font-black text-white block mt-1">${c.pct}%</span>
+                  <div class="w-full h-1.5 bg-ego-card rounded-full overflow-hidden mt-1.5"><div class="h-full ${c.bar}" style="width: ${c.pct}%"></div></div>
+                </div>`).join('')}
             </div>
           </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-ego-panel border border-emerald-500/30 rounded-2xl p-6">
+          <h4 class="font-display text-sm font-bold text-emerald-400 uppercase tracking-wider mb-3">✦ Fortalezas Tácticas y Mentales</h4>
+          <ul class="space-y-2.5 text-sm text-slate-200">${profile.strengths.map(s => `<li class="flex items-start gap-2.5"><span class="text-emerald-400 font-bold mt-0.5">•</span><span>${escapeHtml(s)}</span></li>`).join('')}</ul>
+        </div>
+        <div class="bg-ego-panel border border-amber-500/30 rounded-2xl p-6">
+          <h4 class="font-display text-sm font-bold text-amber-400 uppercase tracking-wider mb-3">⚠ Zonas de Atención y Riesgo</h4>
+          <ul class="space-y-2.5 text-sm text-slate-200">${profile.limitations.map(l => `<li class="flex items-start gap-2.5"><span class="text-amber-400 font-bold mt-0.5">•</span><span>${escapeHtml(l)}</span></li>`).join('')}</ul>
         </div>
       </div>
     </div>`;
 }
 
 function renderEgoTestOverview() {
-  const linked = getLinkedPlayer();
   const visibleResults = getVisibleEgoTestResults();
-  const filteredResults = (isAdmin() && state.egoTestUi.adminFilterPlayerId !== 'all') ? visibleResults.filter(r => r.player_id === state.egoTestUi.adminFilterPlayerId) : visibleResults;
-  const myLatest = linked ? visibleResults.find(r => r.player_id === linked.id) : visibleResults[0];
-  const myProfile = myLatest ? getEgoProfileByName(myLatest.dominant_ego) : null;
+  const linked = getLinkedPlayer();
+  const myLatest = linked ? visibleResults.find(r => r.player_id === linked.id) || visibleResults[0] : visibleResults[0];
+  const filteredResults = (isAdmin() && state.egoTestUi.adminFilterPlayerId !== 'all')
+    ? visibleResults.filter(r => r.player_id === state.egoTestUi.adminFilterPlayerId) : visibleResults;
 
   return `
     <div class="space-y-6">
       <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 ego-glow">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 mb-5 border-b border-ego-border">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <span class="font-tactical text-xs uppercase tracking-widest text-ego-cyan">SISTEMA DE CUADRANTES NEO EGOÍSTA</span>
-            <h3 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">🧠 EGO TEST · Perfil de Mentalidad en Pista</h3>
-            <p class="text-xs text-slate-400 mt-1 max-w-2xl">16 situaciones reales de fútbol sala para evaluar tu eje <strong>Mundial ↔ Individualista</strong> y <strong>Restrictivo ↔ Libre</strong>.</p>
+            <span class="font-tactical text-xs uppercase tracking-widest text-ego-cyan">DIAGNÓSTICO DE MENTALIDAD COMPETITIVA · BLUE LOCK</span>
+            <h3 class="font-display text-xl font-bold text-white mt-0.5">🧠 EGO TEST · Cuadrantes de Mentalidad</h3>
+            <p class="text-xs text-slate-400 mt-1 max-w-2xl">16 escenarios reales de fútbol sala para mapear tu mentalidad en los ejes <strong>Mundial ↔ Individualista</strong> y <strong>Restrictivo ↔ Libre</strong>.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-3">
             ${isAdmin() ? `
-              <select id="ego-admin-target-player" class="bg-ego-bg border border-ego-border rounded-xl px-3 py-2 text-xs text-white">
-                ${state.players.map(p => `<option value="${p.id}" ${(state.egoTestUi.targetPlayerId || linked?.id) === p.id ? 'selected' : ''}>Evaluar a: ${escapeHtml(p.name)}</option>`).join('')}
+              <select id="ego-test-target-player" class="bg-ego-bg border border-ego-border rounded-xl px-3.5 py-2.5 text-xs text-white">
+                ${state.players.map(p => `<option value="${p.id}" ${p.id === (linked?.id || state.players[0]?.id) ? 'selected' : ''}>Evaluar a: ${escapeHtml(p.name)} [${getPPos(p)}]</option>`).join('')}
               </select>
-              <button onclick="startNewEgoTest(document.getElementById('ego-admin-target-player').value)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">▶ Iniciar EGO TEST</button>
-            ` : linked ? `<button onclick="startNewEgoTest('${linked.id}')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">${myLatest ? '↻ Realizar Nuevo EGO TEST' : '▶ Comenzar Mi EGO TEST'}</button>` : `<span class="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-tactical">Sin ficha de jugador vinculada</span>`}
+              <button onclick="startNewEgoTest(document.getElementById('ego-test-target-player')?.value || null)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">▶ Realizar EGO TEST</button>
+            ` : `<button onclick="startNewEgoTest(null)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-ego-blue to-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">▶ Realizar Mi EGO TEST</button>`}
           </div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div class="lg:col-span-5 bg-ego-bg border border-ego-border rounded-2xl p-4">${myLatest ? renderEgoQuadrantChart(myLatest.axis_horizontal, myLatest.axis_vertical) : renderEgoQuadrantChart(0, 0)}</div>
-          <div class="lg:col-span-7 space-y-4">
-            ${myLatest && myProfile ? `
-              <div class="bg-ego-bg border border-ego-cyan/30 rounded-2xl p-5">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><span class="px-2.5 py-0.5 rounded-full border text-xs font-tactical font-bold uppercase ${myProfile.badgeClass}">Último Resultado · Intento #${myLatest.attempt_number || 1}</span><span class="font-tactical text-xs text-slate-400">${fmtDateTime(myLatest.taken_at)}</span></div>
-                <h4 class="font-display text-xl font-black text-white">${escapeHtml(myProfile.name)}</h4>
-                <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">${escapeHtml(myProfile.summary)}</p>
-                <div class="mt-4 pt-3 border-t border-ego-border flex items-center justify-between"><span class="font-tactical text-xs text-slate-400">Ejes: H <strong>${Number(myLatest.axis_horizontal).toFixed(2)}</strong> · V <strong>${Number(myLatest.axis_vertical).toFixed(2)}</strong></span><button onclick="openEgoTestResult('${myLatest.id}')" class="px-3.5 py-1.5 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-xs font-tactical font-bold uppercase text-ego-cyan hover:bg-ego-cyan/25">Ver Informe Completo →</button></div>
-              </div>` : `<div class="bg-ego-bg border border-ego-border rounded-2xl p-5"><h4 class="font-display text-base font-bold text-white">Aún no hay ningún EGO TEST registrado</h4><p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">Completa las 16 preguntas para descubrir tu cuadrante dominante entre <strong>Mundial libre</strong>, <strong>Individualista libre</strong>, <strong>Mundial restrictivo</strong> y <strong>Individualista restrictivo</strong>.</p></div>`}
-          </div>
-        </div>
+
+        ${myLatest ? (() => {
+          const prof = getEgoProfileByName(myLatest.dominant_ego);
+          const pObj = state.players.find(p => p.id === myLatest.player_id);
+          return `
+            <div class="mt-6 pt-5 border-t border-ego-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div class="lg:col-span-7 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full border text-xs font-tactical font-bold uppercase ${prof.badgeClass}">Último Diagnóstico</span>
+                  ${pObj ? `<span class="text-xs font-tactical text-slate-300">Jugador: <strong class="text-white">${escapeHtml(pObj.name)}</strong></span>` : ''}
+                  <span class="text-xs font-tactical text-slate-400">· ${fmtDateTime(myLatest.taken_at)}</span>
+                </div>
+                <h4 class="font-display text-2xl font-black text-white">${escapeHtml(myLatest.dominant_ego)}</h4>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${escapeHtml(prof.summary)}</p>
+                <div class="pt-1 flex gap-2.5">
+                  <button onclick="openEgoTestResult('${myLatest.id}')" class="px-4 py-2 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-border text-xs font-tactical uppercase text-ego-cyan font-bold">Ver Informe Completo →</button>
+                </div>
+              </div>
+              <div class="lg:col-span-5 bg-ego-bg/80 border border-ego-border rounded-2xl p-3">${renderEgoQuadrantChart(myLatest.axis_horizontal, myLatest.axis_vertical, null)}</div>
+            </div>`;
+        })() : `<div class="mt-6 pt-5 border-t border-ego-border text-center py-6 text-slate-400 text-sm">Aún no hay resultados registrados. Pulsa <strong>Realizar EGO TEST</strong> para generar tu primer diagnóstico.</div>`}
       </div>
+
       <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div><h4 class="font-display text-base font-bold text-white">Historial de Evaluaciones EGO TEST (${filteredResults.length})</h4><p class="text-xs text-slate-400">${isAdmin() ? 'Registro completo de evaluaciones del club.' : 'Tus evaluaciones privadas realizadas.'}</p></div>
-          ${isAdmin() ? `<select onchange="state.egoTestUi.adminFilterPlayerId=this.value;renderView()" class="bg-ego-bg border border-ego-border rounded-xl px-3 py-1.5 text-xs text-white"><option value="all" ${state.egoTestUi.adminFilterPlayerId === 'all' ? 'selected' : ''}>Todos los jugadores</option>${state.players.map(p => `<option value="${p.id}" ${state.egoTestUi.adminFilterPlayerId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}</select>` : ''}
+          <h4 class="font-display text-base font-bold text-white">Historial de Resultados (${filteredResults.length})</h4>
+          ${isAdmin() ? `
+            <select onchange="state.egoTestUi.adminFilterPlayerId=this.value;renderView()" class="bg-ego-bg border border-ego-border rounded-xl px-3 py-1.5 text-xs text-white">
+              <option value="all" ${state.egoTestUi.adminFilterPlayerId === 'all' ? 'selected' : ''}>Todos los jugadores</option>
+              ${state.players.map(p => `<option value="${p.id}" ${state.egoTestUi.adminFilterPlayerId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+            </select>
+          ` : ''}
         </div>
-        ${filteredResults.length ? `<div class="space-y-3">${filteredResults.map(r => {
-          const pl = state.players.find(x => x.id === r.player_id);
-          const prof = getEgoProfileByName(r.dominant_ego);
-          const pcts = r.percentages || {};
-          return `<div onclick="openEgoTestResult('${r.id}')" class="p-4 rounded-xl bg-ego-bg hover:border-ego-cyan/60 border border-ego-border cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="font-display text-sm font-bold text-white">${pl ? escapeHtml(pl.name) : 'Jugador'}</span><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-tactical font-bold uppercase ${prof.badgeClass}">${escapeHtml(r.dominant_ego)}</span><span class="font-tactical text-[11px] text-slate-400">Intento #${r.attempt_number || 1}</span></div><p class="text-xs text-slate-400 mt-1">${fmtDateTime(r.taken_at)} · ML ${pcts.mundial_libre || 0}% · IL ${pcts.individualista_libre || 0}% · MR ${pcts.mundial_restrictivo || 0}% · IR ${pcts.individualista_restrictivo || 0}%</p></div><span class="text-xs font-tactical uppercase text-ego-cyan font-bold shrink-0">Abrir Informe →</span></div>`;
-        }).join('')}</div>` : `<div class="p-6 rounded-xl bg-ego-bg border border-ego-border text-center text-xs text-slate-400">No hay resultados de EGO TEST registrados todavía.</div>`}
+        ${filteredResults.length ? `
+          <div class="space-y-3">
+            ${filteredResults.map(r => {
+              const pObj = state.players.find(p => p.id === r.player_id);
+              const prof = getEgoProfileByName(r.dominant_ego);
+              const pcts = r.percentages || {};
+              return `
+                <div class="p-4 rounded-xl bg-ego-bg border border-ego-border hover:border-ego-cyan/50 transition flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-tactical font-bold uppercase ${prof.badgeClass}">${escapeHtml(r.dominant_ego)}</span>
+                      <span class="text-sm font-bold text-white">${pObj ? escapeHtml(pObj.name) : 'Jugador'}</span>
+                      <span class="text-xs font-tactical text-slate-400">· Intento #${r.attempt_number || 1} · ${fmtDateTime(r.taken_at)}</span>
+                    </div>
+                    <p class="text-xs font-tactical text-slate-400">Mundial Libre: <strong class="text-emerald-300">${pcts.mundial_libre ?? 0}%</strong> · Indiv. Libre: <strong class="text-amber-300">${pcts.individualista_libre ?? 0}%</strong> · Mundial Restr.: <strong class="text-sky-300">${pcts.mundial_restrictivo ?? 0}%</strong> · Indiv. Restr.: <strong class="text-rose-300">${pcts.individualista_restrictivo ?? 0}%</strong></p>
+                  </div>
+                  <button onclick="openEgoTestResult('${r.id}')" class="px-3.5 py-2 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-border text-xs font-tactical uppercase text-ego-cyan shrink-0">Ver Detalle →</button>
+                </div>`;
+            }).join('')}
+          </div>
+        ` : `<p class="text-sm text-slate-400 text-center py-6">No hay intentos registrados con este filtro.</p>`}
       </div>
     </div>`;
 }
@@ -3756,23 +3851,26 @@ function renderEgoTestOverview() {
 // ============================================================================
 function viewHallOfFame() {
   const metrics = state.players.map(p => ({ p, m: getPlayerMetrics(p) }));
-  const legends = [...metrics].sort((a, b) => (b.m.goals * 2 + b.m.assists * 1.5 + b.m.mvps * 10 + b.m.effOVR) - (a.m.goals * 2 + a.m.assists * 1.5 + a.m.mvps * 10 + a.m.effOVR)).slice(0, 3);
+  const legends = [...metrics].sort((a, b) => (b.m.goals + b.m.assists + b.m.mvps * 3) - (a.m.goals + a.m.assists + a.m.mvps * 3)).slice(0, 3);
+  const medals = ['🥇 LEYENDA DORADA', '🥈 LEYENDA PLATEADA', '🥉 LEYENDA DE BRONCE'];
+
   return `
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
-      <h3 class="font-display text-xl font-bold text-white mb-2">🏛️ Salón de Leyendas Neo Makakos FC</h3>
-      <p class="text-xs text-slate-400 mb-6">Los jugadores más determinantes e influyentes en la historia del club.</p>
+      <div class="mb-6">
+        <h3 class="font-display text-xl font-bold text-white">🏆 Salón de Leyendas Neo Makakos</h3>
+        <p class="text-xs text-slate-400 mt-0.5">Los egoístas con mayor impacto histórico en goles, asistencias y premios MVP.</p>
+      </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         ${legends.map(({ p, m }, idx) => `
-          <div class="p-6 rounded-2xl bg-ego-bg border ${idx === 0 ? 'border-amber-400/60 shadow-[0_0_25px_rgba(251,191,36,0.15)]' : 'border-ego-border'} flex flex-col items-center text-center">
-            <span class="text-3xl mb-2">${idx === 0 ? '👑' : idx === 1 ? '🥈' : '🥉'}</span>
+          <div onclick="openHistoryForPlayer('${p.id}')" class="p-6 rounded-2xl bg-gradient-to-b from-ego-card to-ego-bg border ${idx === 0 ? 'border-amber-400/60 shadow-lg shadow-amber-500/10' : 'border-ego-border'} flex flex-col items-center text-center cursor-pointer hover:border-ego-cyan transition">
+            <span class="px-3 py-1 rounded-full bg-ego-bg border border-ego-border font-tactical font-bold text-xs ${idx === 0 ? 'text-amber-400' : 'text-slate-300'} mb-4">${medals[idx] || 'LEYENDA'}</span>
             <div class="mb-2">${renderPlayerAvatar(p, 'w-16 h-16', 'text-lg')}</div>
-            <span class="font-tactical text-xs uppercase text-ego-cyan">Leyenda #${idx + 1}</span>
-            <h4 class="font-display text-lg font-black text-white mt-1">${escapeHtml(p.name)}</h4>
-            <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(getPRole(p))} · OVR ${m.effOVR}</p>
+            <h4 class="font-display text-xl font-black text-white">${escapeHtml(p.name)}</h4>
+            <p class="text-xs text-ego-cyan font-tactical mt-0.5">${escapeHtml(getPRole(p))} · OVR ${m.effOVR}</p>
             <div class="grid grid-cols-3 gap-2 w-full mt-5 pt-4 border-t border-ego-border text-xs">
-              <div><span class="block font-tactical text-[10px] text-slate-400 uppercase">Goles</span><span class="font-display font-bold text-white text-sm">${m.goals}</span></div>
-              <div><span class="block font-tactical text-[10px] text-slate-400 uppercase">Asist.</span><span class="font-display font-bold text-white text-sm">${m.assists}</span></div>
-              <div><span class="block font-tactical text-[10px] text-slate-400 uppercase">MVPs</span><span class="font-display font-bold text-amber-400 text-sm">${m.mvps}</span></div>
+              <div><span class="block text-slate-400 font-tactical text-[10px]">GOLES</span><strong class="font-display text-sm text-white">${m.goals}</strong></div>
+              <div><span class="block text-slate-400 font-tactical text-[10px]">ASIST.</span><strong class="font-display text-sm text-white">${m.assists}</strong></div>
+              <div><span class="block text-slate-400 font-tactical text-[10px]">MVPs</span><strong class="font-display text-sm text-amber-400">${m.mvps}</strong></div>
             </div>
           </div>`).join('')}
       </div>
@@ -3780,7 +3878,7 @@ function viewHallOfFame() {
 }
 
 // ============================================================================
-// 15. HISTORIAL INDIVIDUAL DEL JUGADOR
+// 15. HISTORIAL INDIVIDUAL
 // ============================================================================
 function viewIndividualHistory() {
   if (!state.selHistoryPlayerId && state.players[0]) state.selHistoryPlayerId = state.players[0].id;
@@ -3789,71 +3887,110 @@ function viewIndividualHistory() {
 
   const m = getPlayerMetrics(p);
   const av = getPAvailability(p);
+  const contribs = state.match_contributions.filter(mc => mc.player_id === p.id);
   const myWeapons = state.weapons.filter(w => w.player_id === p.id);
-  const myContribs = state.match_contributions.filter(mc => mc.player_id === p.id);
-  const mySnaps = state.player_ovr_snapshots.filter(s => s.player_id === p.id);
-  const myAvLogs = state.player_availability_logs.filter(l => l.player_id === p.id);
-  const myEgoTests = state.ego_test_results.filter(r => r.player_id === p.id);
+  const myEgoTests = (state.ego_test_results || []).filter(r => r.player_id === p.id).sort((a, b) => new Date(b.taken_at) - new Date(a.taken_at));
+  const latestEgo = myEgoTests[0] || null;
+  const canFull = canEditFullPlayer(p.id);
+  const canMedia = canEditPlayerMedia(p.id);
+  const canWeap = canManagePlayerWeapons(p.id);
 
   return `
-    <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-ego-border">
-        <div class="flex items-center gap-4">
-          ${renderPlayerAvatar(p, 'w-16 h-16', 'text-lg')}
-          <div>
-            <span class="font-tactical text-xs uppercase text-ego-cyan">EXPEDIENTE INTEGRAL DEL EGOÍSTA</span>
-            <h3 class="font-display text-2xl font-bold text-white">${escapeHtml(p.name)} <span class="text-sm font-tactical text-ego-cyan">[${getPPos(p)}]</span></h3>
-            <p class="text-xs text-slate-400">${escapeHtml(getPRole(p))} · Tasación Actual: <strong class="text-emerald-400">${fmtEUR(m.salary)}</strong> · OVR <strong class="text-ego-cyan">${m.effOVR}</strong></p>
+    <div class="space-y-6">
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 ego-glow">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-ego-border">
+          <div class="flex items-center gap-4">
+            ${renderPlayerAvatar(p, 'w-16 h-16', 'text-lg')}
+            <div>
+              <span class="font-tactical text-xs uppercase text-ego-cyan">EXPEDIENTE OFICIAL DEL JUGADOR</span>
+              <h3 class="font-display text-2xl font-black text-white">${escapeHtml(p.name)} <span class="text-sm font-tactical text-ego-cyan ml-1">[${getPPos(p)}]</span></h3>
+              <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(getPRole(p))} · Estado: <span class="${av.meta.accentText}">${av.meta.emoji} ${av.meta.label}</span></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${canFull
+              ? `<button onclick="openPlayerModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-ego-cyan/15 hover:bg-ego-cyan/30 border border-ego-cyan/40 text-xs font-tactical uppercase text-ego-cyan font-bold">✏️ Editar Ficha y Medias</button>`
+              : canMedia
+                ? `<button onclick="openPlayerAvatarModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-ego-cyan/15 hover:bg-ego-cyan/30 border border-ego-cyan/40 text-xs font-tactical uppercase text-ego-cyan font-bold">🖼️ Editar Mi Imagen</button>`
+                : ''
+            }
+            ${canWeap
+              ? `<button onclick="openWeaponModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-tactical uppercase text-amber-300 font-bold">+ Añadir Arma</button>`
+              : ''
+            }
+            <select onchange="state.selHistoryPlayerId=this.value;renderView()" class="bg-ego-bg border border-ego-border rounded-xl px-4 py-2 text-sm text-white">
+              ${state.players.map(pl => `<option value="${pl.id}" ${pl.id === p.id ? 'selected' : ''}>${escapeHtml(pl.name)}</option>`).join('')}
+            </select>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          ${canManagePlayerWeapons(p.id) ? `<button onclick="openWeaponModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-tactical uppercase text-amber-300 font-bold">+ Añadir Arma</button>` : ''}
-          ${canEditPlayerMedia(p.id) && !canEditFullPlayer(p.id) ? `<button onclick="openPlayerAvatarModal('${p.id}')" class="px-3.5 py-2 rounded-xl bg-ego-cyan/15 hover:bg-ego-cyan/25 border border-ego-cyan/40 text-xs font-tactical uppercase text-ego-cyan font-bold">🖼️ Editar Imagen</button>` : ''}
-          <select onchange="state.selHistoryPlayerId=this.value;renderView()" class="bg-ego-bg border border-ego-border rounded-xl px-4 py-2 text-sm text-white">
-            ${state.players.map(pl => `<option value="${pl.id}" ${pl.id === p.id ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
-          </select>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
+          <div class="bg-ego-bg p-4 rounded-xl border border-ego-border"><span class="block font-tactical text-[10px] text-slate-400 uppercase">OVR Actual</span><span class="font-display text-2xl font-black text-ego-cyan">${m.effOVR}</span></div>
+          <div class="bg-ego-bg p-4 rounded-xl border border-ego-border"><span class="block font-tactical text-[10px] text-slate-400 uppercase">Valor de Mercado</span><span class="font-display text-lg font-black text-emerald-400">${fmtEUR(m.salary)}</span></div>
+          <div class="bg-ego-bg p-4 rounded-xl border border-ego-border"><span class="block font-tactical text-[10px] text-slate-400 uppercase">Goles / Asist.</span><span class="font-display text-xl font-bold text-white">${m.goals}G / ${m.assists}A</span></div>
+          <div class="bg-ego-bg p-4 rounded-xl border border-ego-border"><span class="block font-tactical text-[10px] text-slate-400 uppercase">Premios MVP</span><span class="font-display text-xl font-bold text-amber-400">${m.mvps}</span></div>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <div class="p-4 rounded-xl bg-ego-bg border border-ego-border text-center"><span class="block font-tactical text-xs text-slate-400 uppercase">Goles Totales</span><span class="font-display text-2xl font-black text-white">${m.goals}</span></div>
-        <div class="p-4 rounded-xl bg-ego-bg border border-ego-border text-center"><span class="block font-tactical text-xs text-slate-400 uppercase">Asistencias</span><span class="font-display text-2xl font-black text-white">${m.assists}</span></div>
-        <div class="p-4 rounded-xl bg-ego-bg border border-ego-border text-center"><span class="block font-tactical text-xs text-slate-400 uppercase">Titularidades</span><span class="font-display text-2xl font-black text-white">${m.starts}</span></div>
-        <div class="p-4 rounded-xl bg-ego-bg border border-ego-border text-center"><span class="block font-tactical text-xs text-slate-400 uppercase">Premios MVP</span><span class="font-display text-2xl font-black text-amber-400">${m.mvps}</span></div>
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h4 class="font-display text-base font-bold text-white">⚡ Armas Equipadas y Pendientes (${myWeapons.length})</h4>
+          <button onclick="openWeaponsForPlayer('${p.id}')" class="text-xs font-tactical uppercase text-ego-cyan hover:underline">Gestionar en Armas Dinámicas →</button>
+        </div>
+        ${myWeapons.length ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${myWeapons.map(w => {
+              const approved = isWeaponApproved(w);
+              return `
+                <div class="p-3.5 rounded-xl bg-ego-bg border ${approved ? 'border-ego-border' : 'border-amber-500/40'} flex items-center justify-between gap-3">
+                  <div>
+                    <p class="font-display text-sm font-bold text-white">${escapeHtml(w.name)} ${!approved ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-tactical uppercase">Pendiente</span>' : ''}</p>
+                    <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(getWeaponPrimaryStatLabel(w))} · ${escapeHtml(w.extra_data?.description || '')}</p>
+                  </div>
+                  <span class="text-xs font-tactical uppercase ${isWeaponEquipped(w) ? 'text-emerald-400' : 'text-slate-500'}">${isWeaponEquipped(w) ? 'Equipada' : 'Off'}</span>
+                </div>`;
+            }).join('')}
+          </div>
+        ` : `<p class="text-sm text-slate-400">Sin armas asignadas a este jugador.</p>`}
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-ego-bg border border-ego-border rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h4 class="font-display text-sm font-bold text-white uppercase">⚡ Armas Dinámicas (${myWeapons.length})</h4>
-            <button onclick="openWeaponsForPlayer('${p.id}')" class="text-xs font-tactical uppercase text-ego-cyan hover:underline">Abrir Arsenal →</button>
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h4 class="font-display text-base font-bold text-white">🧠 Diagnóstico de Mentalidad (EGO TEST)</h4>
+          ${state.role !== 'fan' && state.mode !== 'offline' ? `<button onclick="startNewEgoTest('${p.id}')" class="px-3.5 py-1.5 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">${latestEgo ? 'Repetir EGO TEST' : 'Realizar EGO TEST'}</button>` : ''}
+        </div>
+        ${latestEgo ? (() => {
+          const prof = getEgoProfileByName(latestEgo.dominant_ego);
+          const pcts = latestEgo.percentages || {};
+          return `
+            <div class="p-4 rounded-xl bg-ego-bg border border-ego-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-tactical font-bold uppercase ${prof.badgeClass}">${escapeHtml(latestEgo.dominant_ego)}</span>
+                <p class="text-xs font-tactical text-slate-400 mt-2">Mundial Libre: <strong class="text-emerald-300">${pcts.mundial_libre ?? 0}%</strong> · Indiv. Libre: <strong class="text-amber-300">${pcts.individualista_libre ?? 0}%</strong> · Mundial Restr.: <strong class="text-sky-300">${pcts.mundial_restrictivo ?? 0}%</strong> · Indiv. Restr.: <strong class="text-rose-300">${pcts.individualista_restrictivo ?? 0}%</strong></p>
+                <p class="text-xs text-slate-500 mt-1">Última evaluación: ${fmtDateTime(latestEgo.taken_at)} (${myEgoTests.length} ${myEgoTests.length === 1 ? 'intento' : 'intentos'})</p>
+              </div>
+              <button onclick="openEgoTestResult('${latestEgo.id}')" class="px-3.5 py-2 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-border text-xs font-tactical uppercase text-ego-cyan shrink-0">Ver Informe Completo →</button>
+            </div>`;
+        })() : `<p class="text-sm text-slate-400">Este jugador aún no ha completado el EGO TEST.</p>`}
+      </div>
+
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
+        <h4 class="font-display text-base font-bold text-white mb-4">Registro de Actuaciones en Partido (${contribs.length})</h4>
+        ${contribs.length ? `
+          <div class="space-y-3">
+            ${contribs.map(c => {
+              const mt = state.matches.find(x => x.id === c.match_id);
+              return `
+                <div class="p-4 rounded-xl bg-ego-bg border border-ego-border flex items-center justify-between">
+                  <div>
+                    <h5 class="font-bold text-white text-sm">vs ${mt ? escapeHtml(mt.opponent) : 'Partido Oficial'}</h5>
+                    <p class="text-xs text-slate-400">${mt ? fmtShortDate(mt.match_date) : ''} · ${c.started ? 'Titular' : 'Suplente'} ${c.mvp ? '· <strong class="text-amber-400">👑 MVP</strong>' : ''}</p>
+                  </div>
+                  <div class="text-right font-display text-sm font-bold text-white">${c.goals || 0}G · ${c.assists || 0}A</div>
+                </div>`;
+            }).join('')}
           </div>
-          ${myWeapons.length ? myWeapons.map(w => `
-            <div class="p-3 rounded-xl bg-ego-card border border-ego-border mb-2 flex justify-between items-center text-xs">
-              <div><span class="font-bold text-white">${escapeHtml(w.name)}</span><p class="text-slate-400">${escapeHtml(w.extra_data?.description || '')}</p></div>
-              <span class="font-tactical font-bold text-ego-cyan">${escapeHtml(getWeaponPrimaryStatLabel(w))}</span>
-            </div>`).join('') : `<p class="text-xs text-slate-400">No tiene armas asignadas.</p>`}
-        </div>
-
-        <div class="bg-ego-bg border border-ego-border rounded-2xl p-5">
-          <h4 class="font-display text-sm font-bold text-white uppercase mb-3">📈 Evolución de OVR & Parte Médico</h4>
-          <p class="text-xs text-slate-300 mb-2">Estado actual: <span class="px-2 py-0.5 rounded text-[11px] font-tactical border ${av.meta.badgeClass}">${av.meta.emoji} ${av.meta.label}</span></p>
-          ${mySnaps.length ? mySnaps.map(s => `<div class="p-2.5 rounded-lg bg-ego-card border border-ego-border mb-1.5 flex justify-between text-xs font-tactical"><span>OVR registrado: <strong class="text-ego-cyan">${s.ovr}</strong></span><span class="text-slate-400">${fmtDateTime(s.recorded_at)}</span></div>`).join('') : `<p class="text-xs text-slate-400">Sin capturas históricas de OVR adicionales.</p>`}
-          ${myAvLogs.length ? `<div class="mt-3 pt-2 border-t border-ego-border space-y-1.5">${myAvLogs.slice(0, 3).map(l => `<div class="text-xs text-slate-400">• ${fmtDateTime(l.created_at)}: ${escapeHtml(AVAILABILITY_STATES[l.status]?.label || l.status)} ${l.note ? `(${escapeHtml(l.note)})` : ''}</div>`).join('')}</div>` : ''}
-        </div>
-
-        <div class="bg-ego-bg border border-ego-border rounded-2xl p-5">
-          <h4 class="font-display text-sm font-bold text-white uppercase mb-3">📋 Partidos Disputados (${myContribs.length})</h4>
-          ${myContribs.length ? myContribs.map(mc => {
-            const mt = state.matches.find(x => x.id === mc.match_id);
-            return `<div class="p-3 rounded-xl bg-ego-card border border-ego-border mb-2 flex justify-between items-center text-xs"><div><span class="font-bold text-white">vs ${mt ? escapeHtml(mt.opponent) : 'Partido'}</span><p class="text-slate-400">${mt ? fmtShortDate(mt.match_date) : ''}</p></div><div class="font-tactical font-bold text-right">${mc.goals}G · ${mc.assists}A ${mc.mvp ? '<span class="text-amber-400 ml-1">★ MVP</span>' : ''}</div></div>`;
-          }).join('') : `<p class="text-xs text-slate-400">Sin participaciones registradas en actas.</p>`}
-        </div>
-
-        <div class="bg-ego-bg border border-ego-border rounded-2xl p-5">
-          <h4 class="font-display text-sm font-bold text-white uppercase mb-3">🧠 Resultados EGO TEST (${myEgoTests.length})</h4>
-          ${myEgoTests.length ? myEgoTests.map(r => `<div onclick="openEgoTestResult('${r.id}')" class="p-3 rounded-xl bg-ego-card hover:border-ego-cyan border border-ego-border mb-2 flex justify-between items-center text-xs cursor-pointer transition"><div><span class="font-bold text-ego-cyan">${escapeHtml(r.dominant_ego)}</span><p class="text-slate-400">Intento #${r.attempt_number || 1} · ${fmtDateTime(r.taken_at)}</p></div><span class="font-tactical text-xs text-slate-300">Ver →</span></div>`).join('') : `<p class="text-xs text-slate-400">Sin tests de mentalidad registrados.</p>`}
-        </div>
+        ` : `<p class="text-sm text-slate-400">No hay actuaciones registradas en partidos oficiales todavía.</p>`}
       </div>
     </div>`;
 }
@@ -3863,52 +4000,41 @@ function viewIndividualHistory() {
 // ============================================================================
 function viewUsers() {
   if (!isAdmin()) {
-    return `<div class="bg-ego-panel border border-rose-500/40 rounded-2xl p-8 text-center"><h3 class="font-display text-xl font-bold text-rose-400">Acceso Restringido</h3><p class="text-sm text-slate-400 mt-2">Solo los Administradores del club pueden gestionar usuarios y permisos.</p></div>`;
+    return `<div class="p-8 text-center text-rose-400 bg-ego-panel border border-rose-500/30 rounded-2xl">Acceso denegado.</div>`;
   }
-
   const members = state.team_members || [];
-  const profiles = state.profiles || [];
-  const players = state.players || [];
-
   return `
     <div class="bg-ego-panel border border-ego-border rounded-2xl p-6 mb-6">
       <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h3 class="font-display text-xl font-bold text-white">🛡️ Gestión de Usuarios y Roles</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Asigna roles (Administrador, Jugador, Aficionado) y vincula cada usuario a su ficha de jugador.</p>
+          <h3 class="font-display text-xl font-bold text-white">🛡️ Control de Acceso y Roles del Club</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Asigna roles (Admin, Jugador, Aficionado) y vincula cuentas a fichas de jugadores.</p>
         </div>
       </div>
+
       <div class="space-y-3">
-        ${members.map(tm => {
-          const prof = profiles.find(pr => pr.id === tm.user_id) || {};
-          const displayName = prof.display_name || prof.full_name || tm.extra_data?.display_name || tm.extra_data?.email || prof.email || tm.user_id;
-          const emailStr = prof.email || tm.extra_data?.email || '';
-          const linkedPid = tm.extra_data?.player_id || tm.player_id || '';
-          const isSelf = tm.user_id === state.user?.id;
+        ${members.map(m => {
+          const prof = state.profiles.find(pr => pr.id === m.user_id) || {};
+          const displayName = prof.display_name || prof.full_name || m.extra_data?.email || m.user_id;
+          const emailStr = prof.email || m.extra_data?.email || 'Correo no disponible';
+          const currentLinkedPid = m.extra_data?.player_id || m.player_id || '';
 
           return `
-            <div class="p-4 rounded-2xl bg-ego-bg border border-ego-border flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2"><h4 class="font-bold text-white text-sm truncate">${escapeHtml(displayName)}</h4>${isSelf ? `<span class="px-2 py-0.5 rounded-full bg-ego-cyan/15 text-ego-cyan font-tactical text-[10px] font-bold uppercase">Tú</span>` : ''}</div>
-                <p class="text-xs text-slate-400 font-mono truncate">${escapeHtml(emailStr || tm.user_id)}</p>
+            <div class="p-4 rounded-xl bg-ego-bg border border-ego-border flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h4 class="font-bold text-white text-sm">${escapeHtml(displayName)}</h4>
+                <p class="text-xs text-slate-400">${escapeHtml(emailStr)} · ID: <span class="font-mono text-[10px]">${escapeHtml(m.user_id)}</span></p>
               </div>
               <div class="flex flex-wrap items-center gap-3">
-                <div>
-                  <label class="block font-tactical text-[10px] uppercase text-slate-400 mb-0.5">Rol en el Club</label>
-                  <select onchange="updateUserRole('${tm.user_id}', this.value)" class="bg-ego-panel border border-ego-border rounded-xl px-3 py-1.5 text-xs text-white focus:border-ego-cyan focus:outline-none">
-                    <option value="admin" ${tm.role === 'admin' ? 'selected' : ''}>Administrador</option>
-                    <option value="player" ${tm.role === 'player' ? 'selected' : ''}>Jugador</option>
-                    <option value="fan" ${tm.role === 'fan' ? 'selected' : ''}>Aficionado (Lectura)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-tactical text-[10px] uppercase text-slate-400 mb-0.5">Ficha Vinculada</label>
-                  <select onchange="linkUserToPlayer('${tm.user_id}', this.value)" class="bg-ego-panel border border-ego-border rounded-xl px-3 py-1.5 text-xs text-white focus:border-ego-cyan focus:outline-none">
-                    <option value="">-- Ninguna --</option>
-                    ${players.map(pl => `<option value="${pl.id}" ${linkedPid === pl.id ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
-                  </select>
-                </div>
-                ${!isSelf ? `<button onclick="removeMember('${tm.user_id}')" class="mt-4 lg:mt-0 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-tactical uppercase text-rose-300">Revocar</button>` : ''}
+                <select onchange="updateMemberRole('${m.user_id}', this.value)" class="bg-ego-card border border-ego-border rounded-xl px-3 py-1.5 text-xs text-white font-tactical uppercase">
+                  <option value="admin" ${m.role === 'admin' ? 'selected' : ''}>Administrador (Admin)</option>
+                  <option value="player" ${m.role === 'player' ? 'selected' : ''}>Jugador (Player)</option>
+                  <option value="fan" ${m.role === 'fan' ? 'selected' : ''}>Aficionado (Fan)</option>
+                </select>
+                <select onchange="linkMemberToPlayer('${m.user_id}', this.value)" class="bg-ego-card border border-ego-border rounded-xl px-3 py-1.5 text-xs text-white">
+                  <option value="">-- Vincular Ficha Jugador --</option>
+                  ${state.players.map(pl => `<option value="${pl.id}" ${pl.id === currentLinkedPid ? 'selected' : ''}>${escapeHtml(pl.name)} [${getPPos(pl)}]</option>`).join('')}
+                </select>
               </div>
             </div>`;
         }).join('')}
@@ -3916,86 +4042,44 @@ function viewUsers() {
     </div>`;
 }
 
-async function updateUserRole(userId, newRole) {
+async function updateMemberRole(targetUserId, newRole) {
   if (!isAdmin()) return;
-  const tm = state.team_members.find(x => x.user_id === userId && x.team_id === state.activeTeamId);
-  if (!tm) return;
+  const m = state.team_members.find(x => x.user_id === targetUserId && x.team_id === state.activeTeamId);
+  if (!m) return;
 
   if (sb && state.mode === 'supabase') {
-    const { error } = await sb.from('team_members').update({ role: newRole }).eq('user_id', userId).eq('team_id', state.activeTeamId);
-    if (error) { toast('Error al actualizar rol: ' + error.message, 'error'); return; }
+    const { error } = await sb.from('team_members').update({ role: newRole }).eq('team_id', state.activeTeamId).eq('user_id', targetUserId);
+    if (error) { toast('Error o permiso denegado al cambiar rol: ' + error.message, 'error'); return; }
   }
-
-  tm.role = newRole;
-  if (userId === state.user?.id) {
-    state.role = newRole;
-    refreshHeaderInfo();
-  }
+  m.role = newRole;
   saveCache();
-  toast('Rol de usuario actualizado', 'success');
+  toast(`Rol actualizado a ${newRole.toUpperCase()}`, 'success');
   renderView();
 }
 
-async function linkUserToPlayer(userId, playerId) {
+async function linkMemberToPlayer(targetUserId, playerId) {
   if (!isAdmin()) return;
-  const tm = state.team_members.find(x => x.user_id === userId && x.team_id === state.activeTeamId);
-  if (!tm) return;
-  const updatedExtra = { ...(tm.extra_data || {}), player_id: playerId || null };
+  const m = state.team_members.find(x => x.user_id === targetUserId && x.team_id === state.activeTeamId);
+  if (!m) return;
+
+  const updatedExtra = { ...(m.extra_data || {}), player_id: playerId || null };
 
   if (sb && state.mode === 'supabase') {
-    const { error } = await sb.from('team_members').update({ extra_data: updatedExtra }).eq('user_id', userId).eq('team_id', state.activeTeamId);
-    if (error) { toast('Error al vincular ficha: ' + error.message, 'error'); return; }
+    const { error } = await sb.from('team_members').update({ extra_data: updatedExtra }).eq('team_id', state.activeTeamId).eq('user_id', targetUserId);
+    if (error) { toast('Error o permiso denegado al vincular jugador: ' + error.message, 'error'); return; }
   }
-
-  tm.extra_data = updatedExtra;
+  m.extra_data = updatedExtra;
   saveCache();
-  toast('Vinculación de ficha de jugador actualizada', 'success');
-  refreshHeaderInfo();
-  renderView();
-}
-
-async function removeMember(userId) {
-  if (!isAdmin()) return;
-  if (!confirm('¿Seguro que deseas revocar el acceso de este miembro al club?')) return;
-
-  if (sb && state.mode === 'supabase') {
-    const { error } = await sb.from('team_members').delete().eq('user_id', userId).eq('team_id', state.activeTeamId);
-    if (error) { toast('Error al revocar acceso: ' + error.message, 'error'); return; }
-  }
-
-  state.team_members = state.team_members.filter(x => !(x.user_id === userId && x.team_id === state.activeTeamId));
-  saveCache();
-  toast('Acceso revocado', 'info');
+  toast('Ficha vinculada al usuario', 'success');
   renderView();
 }
 
 // ============================================================================
-// 17. PORTABILIDAD, MODAL Y TOASTS
+// 8. MODAL, TOASTS Y PORTABILIDAD
 // ============================================================================
-function showIframeModal() {
-  const src = window.location.href.startsWith('http') ? window.location.href : 'https://tu-dominio.com/index.html';
-  const code = `<iframe src="${src}" width="100%" height="900" style="border:0;border-radius:16px;background:#03060d;" allow="clipboard-write"></iframe>`;
-  openModal('Insertar mediante Iframe', `
-    <p class="text-xs text-slate-400 mb-3">Copia este código para incrustar el Sistema Táctico Ego en tu web o portal del club:</p>
-    <textarea readonly rows="4" class="w-full bg-ego-bg border border-ego-border rounded-xl p-3 text-xs font-mono text-ego-cyan">${code}</textarea>
-    <button onclick="navigator.clipboard.writeText(\`${code.replace(/`/g, '\\`')}\`);toast('Código iframe copiado','success')" class="mt-3 px-4 py-2 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">Copiar Código</button>
-  `);
-}
-
-function exportStandaloneHTML() {
-  const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'sistema-tactico-ego-neomakakos.html';
-  a.click();
-  URL.revokeObjectURL(a.href);
-  toast('Archivo HTML exportado', 'success');
-}
-
-function openModal(title, html) {
+function openModal(title, htmlContent) {
   document.getElementById('modal-title').innerHTML = title;
-  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-body').innerHTML = htmlContent;
   document.getElementById('modal-backdrop').classList.remove('hidden');
 }
 
@@ -4005,31 +4089,51 @@ function closeModal() {
 }
 
 function toast(msg, type = 'info') {
+  const box = document.getElementById('toast-box');
   const colors = {
-    success: 'border-emerald-500/50 bg-emerald-950/90 text-emerald-200',
-    error: 'border-rose-500/50 bg-rose-950/90 text-rose-200',
-    warning: 'border-amber-500/50 bg-amber-950/90 text-amber-200',
-    info: 'border-ego-cyan/50 bg-ego-panel/95 text-slate-100'
+    success: 'bg-emerald-950/90 border-emerald-500 text-emerald-200',
+    error: 'bg-rose-950/90 border-rose-500 text-rose-200',
+    warning: 'bg-amber-950/90 border-amber-500 text-amber-200',
+    info: 'bg-ego-panel/95 border-ego-cyan text-slate-200'
   };
   const el = document.createElement('div');
-  el.className = `px-4 py-3 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md ${colors[type] || colors.info}`;
+  el.className = `p-3.5 rounded-xl border shadow-lg text-xs font-medium backdrop-blur-md transition-all ${colors[type] || colors.info}`;
   el.innerHTML = msg;
-  document.getElementById('toast-box').appendChild(el);
-  setTimeout(() => el.remove(), 3800);
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3600);
+}
+
+function showIframeModal() {
+  const code = `<iframe src="${escapeHtml(window.location.href)}" width="100%" height="820" style="border:0;border-radius:16px;" allowfullscreen></iframe>`;
+  openModal('Insertar en Web (Iframe)', `
+    <p class="text-xs text-slate-400 mb-3">Copia este código HTML para incrustar el Sistema Táctico Ego en tu web o portal:</p>
+    <textarea readonly class="w-full h-24 bg-ego-bg border border-ego-border rounded-xl p-3 text-xs font-mono text-ego-cyan">${code}</textarea>
+    <button onclick="navigator.clipboard?.writeText(\`${code.replace(/`/g, '\\`')}\`);toast('Código copiado al portapapeles','success')" class="mt-3 px-4 py-2 rounded-xl bg-ego-cyan text-slate-950 font-display font-bold text-xs uppercase">Copiar Código</button>
+  `);
+}
+
+function exportStandaloneHTML() {
+  const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Sistema_Tactico_Ego_NeoMakakos.html';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Archivo HTML exportado correctamente', 'success');
 }
 
 // ============================================================================
-// 18. INICIALIZACIÓN
+// 9. ARRANQUE INICIAL
 // ============================================================================
-(async function init() {
+(async function boot() {
   if (sb) {
-    try {
-      const { data: { session } } = await sb.auth.getSession();
-      if (session?.user) {
-        await onSupabaseUser(session.user);
-        return;
-      }
-    } catch (e) { console.error(e); }
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      await onSupabaseUser(session.user);
+      return;
+    }
   }
 })();
 </script>
