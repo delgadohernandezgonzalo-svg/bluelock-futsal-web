@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 
 <html lang="es" class="dark">
@@ -8220,127 +8221,114 @@ function viewIndividualHistory() {
 }
 
 function drawPlayerFutCardCanvas(canvasId, playerId) {
-
   const canvas = document.getElementById(canvasId);
-
   const p = state.players.find(x => x.id === playerId);
-
   if (!canvas || !p) return;
 
+  // Evita que una imagen que termina de cargar tarde sobrescriba la carta
+  // de otro jugador seleccionado entretanto.
+  canvas.dataset.playerId = String(playerId);
   const ctx = canvas.getContext('2d');
-
   const m = getPlayerMetrics(p);
-
   const w = 320, h = 440;
 
   const grad = ctx.createLinearGradient(0, 0, w, h);
-
   grad.addColorStop(0, '#091122');
-
   grad.addColorStop(0.5, '#1e293b');
-
   grad.addColorStop(1, '#03060d');
-
   ctx.fillStyle = grad;
-
   ctx.fillRect(0, 0, w, h);
-
   ctx.strokeStyle = '#fbbf24';
-
   ctx.lineWidth = 4;
-
   ctx.strokeRect(8, 8, w - 16, h - 16);
 
   ctx.fillStyle = '#fbbf24';
-
   ctx.font = '900 44px Orbitron, sans-serif';
-
+  ctx.textAlign = 'left';
   ctx.fillText(String(m.effOVR), 28, 66);
-
   ctx.fillStyle = '#ffffff';
-
   ctx.font = '700 20px Rajdhani, sans-serif';
-
   ctx.fillText(getPPos(p), 34, 92);
 
+  // Marco de retrato y avatar provisional. La foto se dibuja cuando
+  // termina de cargar; antes el canvas solo mostraba las iniciales.
+  const cx = w / 2, cy = 165, radius = 62;
   ctx.fillStyle = 'rgba(251,191,36,0.12)';
-
   ctx.beginPath();
-
-  ctx.arc(w / 2, 165, 62, 0, Math.PI * 2);
-
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fill();
-
   ctx.strokeStyle = '#fbbf24';
-
   ctx.lineWidth = 2;
-
   ctx.stroke();
-
   ctx.fillStyle = '#fbbf24';
-
   ctx.font = '900 42px Orbitron, sans-serif';
-
   ctx.textAlign = 'center';
-
-  ctx.fillText((p.name || 'JG').slice(0, 2).toUpperCase(), w / 2, 180);
+  ctx.fillText((p.name || 'JG').slice(0, 2).toUpperCase(), cx, 180);
 
   ctx.fillStyle = '#ffffff';
-
   ctx.font = '800 20px Orbitron, sans-serif';
-
-  ctx.fillText(p.name.toUpperCase().slice(0, 16), w / 2, 265);
-
+  ctx.fillText((p.name || '').toUpperCase().slice(0, 16), cx, 265);
   ctx.fillStyle = '#fbbf24';
-
   ctx.font = '600 12px Rajdhani, sans-serif';
-
-  ctx.fillText('NEO MAKAKOS FC · NEL', w / 2, 286);
-
+  ctx.fillText('NEO MAKAKOS FC · NEL', cx, 286);
   ctx.textAlign = 'left';
 
   const rows = [
-
     ['PAC', m.effStats.pac, 'DEF', m.effStats.def],
-
     ['DRI', m.effStats.dri, 'PAS', m.effStats.pas],
-
     ['SHO', m.effStats.sho, 'PHY', m.effStats.phy],
-
     ['CON', m.effStats.con, 'OVR', m.effOVR]
-
   ];
-
   rows.forEach((r, i) => {
-
     const y = 326 + i * 24;
-
     ctx.fillStyle = '#fbbf24';
-
     ctx.font = '700 15px Orbitron, sans-serif';
-
     ctx.fillText(String(r[1]), 48, y);
-
     ctx.fillStyle = '#cbd5e1';
-
     ctx.font = '600 14px Rajdhani, sans-serif';
-
     ctx.fillText(r[0], 86, y);
-
     ctx.fillStyle = '#fbbf24';
-
     ctx.font = '700 15px Orbitron, sans-serif';
-
     ctx.fillText(String(r[3]), 188, y);
-
     ctx.fillStyle = '#cbd5e1';
-
     ctx.font = '600 14px Rajdhani, sans-serif';
-
     ctx.fillText(r[2], 226, y);
-
   });
 
+  const candidates = getPPhotoCandidates(p);
+  if (!candidates.length) return;
+
+  const drawPortrait = (img) => {
+    if (canvas.dataset.playerId !== String(playerId)) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius - 2, 0, Math.PI * 2);
+    ctx.clip();
+    const scale = Math.max((radius * 2 - 4) / img.naturalWidth, (radius * 2 - 4) / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+    ctx.restore();
+    // Reponer el borde por encima del retrato.
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  };
+
+  const tryCandidate = (index) => {
+    if (index >= candidates.length || canvas.dataset.playerId !== String(playerId)) return;
+    const url = candidates[index];
+    const img = new Image();
+    // CORS permite que la carta siga siendo exportable a PNG cuando
+    // el servidor de la fotografía autoriza recursos externos.
+    if (!url.startsWith('data:') && !url.startsWith('blob:')) img.crossOrigin = 'anonymous';
+    img.onload = () => drawPortrait(img);
+    img.onerror = () => tryCandidate(index + 1);
+    img.src = url;
+  };
+  tryCandidate(0);
 }
 
 function downloadFutCardPNG(playerId) {
@@ -8355,7 +8343,11 @@ function downloadFutCardPNG(playerId) {
 
   link.download = `carta_${p.name.toLowerCase().replace(/\s+/g, '_')}_nel.png`;
 
-  link.href = canvas.toDataURL('image/png');
+  try {
+    link.href = canvas.toDataURL('image/png');
+  } catch (error) {
+    return toast('La foto se muestra, pero su servidor bloquea la exportación PNG. Sube la imagen a Supabase Storage para incluirla en la descarga.', 'warning');
+  }
 
   link.click();
 
