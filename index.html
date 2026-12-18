@@ -1,6 +1,4 @@
 
-
-
 <!DOCTYPE html>
 
 <html lang="es" class="dark">
@@ -1103,41 +1101,17 @@ const getPPos = p => {
 
 const getPRole = p => p?.extra_data?.tactical_role || p?.title || POS_LABELS[getPPos(p)];
 
-const getPPhoto = p => {
-
-  const candidates = [
-
-    p?.extra_data?.photo_url,
-
-    p?.extra_data?.photo,
-
-    p?.extra_data?.avatar_url,
-
-    p?.extra_data?.image_url,
-
-    p?.photo_url,
-
-    p?.avatar_url,
-
-    p?.image_url,
-
-    p?.photo
-
+const getPPhotoCandidates = p => {
+  const values = [
+    p?.extra_data?.photo_url, p?.extra_data?.photo, p?.extra_data?.avatar_url,
+    p?.extra_data?.image_url, p?.photo_url, p?.avatar_url, p?.image_url, p?.photo
   ];
-
-  for (const c of candidates) {
-
-    const raw = String(c || '').trim();
-
-    if (!raw) continue;
-
-    if (/^(https?:\/\/|data:image\/|blob:)/i.test(raw)) return raw;
-
-  }
-
-  return '';
-
+  const seen = new Set();
+  return values.map(v => String(v || '').trim())
+    .filter(v => /^(https?:\/\/|data:image\/|blob:)/i.test(v))
+    .filter(v => { if (seen.has(v)) return false; seen.add(v); return true; });
 };
+const getPPhoto = p => getPPhotoCandidates(p)[0] || '';
 
 function renderPlayerAvatar(p, sizeClass = 'w-12 h-12', textClass = 'text-sm') {
 
@@ -1159,11 +1133,12 @@ function renderPlayerAvatar(p, sizeClass = 'w-12 h-12', textClass = 'text-sm') {
 
   }
 
+  const photoFallbacks = escapeHtml(JSON.stringify(getPPhotoCandidates(p).slice(1)));
   return `<div class="${sizeClass} rounded-xl bg-ego-bg border border-ego-cyan/50 flex items-center justify-center shrink-0 overflow-hidden relative">
 
-    <img src="${escapeHtml(photo)}" alt="${escapeHtml(p?.name || 'Jugador')}" loading="lazy"
+    <img src="${escapeHtml(photo)}" data-fallbacks="${photoFallbacks}" alt="${escapeHtml(p?.name || 'Jugador')}" loading="lazy"
 
-      onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');"
+      onerror="const a=JSON.parse(this.dataset.fallbacks||'[]');const n=a.shift();this.dataset.fallbacks=JSON.stringify(a);if(n){this.src=n;}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}"
 
       class="w-full h-full object-cover" />
 
@@ -5576,7 +5551,8 @@ function viewMatches() {
 
           const myVote = voter.canVote ? (state.mvp_votes || []).find(v => v.match_id === m.id && (v.voter_user_id || v.voter_id) === voter.voterId) : null;
 
-          const candidates = state.players.filter(p => !voter.canVote || p.id !== voter.linkedPlayerId);
+          const participantIds = [...new Set(matchContribs.map(mc => mc.player_id).filter(Boolean))];
+          const candidates = participantIds.map(pid => state.players.find(p => p.id === pid)).filter(Boolean).filter(p => !voter.canVote || p.id !== voter.linkedPlayerId);
 
 
 
@@ -5663,7 +5639,7 @@ function viewMatches() {
 
                     <p class="text-slate-400 mt-0.5">
 
-                      Votas como <strong>${escapeHtml(voter.voterName)}</strong> · No puedes votarte a ti mismo.
+                      Votas como <strong>${escapeHtml(voter.voterName)}</strong> · Solo puedes elegir jugadores que figuran en el acta; no puedes votarte a ti mismo.
 
                       ${myVote ? `Actual: <strong class="text-emerald-400">${escapeHtml(state.players.find(p => p.id === (myVote.player_id || myVote.target_player_id))?.name || '')}</strong>` : ''}
 
@@ -5672,15 +5648,10 @@ function viewMatches() {
                   </div>
 
                   <div class="flex items-center gap-2 shrink-0">
-
-                    <select onchange="if(this.value) castMvpVote('${m.id}', this.value)" class="bg-ego-bg border border-ego-cyan/40 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-
-                      <option value="">-- Elegir compañero MVP --</option>
-
+                    ${candidates.length ? `<select onchange="if(this.value) castMvpVote('${m.id}', this.value)" class="bg-ego-bg border border-ego-cyan/40 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                      <option value="">-- Elegir MVP del partido --</option>
                       ${candidates.map(c => `<option value="${c.id}" ${(myVote?.player_id || myVote?.target_player_id) === c.id ? 'selected' : ''}>${escapeHtml(c.name)} [${getPPos(c)}]</option>`).join('')}
-
-                    </select>
-
+                    </select>` : `<span class="text-xs text-amber-300">No hay compañeros elegibles en el acta.</span>`}
                   </div>
 
                 </div>
@@ -7816,12 +7787,10 @@ function viewEgoTestResult() {
 
         <div class="lg:col-span-5 bg-ego-panel border border-ego-border rounded-2xl p-6 flex flex-col items-center justify-between">
 
-          <div class="text-center mb-2">
-
+          <div class="flex flex-col items-center text-center mb-2 gap-2">
+            ${p ? renderPlayerAvatar(p, 'w-20 h-20', 'text-lg') : ''}
             <span class="font-tactical text-xs uppercase text-slate-400">${escapeHtml(p?.name || 'Jugador')} · ${fmtDateTime(res.taken_at)}</span>
-
             <h3 class="font-display text-xl font-black text-white mt-1">Mapa de Cuadrante</h3>
-
           </div>
 
           ${renderEgoQuadrantSVG(res.score_x, res.score_y, res.profile_key, compareRes)}
@@ -7902,6 +7871,16 @@ function viewEgoTestResult() {
 
           </div>
 
+          ${(() => { const guide = FLOW_BLUEPRINTS[res.profile_key]; return guide ? `
+            <section class="pt-4 border-t border-ego-border space-y-4">
+              <div><span class="font-tactical text-xs uppercase tracking-widest text-ego-cyan">GUÍA DE DESARROLLO</span><h4 class="font-display text-lg font-bold text-white mt-1">Cómo potenciar tu perfil</h4><p class="text-xs text-slate-400 mt-1">Orientaciones para reconocer tus condiciones favorables y entrenar tu estilo. No es una etiqueta fija ni una predicción de rendimiento.</p></div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="p-4 rounded-xl bg-ego-bg border border-ego-cyan/30"><h5 class="text-xs font-bold uppercase text-ego-cyan mb-2">⚡ Tus detonantes</h5><ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">${guide.triggers.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>
+                <div class="p-4 rounded-xl bg-ego-bg border border-purple-500/30"><h5 class="text-xs font-bold uppercase text-purple-300 mb-2">🧠 Dentro del Flow</h5><ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">${guide.insideFlow.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>
+                <div class="p-4 rounded-xl bg-ego-bg border border-emerald-500/30"><h5 class="text-xs font-bold uppercase text-emerald-300 mb-2">🎯 Maestría</h5><ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">${guide.mastery.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>
+              </div>
+            </section>` : ''; })()}
+
         </div>
 
       </div>
@@ -7956,9 +7935,7 @@ function viewEgoTestOverview() {
 
       </div>
 
-      ${isUserAdmin ? `
-
-        <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
+      <div class="bg-ego-panel border border-ego-border rounded-2xl p-6">
 
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
 
@@ -7974,7 +7951,7 @@ function viewEgoTestOverview() {
 
               const latest = hist[0];
 
-              const prof = latest ? EGO_PROFILES[latest.profile_key] : null;
+              const prof = latest ? (EGO_PROFILES[latest.profile_key] || EGO_PROFILES.mundial_libre) : null;
 
               return `
 
@@ -8014,7 +7991,7 @@ function viewEgoTestOverview() {
 
                     ${latest ? `<button onclick="viewEgoResultDetail('${latest.id}')" class="flex-1 py-1.5 rounded-lg bg-ego-card border border-ego-border text-xs font-tactical uppercase text-ego-cyan">Ver Perfil</button>` : ''}
 
-                    <button onclick="startEgoTest('${p.id}')" class="flex-1 py-1.5 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-xs font-tactical uppercase text-ego-cyan font-bold">Realizar</button>
+                    ${canTakeEgoTestFor(p.id) ? `<button onclick="startEgoTest('${p.id}')" class="flex-1 py-1.5 rounded-lg bg-ego-cyan/15 border border-ego-cyan/40 text-xs font-tactical uppercase text-ego-cyan font-bold">Realizar</button>` : ''}
 
                   </div>
 
@@ -8025,8 +8002,6 @@ function viewEgoTestOverview() {
           </div>
 
         </div>
-
-      ` : ''}
 
     </div>`;
 
