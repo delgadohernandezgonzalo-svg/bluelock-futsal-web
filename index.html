@@ -1250,7 +1250,7 @@ function getWeaponBonuses(w) {
 
     const lk = w.stat.toLowerCase().slice(0, 3);
 
-    const val = Number(w.bonus_value ?? w.value ?? w.extra_data?.value ?? 4) || 4;
+    const val = Number(w.amount ?? w.bonus_value ?? w.value ?? w.extra_data?.value ?? 4) || 4;
 
     if (out[lk] !== undefined) out[lk] += val;
 
@@ -3100,6 +3100,10 @@ async function savePlayerAvatarModal(e, playerId) {
   p.title = title;
 
   p.extra_data = updatedExtra;
+
+  if (sb && state.mode === 'supabase') {
+    await syncAll();
+  }
 
   closeModal();
 
@@ -7189,15 +7193,17 @@ async function executeRebirthConfirmed() {
 
       const { data, error } = await sb.rpc('execute_team_rebirth', {
 
-        p_team_id: state.activeTeamId,
-
-        p_notes: `Protocolo Rebirth · Inicio de GEN ${st.nextGen}`
+        p_team_id: state.activeTeamId
 
       });
 
       if (error) throw error;
 
       resultData = data;
+
+      if (!resultData || resultData.ok !== true || !Array.isArray(resultData.players)) {
+        throw new Error('La función de Rebirth devolvió una respuesta incompleta.');
+      }
 
       await syncAll();
 
@@ -7290,6 +7296,8 @@ async function executeRebirthConfirmed() {
   } finally {
 
     rebirthInFlight = false;
+    const retryBtn = document.getElementById('btn-exec-rebirth');
+    if (retryBtn) { retryBtn.disabled = false; retryBtn.textContent = 'Ejecutar Rebirth'; }
 
   }
 
