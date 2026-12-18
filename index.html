@@ -8321,9 +8321,12 @@ function drawPlayerFutCardCanvas(canvasId, playerId) {
     if (index >= candidates.length || canvas.dataset.playerId !== String(playerId)) return;
     const url = candidates[index];
     const img = new Image();
-    // CORS permite que la carta siga siendo exportable a PNG cuando
-    // el servidor de la fotografía autoriza recursos externos.
-    if (!url.startsWith('data:') && !url.startsWith('blob:')) img.crossOrigin = 'anonymous';
+    // IMPORTANTE: no establecer crossOrigin aquí. Muchas fotos externas
+    // (Pinterest / Google thumbnails) se muestran en <img> pero no envían
+    // cabeceras CORS. Con crossOrigin='anonymous' el navegador las bloquea
+    // antes de que puedan dibujarse. Sin esa opción la foto sí se pinta en
+    // el canvas; el canvas puede quedar marcado como no exportable y eso
+    // se gestiona en downloadFutCardPNG().
     img.onload = () => drawPortrait(img);
     img.onerror = () => tryCandidate(index + 1);
     img.src = url;
